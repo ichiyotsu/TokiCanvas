@@ -1,0 +1,49 @@
+name: TokiCanvas Android candidate
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tokicanvas-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.repository == 'ichiyotsu/TokiCanvas'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.2 build-tools;36.0.0 build-tools;37.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and run every JVM test
+        run: bash gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify unsigned candidate identity
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" | tee badging.txt
+          grep -F "package: name='com.ichiyotsu.tokicanvas.test' versionCode='1' versionName='Test.1'" badging.txt
+          grep -Fx "application-label:'TokiCanvasTest'" badging.txt
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokicanvas-test1-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tokicanvas-test-reports
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
