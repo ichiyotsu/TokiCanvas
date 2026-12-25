@@ -1,6 +1,20 @@
 package com.nexio.pixiv.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,21 +24,28 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haooz.nexioui.bottombar.BottomBar
 import com.haooz.nexioui.bottombar.BottomBarItem
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.softglass.backdrop.GlassBackdrop
-import com.nexio.pixiv.ui.glass.AppMaterialSettings
 import com.nexio.pixiv.ui.morph.BottomDockBounds
 
 /** 底栏高度。 */
@@ -46,12 +67,7 @@ val LocalHasBottomBar = staticCompositionLocalOf { true }
 @Composable
 fun bottomBarContentPadding(): Dp = 120.dp
 
-/**
- * 底栏（NexioSchedule 同款分档）：
- * - 液态档 → [LiquidGlassBottomBar]：可见栏 + 滑块共用录制层，滑块带透镜折射与色散，按压放大；
- * - 其余档 → NexioUI 库内 [BottomBar]：材质由 [com.haooz.nexioui.material.NexioMaterial] 门面统一决定
- *   （柔光保留折射与边光、磨砂关折射只留模糊、无材质退实色）。
- */
+/** Codesign floating navigation; all five original destinations and page callbacks are retained. */
 @Composable
 fun PexiovBottomBar(
     items: List<BottomBarItem>,
@@ -70,79 +86,75 @@ fun PexiovBottomBar(
     dockBoundsKey: String? = null,
 ) {
     if (items.isEmpty()) return
-    val iconTint = NexioTheme.colorScheme.onSurfaceContainer.copy(alpha = 0.8f)
+    val dark = NexioTheme.isDark
+    val normal = if (dark) androidx.compose.ui.graphics.Color(0xFFF1F1F4) else androidx.compose.ui.graphics.Color(0xFF202024)
+    val active = if (dark) androidx.compose.ui.graphics.Color(0xFFCDCDD3) else androidx.compose.ui.graphics.Color(0xFF29292D)
+    val onActive = if (dark) androidx.compose.ui.graphics.Color(0xFF24242A) else androidx.compose.ui.graphics.Color.White
     DisposableEffect(dockBoundsKey) {
         onDispose { if (dockBoundsKey != null) BottomDockBounds.clear(dockBoundsKey) }
     }
-
-    if (AppMaterialSettings.isLiquidTier()) {
-        BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val pillWidth = maxWidth * pillWidthFraction
-            LiquidGlassBottomBar(
-                selectedTabIndex = { selectedIndex },
-                onTabSelected = onSelect,
-                backdrop = backdrop,
-                tabsCount = items.size,
-                barHeight = height,
-                sliderHeight = height - 8.dp,
-                modifier = Modifier
-                    .width(pillWidth)
-                    .height(height)
-                    .dockBoundsObserver(dockBoundsKey, fraction = 1f),
-            ) {
-                items.forEachIndexed { index, item ->
+    val selectLatest by rememberUpdatedState(onSelect)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    var dragTarget by remember(items.size) { mutableStateOf<Int?>(null) }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val pillWidth = maxWidth * pillWidthFraction
+        Row(
+            modifier = Modifier
+                .width(pillWidth)
+                .height(height)
+                .dockBoundsObserver(dockBoundsKey, fraction = 1f)
+                .codesignSurface(backdrop)
+                .padding(4.dp)
+                .pointerInput(items.size, rtl) {
+                    fun indexAt(position: Offset): Int {
+                        val fraction = (position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 0.99999f)
+                        val index = (fraction * items.size).toInt()
+                        return if (rtl) items.lastIndex - index else index
+                    }
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragTarget = indexAt(it) },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            dragTarget = indexAt(change.position)
+                        },
+                        onDragEnd = {
+                            dragTarget?.let(selectLatest)
+                            dragTarget = null
+                        },
+                        onDragCancel = { dragTarget = null },
+                    )
+                }
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            items.forEachIndexed { index, item ->
+                val selected = index == selectedIndex
+                val highlighted = index == (dragTarget ?: selectedIndex)
+                val ink = if (highlighted) onActive else normal
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(50))
+                        .background(if (highlighted) active else androidx.compose.ui.graphics.Color.Transparent)
+                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
+                        .semantics { contentDescription = item.contentDescription ?: item.label },
+                    contentAlignment = Alignment.Center,
+                ) {
                     if (horizontal) {
-                        // 横屏：图标在左、文字在右，省掉上下两行的竖向占位（MGAide 同款摆法）
-                        LiquidGlassBottomTabRow(onClick = { onSelect(index) }) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = item.contentDescription,
-                                modifier = Modifier.size(iconSize),
-                                tint = iconTint,
-                            )
-                            NexioText(
-                                text = item.label,
-                                fontSize = labelFontSize,
-                                color = iconTint,
-                                maxLines = 1,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(item.icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = ink)
+                            NexioText(item.label, fontSize = labelFontSize, color = ink, maxLines = 1)
                         }
                     } else {
-                        LiquidGlassBottomTab(onClick = { onSelect(index) }) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = item.contentDescription,
-                                modifier = Modifier.size(iconSize),
-                                tint = iconTint,
-                            )
-                            NexioText(text = item.label, fontSize = labelFontSize, color = iconTint, maxLines = 1)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Icon(item.icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = ink)
+                            if (highlighted) NexioText(item.label, fontSize = labelFontSize, color = ink, maxLines = 1)
                         }
                     }
                 }
             }
-        }
-    } else {
-        // 库内 BottomBar 的外框铺满整行、胶囊在中间按 pillWidthFraction 居中：
-        // 量外框矩形后按比例算出胶囊矩形再登记。
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(height)
-                .dockBoundsObserver(dockBoundsKey, fraction = pillWidthFraction),
-        ) {
-            BottomBar(
-                items = items,
-                selectedIndex = selectedIndex,
-                onSelect = onSelect,
-                backdrop = backdrop,
-                modifier = Modifier.fillMaxWidth(),
-                height = height,
-                tabWidthFraction = pillWidthFraction / items.size,
-                iconSize = iconSize,
-                labelFontSize = labelFontSize,
-                horizontalItems = horizontal,
-            )
         }
     }
 }

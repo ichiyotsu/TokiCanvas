@@ -518,7 +518,7 @@ fun SearchScreen(
                 val range = SearchPeriod.range(AppSettings.searchPeriod)
                 // 只要是已登录的热门排序就准备隔离会话，实际是否借号由仓库在刷新最新会员状态后再决定，
                 // 避免会员刚过期时因旧缓存仍为 true 而错过借号。
-                val activeBorrowSession = if (sort == 0 && AuthManager.isLoggedIn && AuthManager.userId > 0L) {
+                val activeBorrowSession = if (!com.nexio.pixiv.ui.PreviewPolicy.enabled && sort == 0 && AuthManager.isLoggedIn && AuthManager.userId > 0L) {
                     PremiumBorrowManager.newSession()
                 } else {
                     null
@@ -615,7 +615,7 @@ fun SearchScreen(
             } else {
                 // 只要是已登录的热门排序就准备隔离会话，实际是否借号由仓库在刷新最新会员状态后再决定，
                 // 避免会员刚过期时因旧缓存仍为 true 而错过借号。
-                val activeBorrowSession = if (sort == 0 && AuthManager.isLoggedIn && AuthManager.userId > 0L) {
+                val activeBorrowSession = if (!com.nexio.pixiv.ui.PreviewPolicy.enabled && sort == 0 && AuthManager.isLoggedIn && AuthManager.userId > 0L) {
                     PremiumBorrowManager.newSession()
                 } else {
                     null

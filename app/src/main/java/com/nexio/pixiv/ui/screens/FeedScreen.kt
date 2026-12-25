@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +53,6 @@ import com.haooz.nexioui.segmentedcontrol.SegmentedControl
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
-import com.haooz.nexioui.topappbar.topBarContentTopPadding
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
 import com.haooz.softglass.melt.GlassMeltConfig
@@ -130,7 +128,7 @@ internal fun FeedScreen(
 ) {
     val owner = FollowFeed.owner
     val color = NexioTheme.colorScheme.onSurfaceVariant
-    val top = topBarContentTopPadding(scrollBehavior)
+    val top = homePadding(scrollBehavior).calculateTopPadding()
     val bottom = bottomBarContentPadding()
     if (owner <= 0L || owner != viewModel.owner) {
         Box(Modifier.fillMaxSize().padding(top = top, bottom = bottom), contentAlignment = Alignment.Center) {
@@ -323,7 +321,7 @@ internal fun FeedScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .scrollEdge(listState, scrollBehavior)
-                                .nestedScroll(scrollBehavior.nestedScrollConnection),
+                                ,
                             contentPadding = if (selection.editing) {
                                 // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                                 PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottom)
@@ -375,7 +373,7 @@ internal fun FeedScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .scrollEdge(gridState, scrollBehavior)
-                                .nestedScroll(scrollBehavior.nestedScrollConnection),
+                                ,
                             contentPadding = if (selection.editing) {
                                 // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                                 PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottom)

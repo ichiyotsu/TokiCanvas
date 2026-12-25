@@ -68,7 +68,7 @@ internal class UpdateViewModel : ViewModel() {
         private set
 
     val summary: String
-        get() = when (status) {
+        get() = if (PreviewPolicy.enabled) "预览版 · 更新渠道暂未开放" else when (status) {
             CheckStatus.Idle -> "v${BuildConfig.VERSION_NAME}"
             CheckStatus.Checking -> t("正在检查更新…")
             CheckStatus.Latest -> t("已是最新版本")
@@ -83,6 +83,7 @@ internal class UpdateViewModel : ViewModel() {
      * @param prompt 发现新版本时是否弹出更新弹窗；更新页自己展示结果时传 false
      */
     fun check(manual: Boolean, prompt: Boolean = true) {
+        if (PreviewPolicy.enabled) return
         if ((prompt && visible) || downloading || waitingForPermission || (!manual && !AppSettings.autoUpdateCheck)) return
         if (status == CheckStatus.Checking) {
             if (manual) manualRequest = true
@@ -133,6 +134,7 @@ internal class UpdateViewModel : ViewModel() {
     }
 
     fun downloadOrInstall(context: Context) {
+        if (PreviewPolicy.enabled) return
         val release = info ?: return
         if (release.asset == null || downloading || waitingForPermission || installRequested) return
         error = null

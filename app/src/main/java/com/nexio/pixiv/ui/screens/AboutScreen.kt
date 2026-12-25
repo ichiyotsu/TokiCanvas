@@ -111,9 +111,9 @@ internal fun AboutScreen(
 
             Spacer(Modifier.height(24.dp))
             NexioText(
-                text = "Pexiov",
+                text = "TokiCanvas",
                 style = NexioTheme.textStyles.title2,
-                color = Color(0xFF7A3E8F),
+                color = NexioTheme.colorScheme.onSurface,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
             Spacer(Modifier.height(8.dp))
@@ -134,12 +134,12 @@ internal fun AboutScreen(
                         onClick = onOpenUpdate,
                     )
                     ArrowPreference(
-                        title = "开发者",
-                        summary = "Rinrroy",
+                        title = "上游项目作者",
+                        summary = "Rinrroy / Pexiov",
                         onClick = { uriHandler.openUri("https://github.com/Rinrroy") },
                     )
                     ArrowPreference(
-                        title = "项目仓库",
+                        title = "上游源码仓库",
                         onClick = { uriHandler.openUri("https://github.com/Rinrroy/Pexiov") },
                     )
                     ArrowPreference(
@@ -181,7 +181,7 @@ internal fun AboutScreen(
                     )
                     CardExpand(visible = thanksOpen) {
                         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            ThanksRow("图标设计", "Alittlejelly") {
+                            ThanksRow("Pexiov 原图标设计", "Alittlejelly") {
                                 uriHandler.openUri("https://github.com/Alittlejelly")
                             }
                             ThanksRow("功能与数据层参考", "Hikari-Pixiv") {

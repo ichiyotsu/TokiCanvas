@@ -10,6 +10,6 @@
             android:action="android.intent.action.VIEW"
             android:data="pexiov://widgets?add=1"
             android:targetClass="com.nexio.pixiv.MainActivity"
-            android:targetPackage="com.nexio.pixiv" />
+            android:targetPackage="com.ichiyotsu.tokicanvas.test" />
     </shortcut>
 </shortcuts>

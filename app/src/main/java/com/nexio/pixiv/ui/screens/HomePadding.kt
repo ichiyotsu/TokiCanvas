@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -15,7 +14,7 @@ import com.haooz.nexioui.topappbar.CollapsibleTopAppBarDefaults
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.nexioui.window.isTabletWidth
 
-/** 与 NexioUI topBarContentTopPadding 相同，列表测量时才读取逐帧变化的高度。 */
+/** Fixed Codesign title shell: 64dp + two 8dp safe spacings. */
 @Composable
 internal fun homePadding(
     behavior: SharedScrollBehavior,
@@ -24,15 +23,14 @@ internal fun homePadding(
     /** 标题栏下方固定头部（主界面分段控件区等）占掉的高度；顶距基准为 16dp（原 8dp + 额外 8dp）。 */
     extraTop: Dp = 0.dp,
 ): PaddingValues {
-    val density = LocalDensity.current
     val bars = WindowInsets.systemBars.asPaddingValues()
-    return remember(behavior, density, bars, horizontal, bottom, extraTop) {
+    return remember(behavior, bars, horizontal, bottom, extraTop) {
         object : PaddingValues {
             override fun calculateLeftPadding(layoutDirection: LayoutDirection) = horizontal
             override fun calculateRightPadding(layoutDirection: LayoutDirection) = horizontal
             override fun calculateBottomPadding() = bottom
             override fun calculateTopPadding() =
-                bars.calculateTopPadding() + with(density) { behavior.currentHeightPx.toDp() } + 16.dp + extraTop
+                bars.calculateTopPadding() + 80.dp + extraTop
         }
     }
 }

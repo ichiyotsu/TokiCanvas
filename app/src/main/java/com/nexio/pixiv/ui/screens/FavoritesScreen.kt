@@ -44,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -354,7 +353,7 @@ fun FavoritesScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .scrollEdge(grid, scrollBehavior)
-                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                            ,
                         contentPadding = listPadding,
                         verticalItemSpacing = 10.dp,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -560,7 +559,7 @@ private fun FavoritesNovelPane(
         val liked = NovelFavorites.items
         LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize().scrollEdge(list, scrollBehavior).nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier.fillMaxSize().scrollEdge(list, scrollBehavior),
             contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -591,7 +590,7 @@ private fun FavoritesNovelPane(
     LaunchedEffect(owner, visibility) { load() }
     LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().scrollEdge(list, scrollBehavior).nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize().scrollEdge(list, scrollBehavior),
         contentPadding = padding,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

@@ -35,7 +35,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "NexioPixiv"
+rootProject.name = "TokiCanvas"
 include(":app")
 
 includeBuild("renderer") {

@@ -1676,7 +1676,7 @@ private fun NexioPixivAppContent(
                 val allowGlobalPrompt = favorites.editor == null && !dateSheetOpen && stack.lastOrNull() !in
                     listOf(Page.Guide, Page.Login, Page.TokenLogin, Page.TokenExport, Page.Update, Page.FeedbackForm)
                 UpdateHost(updates, allowPrompt = allowGlobalPrompt)
-                AnnouncementHost(allowPrompt = allowGlobalPrompt && !updates.visible)
+                if (!PreviewPolicy.enabled) AnnouncementHost(allowPrompt = allowGlobalPrompt && !updates.visible)
                 }
             }
         }

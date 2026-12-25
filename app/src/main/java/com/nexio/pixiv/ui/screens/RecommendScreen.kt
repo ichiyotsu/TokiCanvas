@@ -24,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -229,7 +228,7 @@ fun RecommendScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .scrollEdge(listState, scrollBehavior)
-                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                            ,
                         contentPadding = if (selection.editing) {
                             // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                             PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)
@@ -299,7 +298,7 @@ fun RecommendScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .scrollEdge(gridState, scrollBehavior)
-                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                            ,
                         contentPadding = if (selection.editing) {
                             // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                             PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)

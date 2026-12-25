@@ -91,10 +91,10 @@ object AppMaterialSettings {
     }
 
     fun entries(): List<Pair<String, String>> = listOf(
-        BEST to "柔光玻璃",
-        LIQUID to "液态玻璃",
-        BALANCED to "清透磨砂",
-        NONE to "无材质",
+        BEST to "50% · 柔光",
+        LIQUID to "25% · 通透",
+        BALANCED to "75% · 磨砂",
+        NONE to "100% · 实色",
     )
 
     fun labelOf(level: String): String =

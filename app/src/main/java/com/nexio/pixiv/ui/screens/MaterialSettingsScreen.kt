@@ -157,8 +157,8 @@ private val PreviewBackdropColor = Color(0xFF3D7BFF)
 
 /** 材质档的说明小字。 */
 private fun materialSummary(level: String): String = when (level) {
-    AppMaterialSettings.BEST -> "最通透：柔光加折射边光"
-    AppMaterialSettings.LIQUID -> "流动液态：折射位移更明显"
-    AppMaterialSettings.BALANCED -> "清透磨砂：只做模糊，不折射"
-    else -> "关闭玻璃：纯实色，最省电"
+    AppMaterialSettings.BEST -> "主栏：16dp 模糊 / 42.5% 色罩"
+    AppMaterialSettings.LIQUID -> "主栏：8dp 模糊 / 21.25% 色罩"
+    AppMaterialSettings.BALANCED -> "主栏：24dp 模糊 / 63.75% 色罩"
+    else -> "主栏：实色与轻阴影"
 }

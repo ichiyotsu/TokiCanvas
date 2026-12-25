@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.haooz.nexioui.arrowpreference.ArrowPreference
 import com.haooz.nexioui.button.ButtonDefaults
@@ -88,7 +87,7 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .scrollEdge(scrollState, scrollBehavior)
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            
             .verticalScroll(scrollState)
             .padding(horizontal = 16.dp)
             .padding(homePadding(scrollBehavior, bottom = bottomPadding)),
@@ -256,7 +255,7 @@ fun SettingsScreen(
                 modifier = Modifier.preferenceClip(RowPosition.Middle),
             )
             ArrowPreference(
-                title = com.nexio.pixiv.data.I18n.t("关于 Pexiov"),
+                title = "关于 TokiCanvas",
                 summary = com.nexio.pixiv.data.I18n.t("v${com.nexio.pixiv.BuildConfig.VERSION_NAME}"),
                 onClick = onOpenAbout,
                 modifier = Modifier.preferenceClip(RowPosition.Last),
