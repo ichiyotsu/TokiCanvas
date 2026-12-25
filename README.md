@@ -4,7 +4,7 @@
 
 Toki 系列的非官方 Android pixiv 客户端。基于 [Rinrroy/Pexiov](https://github.com/Rinrroy/Pexiov) 的 AGPL-3.0 二次开发，以内容为中心重新实现 Codesign 界面。
 
-> 当前：Test.1 源码候选，等待完整构建和测试；**没有已验证的安装包**。本项目与 pixiv 官方无关。
+> 当前：**Test.1** 测试预览，[下载 TokiCanvasTest.1.apk](https://github.com/ichiyotsu/TokiCanvas/releases/download/Test.1/TokiCanvasTest.1.apk)。411 项 JVM 单元测试与签名核验通过；真机界面和账号登录仍待验收。本项目与 pixiv 官方无关。
 
 ## 功能方向
 
