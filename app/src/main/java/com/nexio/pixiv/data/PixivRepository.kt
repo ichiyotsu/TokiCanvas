@@ -129,17 +129,15 @@ class PixivRepository(
      * 首屏传 null；后续续接传上一批响应里的 `next_url`（含翻页游标）。
      */
     suspend fun recommended(nextUrl: String? = null): RecommendBatch = withContext(Dispatchers.IO) {
-        val token = AuthManager.accessToken() ?: return@withContext RecommendBatch(emptyList(), null)
-        val request = Request.Builder()
-            .url(PixivUrls.recommended(nextUrl))
-            .header("User-Agent", "PixivAndroidApp/5.0.234 (Android 14; Pixel 8)")
-            .header("Authorization", "Bearer $token")
-            .header("Accept-Language", "zh-CN")
-            .build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("推荐加载失败 HTTP ${response.code}")
-            PixivParsers.parseRecommendBatch(response.body?.string().orEmpty())
-        }
+        val body = recommendationGet(PixivUrls.recommended(nextUrl), "illusts")
+        PixivParsers.parseRecommendBatch(body)
+    }
+
+    private suspend fun recommendationGet(url: String, contentKey: String): String {
+        val token = checkNotNull(AuthManager.accessToken()) { "No account session" }
+        val body = executeAppGet(url, "Bearer $token")
+        validateRecommendationResponse(body, contentKey)
+        return body
     }
 
     /** app-api GET 小工具：带账号令牌，未登录或失败返回 null。 */
@@ -160,15 +158,13 @@ class PixivRepository(
     }
 
     /** 推荐页 · 漫画（按账号口味，需登录）。 */
-    suspend fun recommendedManga(nextUrl: String? = null): RecommendBatch {
-        val body = appGet(PixivUrls.recommendedManga(nextUrl)) ?: return RecommendBatch(emptyList(), null)
-        return runCatching { PixivParsers.parseRecommendBatch(body) }.getOrDefault(RecommendBatch(emptyList(), null))
+    suspend fun recommendedManga(nextUrl: String? = null): RecommendBatch = withContext(Dispatchers.IO) {
+        PixivParsers.parseRecommendBatch(recommendationGet(PixivUrls.recommendedManga(nextUrl), "illusts"))
     }
 
     /** 推荐页 · 小说（按账号口味，需登录）。 */
-    suspend fun recommendedNovels(nextUrl: String? = null): NovelBatch {
-        val body = appGet(PixivUrls.recommendedNovels(nextUrl)) ?: return NovelBatch(emptyList(), null)
-        return runCatching { NovelParsers.parseAppNovels(body) }.getOrDefault(NovelBatch(emptyList(), null))
+    suspend fun recommendedNovels(nextUrl: String? = null): NovelBatch = withContext(Dispatchers.IO) {
+        NovelParsers.parseAppNovels(recommendationGet(PixivUrls.recommendedNovels(nextUrl), "novels"))
     }
 
     /** 推荐用户（按账号口味，需登录）：搜索页「用户」与动态页「好P友」共用。 */

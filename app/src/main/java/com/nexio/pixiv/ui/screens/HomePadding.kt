@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.haooz.nexioui.topappbar.CollapsibleTopAppBarDefaults
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.nexioui.window.isTabletWidth
+import com.nexio.pixiv.ui.components.CanvasDesign
 
 /** Fixed Codesign title shell: 64dp + two 8dp safe spacings. */
 @Composable
@@ -30,7 +31,7 @@ internal fun homePadding(
             override fun calculateRightPadding(layoutDirection: LayoutDirection) = horizontal
             override fun calculateBottomPadding() = bottom
             override fun calculateTopPadding() =
-                bars.calculateTopPadding() + 80.dp + extraTop
+                bars.calculateTopPadding() + 64.dp + CanvasDesign.GroupGap * 2 + extraTop
         }
     }
 }

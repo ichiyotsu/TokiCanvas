@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.haooz.nexioui.bottombar.BottomBarItem
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Search
-import com.haooz.nexioui.iconbutton.IconButton
+import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.nexio.pixiv.ui.morph.BottomDockBounds
 

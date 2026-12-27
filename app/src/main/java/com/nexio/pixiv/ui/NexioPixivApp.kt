@@ -1091,7 +1091,7 @@ private fun NexioPixivAppContent(
                     val homeDockTarget = activeEditBar?.visible == true
                     val homeDockTransition = updateTransition(homeDockTarget, label = "homeDock")
                     val homeDockProgress by homeDockTransition.animateFloat(
-                        transitionSpec = { tween(durationMillis = 400, easing = DockMotionEasing) },
+                        transitionSpec = { tween(durationMillis = 300, easing = DockMotionEasing) },
                         label = "homeDockProgress",
                     ) { if (it) 1f else 0f }
                     val homeDockBlur by homeDockTransition.animateFloat(

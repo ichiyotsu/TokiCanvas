@@ -22,7 +22,7 @@ import kotlin.math.sqrt
  * 同一组参数驱动两侧交替：
  * - 原底栏淡出：缩小到 [DockExitScale]（0.72）+ 模糊到 [DockBlurRadiusPx]（50px）+ 淡出；
  * - 编辑底栏进场：从下方升起 + 同一模糊半径从糊到清；
- * - 几何 400ms 近临界阻尼缓动、模糊 150ms 线性（进场延迟 100ms，等落位再清糊）。
+ * - 几何 300ms 近临界阻尼缓动、模糊 150ms 线性（进场延迟 100ms，等落位再清糊）。
  */
 
 /** 退场时的模糊半径上限（px），与 MGAide 搜索 dock 同值。 */
@@ -35,26 +35,11 @@ const val DockExitScale = 0.72f
 private val DockBlurHalo = 56.dp
 
 /**
- * 把 1 秒的弹簧运动压进 400ms 的近临界阻尼解析解（阻尼 0.98），
+ * 把 1 秒的弹簧运动压进 300ms 的近临界阻尼解析解（阻尼 0.98），
  * 起步快、末尾极轻收敛，无回弹过冲 —— 人话：底栏收放「高级感」的来源。
  * 移植自 MGAide `SearchModeEasing`，两边必须保持同一公式。
  */
-val DockMotionEasing: Easing = run {
-    val omega = 2.0 * PI / 0.75
-    val stiffness = omega * omega
-    val damping = 0.98 * 2.0 * omega
-    val decay = -damping / 2.0
-    // ⚠️ 阻尼 0.98 是欠阻尼：4·stiffness - damping² 为正，取负号后再开方；
-    // 漏掉取负会得到 NaN，动画第一帧就抛 "AnimationVector cannot contain a NaN"。
-    val frequency = sqrt(4.0 * stiffness - damping * damping) / 2.0
-    val sineCoefficient = decay / frequency
-    Easing { fraction ->
-        (
-            1.0 + exp(decay * fraction) *
-                (-cos(frequency * fraction) + sineCoefficient * sin(frequency * fraction))
-            ).toFloat()
-    }
-}
+val DockMotionEasing: Easing = CanvasDesign.Motion
 
 /**
  * 退场效果（底栏 / 编辑底栏共用）：模糊 + 缩放 + 淡出，全部在一个节点内完成。

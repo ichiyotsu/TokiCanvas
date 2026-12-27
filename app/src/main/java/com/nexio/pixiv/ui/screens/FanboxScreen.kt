@@ -44,16 +44,16 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.haooz.nexioui.button.ButtonDefaults
-import com.haooz.nexioui.button.FlatTextButton
-import com.haooz.nexioui.card.Card
+import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
+import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.Link
-import com.haooz.nexioui.iconbutton.IconButton
+import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.scrolledge.scrollEdge
-import com.haooz.nexioui.segmentedcontrol.SegmentedControl
-import com.haooz.nexioui.smalltitle.SmallTitle
+import com.nexio.pixiv.ui.components.CodesignFilterBar as SegmentedControl
+import com.nexio.pixiv.ui.components.CodesignSectionTitle as SmallTitle
 import com.haooz.nexioui.text.NexioText
-import com.haooz.nexioui.textfield.TextField
+import com.nexio.pixiv.ui.components.CodesignInput as TextField
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.nexioui.topappbar.collapsibleTopInset
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop

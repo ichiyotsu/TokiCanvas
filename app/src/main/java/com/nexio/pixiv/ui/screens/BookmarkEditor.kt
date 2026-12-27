@@ -34,13 +34,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haooz.nexioui.anim.folmeSpring
 import com.haooz.nexioui.button.ButtonDefaults
-import com.haooz.nexioui.button.FlatTextButton
+import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
 import com.haooz.nexioui.overlaydialog.NexioPopupHost
-import com.haooz.nexioui.overlaydialog.OverlayDialog
+import com.nexio.pixiv.ui.components.CodesignDialog as OverlayDialog
 import com.haooz.nexioui.progressindicator.CircularProgressIndicator
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.text.NexioText
-import com.haooz.nexioui.textfield.TextField
+import com.nexio.pixiv.ui.components.CodesignInput as TextField
 import com.haooz.nexioui.theme.NexioTheme
 import com.nexio.pixiv.data.AuthManager
 import com.nexio.pixiv.data.BookmarkApi

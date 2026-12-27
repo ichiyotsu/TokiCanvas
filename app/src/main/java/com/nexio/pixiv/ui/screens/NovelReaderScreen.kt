@@ -120,7 +120,7 @@ import com.haooz.nexioui.icon.extended.Notes
 import com.haooz.nexioui.icon.extended.Settings
 import com.haooz.nexioui.icon.extended.Theme
 import com.haooz.nexioui.icon.extended.Translate
-import com.haooz.nexioui.iconbutton.IconButton
+import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.overlaydialog.LocalOverlayDialogBackdrop
 import com.haooz.nexioui.slider.Slider
 import com.haooz.nexioui.slider.SliderColors
@@ -1083,7 +1083,7 @@ internal fun NovelReaderScreen(
                         when {
                             error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 NexioText(text = error ?: "", color = palette.subtle, textAlign = TextAlign.Center)
-                                com.haooz.nexioui.button.FlatTextButton(text = t("重试"), onClick = { viewModel.load() })
+                                com.nexio.pixiv.ui.components.CodesignTextButton(text = t("重试"), onClick = { viewModel.load() })
                             }
                             else -> NexioText(text = rememberLoadingNote(), color = palette.subtle)
                         }

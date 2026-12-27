@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.haooz.nexioui.card.Card
+import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.Favorites
 import com.haooz.nexioui.icon.extended.FavoritesFill

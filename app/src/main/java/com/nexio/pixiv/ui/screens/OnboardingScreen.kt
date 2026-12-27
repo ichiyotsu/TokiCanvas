@@ -70,16 +70,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import com.haooz.nexioui.button.Button
+import com.nexio.pixiv.ui.components.CodesignFilledButton as Button
 import com.haooz.nexioui.button.ButtonDefaults
-import com.haooz.nexioui.card.Card
+import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.card.CardDefaults
 import com.haooz.nexioui.checkbox.Checkbox
 import com.haooz.nexioui.checkbox.CheckboxDefaults
 import com.haooz.nexioui.divider.HorizontalDivider
 import com.haooz.nexioui.dropdown.DropdownEntry
 import com.haooz.nexioui.dropdown.DropdownItem
-import com.haooz.nexioui.dropdown.OptionDropdownMenu
+import com.nexio.pixiv.ui.components.CodesignDropdown as OptionDropdownMenu
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Check
 import com.haooz.nexioui.icon.extended.ChevronBackward
@@ -92,7 +92,7 @@ import com.haooz.nexioui.icon.extended.Notes
 import com.haooz.nexioui.icon.extended.Translate
 import com.haooz.nexioui.icon.extended.Tune
 import com.haooz.nexioui.scaffold.Scaffold
-import com.haooz.nexioui.smalltitle.SmallTitle
+import com.nexio.pixiv.ui.components.CodesignSectionTitle as SmallTitle
 import com.nexio.pixiv.ui.components.switches.SwitchPreference
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme

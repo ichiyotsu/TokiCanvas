@@ -28,9 +28,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haooz.nexioui.button.FlatTextButton
+import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
 import com.haooz.nexioui.scrolledge.scrollEdge
-import com.haooz.nexioui.segmentedcontrol.SegmentedControl
+import com.nexio.pixiv.ui.components.CodesignFilterBar as SegmentedControl
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.nexioui.topappbar.SharedScrollBehavior

@@ -19,10 +19,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import com.haooz.nexioui.arrowpreference.ArrowPreference
+import com.nexio.pixiv.ui.components.CodesignPreference as ArrowPreference
 import com.haooz.nexioui.button.ButtonDefaults
-import com.haooz.nexioui.button.FlatTextButton
-import com.haooz.nexioui.card.Card
+import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
+import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.nexio.pixiv.data.FeatureLog

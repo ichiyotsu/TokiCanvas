@@ -34,13 +34,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haooz.nexioui.button.ButtonDefaults
-import com.haooz.nexioui.button.FlatTextButton
-import com.haooz.nexioui.card.Card
+import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
+import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.Show
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText
-import com.haooz.nexioui.textfield.TextField
+import com.nexio.pixiv.ui.components.CodesignInput as TextField
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.nexioui.topappbar.collapsibleTopInset
 import com.nexio.pixiv.data.I18n

@@ -112,14 +112,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.haooz.nexioui.card.Card
+import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.card.CardDefaults
 import com.haooz.nexioui.cardexpand.CardExpand
 import com.haooz.nexioui.divider.HorizontalDivider
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.icon.extended.ChevronForward
-import com.haooz.nexioui.iconbutton.IconButton
+import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.interaction.InteractiveHighlight
 import com.haooz.nexioui.interaction.ProvideGlassPressLight
 import com.haooz.nexioui.material.NexioGlassStyle

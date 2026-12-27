@@ -267,11 +267,11 @@ object SwitchDefaults {
     internal const val transformVelocityPx = 1000f
     internal const val transformDistancePx = 4f
     internal const val toggleResponse = .4f
-    internal const val toggleBounce = .3f
+    internal const val toggleBounce = 0f
     internal const val dragResponse = .3f
     internal const val dragBounce = 0f
     internal const val attachResponse = .4f
-    internal const val attachBounce = .2f
+    internal const val attachBounce = 0f
 
     /** COUI 配色：轨道在强调色与底色之间，thumb 恒白。 */
     @Composable
@@ -279,13 +279,13 @@ object SwitchDefaults {
         val dark = NexioTheme.colorScheme.background.luminance() < .5f
         val accent = NexioTheme.colorScheme.primary
         return SwitchColors(
-            checkedThumbColor = Color.White,
+            checkedThumbColor = NexioTheme.colorScheme.onPrimary,
             uncheckedThumbColor = Color.White,
             disabledCheckedThumbColor = if (dark) Color(0x29FFFFFF) else Color(0x8AFFFFFF),
             disabledUncheckedThumbColor = if (dark) Color(0x29FFFFFF) else Color(0x8AFFFFFF),
             checkedTrackColor = accent,
-            uncheckedTrackColor = if (dark) Color(0xFF505050) else Color(0xFFE5E5E5),
-            disabledCheckedTrackColor = Color(accent.copy(alpha = .3f).value),
+            uncheckedTrackColor = if (dark) Color(0xFF55555D) else Color(0xFFD0D0D6),
+            disabledCheckedTrackColor = if (dark) Color(0xFF414148) else Color(0xFFD8D8DC),
             disabledUncheckedTrackColor = if (dark) Color(0x80505050) else Color(0x80E5E5E5),
             focusOutline = accent.copy(alpha = .4f),
         )

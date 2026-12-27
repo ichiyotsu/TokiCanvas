@@ -41,7 +41,7 @@ fun SwitchPreference(
     endActions: @Composable RowScope.() -> Unit = {},
     bottomAction: (@Composable () -> Unit)? = null,
     switchColors: SwitchColors = SwitchDefaults.colors(),
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
+    insideMargin: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     holdDownState: Boolean = false,
     enabled: Boolean = true,
 ) {

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.drawBackdrop
@@ -68,10 +69,11 @@ internal fun CodesignIconButton(
     backdrop: GlassBackdrop,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    controlSize: Dp = 56.dp,
 ) {
     Box(
         modifier = modifier
-            .size(56.dp)
+            .size(controlSize)
             .codesignSurface(backdrop, CircleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,

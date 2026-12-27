@@ -31,9 +31,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.haooz.nexioui.button.ButtonDefaults
-import com.haooz.nexioui.button.FlatTextButton
+import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
 import com.haooz.nexioui.overlaydialog.NexioPopupHost
-import com.haooz.nexioui.overlaydialog.OverlayDialog
+import com.nexio.pixiv.ui.components.CodesignDialog as OverlayDialog
 import com.haooz.nexioui.progressbar.ProgressBar
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.text.NexioText

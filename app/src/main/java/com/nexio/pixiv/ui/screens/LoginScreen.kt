@@ -38,8 +38,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.haooz.nexioui.button.ButtonDefaults
-import com.haooz.nexioui.button.FlatIconButton
-import com.haooz.nexioui.button.FlatTextButton
+import com.nexio.pixiv.ui.components.CodesignFlatIconButton as FlatIconButton
+import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.Close
 import com.haooz.nexioui.navstack.LocalContentFrozen

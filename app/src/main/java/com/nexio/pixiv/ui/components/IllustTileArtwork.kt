@@ -27,7 +27,7 @@ import androidx.palette.graphics.Palette
 import coil.ImageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
-import com.haooz.nexioui.card.Card
+import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.card.CardDefaults
 import com.haooz.nexioui.theme.NexioTheme
 import kotlinx.coroutines.CancellationException

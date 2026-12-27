@@ -57,8 +57,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.haooz.nexioui.basiccomponent.BasicComponent
-import com.haooz.nexioui.button.FlatTextButton
-import com.haooz.nexioui.card.Card
+import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
+import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.icon.extended.Download
@@ -67,13 +67,13 @@ import com.haooz.nexioui.icon.extended.FavoritesFill
 import com.haooz.nexioui.icon.extended.Link
 import com.haooz.nexioui.icon.extended.More
 import com.haooz.nexioui.icon.extended.Share
-import com.haooz.nexioui.iconbutton.IconButton
-import com.haooz.nexioui.overlaydialog.OverlayDialog
+import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
+import com.nexio.pixiv.ui.components.CodesignDialog as OverlayDialog
 import com.haooz.nexioui.overlaydialog.overlayDialogBackdrop
 import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText
-import com.haooz.nexioui.textbutton.TextButton
+import com.nexio.pixiv.ui.components.CodesignGlassTextButton as TextButton
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.nexioui.topappbar.CollapsibleTopAppBar
 import com.haooz.nexioui.topappbar.collapsibleTopInset

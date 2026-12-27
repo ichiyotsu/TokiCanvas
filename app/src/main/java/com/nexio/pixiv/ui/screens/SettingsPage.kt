@@ -2,7 +2,7 @@ package com.nexio.pixiv.ui.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.haooz.nexioui.arrowpreference.ArrowPreference
+import com.nexio.pixiv.ui.components.CodesignPreference as ArrowPreference
 import com.nexio.pixiv.data.AiSettings
 import com.nexio.pixiv.data.AppHttp
 import com.nexio.pixiv.data.AppSettings

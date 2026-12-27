@@ -26,14 +26,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.haooz.nexioui.card.Card
+import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.card.CardDefaults
 import com.haooz.nexioui.card.PressFeedbackType
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Check
 import com.haooz.nexioui.icon.extended.Favorites
 import com.haooz.nexioui.icon.extended.FavoritesFill
-import com.haooz.nexioui.smalltitle.SmallTitle
+import com.nexio.pixiv.ui.components.CodesignSectionTitle as SmallTitle
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
@@ -300,13 +300,13 @@ fun SettingsGroup(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         SmallTitle(text = title)
-        // 行直接铺满卡面、首尾相贴：不额外留上下内边距或行间距，
-        // 圆角由各行 preferenceClip 按 First/Middle/Last 拼接（Nexio 设置页同款）
+        // Codesign 20dp group radius, 8dp inset and row spacing.
+        // PreferenceClip retains the coherent first/last inner geometry.
         Card(
             modifier = Modifier.fillMaxWidth(),
             insideMargin = PaddingValues(0.dp),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) { content() }
+            Column(modifier = Modifier.fillMaxWidth().padding(CanvasDesign.GroupGap), verticalArrangement = Arrangement.spacedBy(CanvasDesign.GroupGap)) { content() }
         }
     }
 }

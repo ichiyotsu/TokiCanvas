@@ -20,11 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.haooz.nexioui.arrowpreference.ArrowPreference
+import com.nexio.pixiv.ui.components.CodesignPreference as ArrowPreference
 import com.haooz.nexioui.button.ButtonDefaults
-import com.haooz.nexioui.button.FlatTextButton
-import com.haooz.nexioui.card.Card
-import com.haooz.nexioui.overlaydialog.OverlayDialog
+import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
+import com.nexio.pixiv.ui.components.CodesignCard as Card
+import com.nexio.pixiv.ui.components.CodesignDialog as OverlayDialog
 import com.haooz.nexioui.overlaydialog.overlayDialogBackdrop
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText
@@ -33,6 +33,7 @@ import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.nexio.pixiv.data.AuthManager
 import com.nexio.pixiv.data.I18n.t
+import com.nexio.pixiv.ui.components.CanvasDesign
 import com.nexio.pixiv.ui.components.SettingsGroup
 import com.nexio.pixiv.ui.components.bottomBarContentPadding
 
@@ -89,9 +90,9 @@ fun SettingsScreen(
             .scrollEdge(scrollState, scrollBehavior)
             
             .verticalScroll(scrollState)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = CanvasDesign.PageEdge)
             .padding(homePadding(scrollBehavior, bottom = bottomPadding)),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(CanvasDesign.GroupGap),
     ) {
         if (AuthManager.isLoggedIn) {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -151,7 +152,7 @@ fun SettingsScreen(
                         }
                     }
                 }
-                com.haooz.nexioui.divider.HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                com.haooz.nexioui.divider.HorizontalDivider(modifier = Modifier.padding(horizontal = CanvasDesign.PageEdge))
                 val count = profile?.takeIf { it.userId == AuthManager.userId }?.followingCount
                 ArrowPreference(
                     title = t("关注的作者") + (count?.let { " · $it" } ?: ""),

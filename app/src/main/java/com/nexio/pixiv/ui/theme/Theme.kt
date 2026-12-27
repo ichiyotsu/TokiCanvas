@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import com.haooz.nexioui.indication.NexioIndication
 import com.haooz.nexioui.material.LocalMaterialNoneEnabled
 import com.haooz.nexioui.material.LocalUseFakeProgressiveBlur
@@ -69,7 +70,7 @@ fun isAppInDarkTheme(): Boolean {
 fun rememberColorScheme(isDark: Boolean, dynamic: Boolean): NexioColorScheme {
     val context = LocalContext.current
     return remember(isDark, dynamic) {
-        val base = if (isDark) NexioDarkColorScheme else NexioLightColorScheme
+        val base = codesignPalette(isDark)
         if (!dynamic) {
             base
         } else {
@@ -129,3 +130,26 @@ private fun NexioColorScheme.fromMaterial(material: ColorScheme): NexioColorSche
     sliderKeyPoint = material.primary,
     sliderKeyPointForeground = material.onPrimary,
 )
+
+/** Neutral chrome and accessible information hierarchy; dynamic color remains opt-in. */
+private fun codesignPalette(dark: Boolean): NexioColorScheme {
+    val base = if (dark) NexioDarkColorScheme else NexioLightColorScheme
+    val surface = if (dark) Color(0xFF141417) else Color(0xFFF7F7F8)
+    val card = if (dark) Color(0xFF222226) else Color.White
+    val ink = if (dark) Color(0xFFF1F1F4) else Color(0xFF202024)
+    val secondary = if (dark) Color(0xFFBDBDC6) else Color(0xFF5C5C65)
+    val muted = if (dark) Color(0xFF3A3A41) else Color(0xFFE7E7EB)
+    val accent = if (dark) Color(0xFF92B9FF) else Color(0xFF2759A6)
+    val onAccent = if (dark) Color(0xFF14253F) else Color.White
+    return base.copy(primary = accent, onPrimary = onAccent,
+        primaryContainer = accent, onPrimaryContainer = onAccent,
+        background = surface, surface = surface, surfaceVariant = card,
+        onBackground = ink, onSurface = ink, onSurfaceVariant = secondary,
+        onSurfaceVariantSummary = secondary, onSurfaceVariantActions = secondary,
+        onSurfaceSecondary = secondary, surfaceContainer = card, onSurfaceContainer = ink,
+        surfaceContainerHigh = muted, surfaceContainerHighest = muted,
+        onSurfaceContainerHigh = ink, onSurfaceContainerHighest = ink,
+        secondaryVariant = muted, onSecondaryVariant = ink,
+        outline = if (dark) Color(0xFF55555D) else Color(0xFFD0D0D6),
+        dividerLine = if (dark) Color(0xFF3A3A40) else Color(0xFFE5E5E9))
+}

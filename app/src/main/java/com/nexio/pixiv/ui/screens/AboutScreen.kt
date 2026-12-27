@@ -35,15 +35,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.haooz.nexioui.arrowpreference.ArrowPreference
-import com.haooz.nexioui.card.Card
+import com.nexio.pixiv.ui.components.CodesignPreference as ArrowPreference
+import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.cardexpand.CardExpand
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.icon.extended.ChevronForward
 import com.haooz.nexioui.icon.extended.Sort
-import com.haooz.nexioui.iconbutton.IconButton
-import com.haooz.nexioui.smalltitle.SmallTitle
+import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
+import com.nexio.pixiv.ui.components.CodesignSectionTitle as SmallTitle
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop

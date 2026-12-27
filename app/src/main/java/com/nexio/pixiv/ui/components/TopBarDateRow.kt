@@ -16,7 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haooz.nexioui.blurbottomsheet.BlurBottomSheet
-import com.haooz.nexioui.button.FlatIconButton
+import com.nexio.pixiv.ui.components.CodesignFlatIconButton as FlatIconButton
 import com.haooz.nexioui.daterangecalendar.CalendarMode
 import com.haooz.nexioui.daterangecalendar.DateRangeCalendar
 import com.haooz.nexioui.icon.NexioIcons
@@ -148,7 +148,7 @@ fun TopBarDateRow(
                 showHeader = true,
             )
             // 回最新一期放最下方，留出底部间距保证在屏内
-            com.haooz.nexioui.button.FlatTextButton(
+            com.nexio.pixiv.ui.components.CodesignTextButton(
                 text = "回到最新一期",
                 onClick = {
                     onSelectDate(null)

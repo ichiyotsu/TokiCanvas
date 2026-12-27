@@ -3,6 +3,7 @@ package com.nexio.pixiv.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexio.pixiv.data.AuthManager
@@ -12,7 +13,9 @@ import com.nexio.pixiv.data.Novel
 import com.nexio.pixiv.data.PixivRepository
 import com.nexio.pixiv.data.PixivisionApi
 import com.nexio.pixiv.data.PixivisionItem
+import com.nexio.pixiv.data.RecommendationPages
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -82,6 +85,11 @@ class RecommendViewModel(
     var pixivision by mutableStateOf<List<PixivisionItem>>(emptyList())
         private set
 
+    private val illustPages = RecommendationPages("https://app-api.pixiv.net/v1/illust/recommended")
+    private val mangaPages = RecommendationPages("https://app-api.pixiv.net/v1/manga/recommended")
+    private val novelPages = RecommendationPages("https://app-api.pixiv.net/v1/novel/recommended")
+    private var articleJob: Job? = null
+
     private var nextUrl: String? = null
     private var mangaNextUrl: String? = null
     private var novelsNextUrl: String? = null
@@ -91,6 +99,22 @@ class RecommendViewModel(
     private var mangaMoreJob: Job? = null
     private var novelsJob: Job? = null
     private var novelsMoreJob: Job? = null
+
+    private fun currentAccount(): Long = if (AuthManager.isLoggedIn) AuthManager.userId else 0L
+    private var account = currentAccount()
+
+    init {
+        // 页面离开组合后仍监听账号更换，旧账号列表不能留到下一次进入。
+        viewModelScope.launch {
+            snapshotFlow { currentAccount() }.collect { owner ->
+                if (owner != account) {
+                    account = owner
+                    clear()
+                    if (owner > 0L) selectTab(tab)
+                }
+            }
+        }
+    }
 
     /** 切换分类：第一次切到该分类才拉首屏。 */
     fun selectTab(index: Int) {
@@ -104,17 +128,17 @@ class RecommendViewModel(
 
     /** 首屏加载：已加载过就直接复用，切 tab / 从二级页回来不再重复请求。 */
     fun ensureLoaded() {
-        if (!AuthManager.isLoggedIn || loaded || loading) return
+        if (!AuthManager.isLoggedIn || loaded || loading || refreshing) return
         load()
     }
 
     fun ensureMangaLoaded() {
-        if (!AuthManager.isLoggedIn || mangaLoaded || mangaLoading) return
+        if (!AuthManager.isLoggedIn || mangaLoaded || mangaLoading || mangaRefreshing) return
         loadManga()
     }
 
     fun ensureNovelsLoaded() {
-        if (!AuthManager.isLoggedIn || novelsLoaded || novelsLoading) return
+        if (!AuthManager.isLoggedIn || novelsLoaded || novelsLoading || novelsRefreshing) return
         loadNovels()
     }
 
@@ -130,23 +154,32 @@ class RecommendViewModel(
 
     fun load(isRefresh: Boolean = false) {
         if (!AuthManager.isLoggedIn) return
+        val requestAccount = currentAccount()
         job?.cancel()
         moreJob?.cancel()
         error = null
         loadingMore = false
-        nextUrl = null
-        endReached = false
-        if (isRefresh) refreshing = true else loading = true
+        refreshing = isRefresh
+        loading = !isRefresh
         // 特辑卡片单独拉：它挂了不影响推荐列表
-        viewModelScope.launch {
-            pixivision = PixivisionApi.list(10)
+        articleJob?.cancel()
+        articleJob = viewModelScope.launch {
+            val articles = PixivisionApi.list(10)
+            ensureActive()
+            if (requestAccount != currentAccount()) return@launch
+            // A transient article failure should not erase cached successful cards.
+            if (articles.isNotEmpty()) pixivision = articles
         }
         job = viewModelScope.launch {
-            runCatching { repository.recommended() }
-                .onSuccess { batch ->
-                    items = batch.items
-                    nextUrl = batch.nextUrl
-                    endReached = batch.nextUrl == null
+            val result = runCatching { repository.recommended() }
+            ensureActive()
+            if (requestAccount != currentAccount()) return@launch
+            result.onSuccess { batch ->
+                    items = batch.items.filter { it.id > 0 }.distinctBy { it.id }
+                        .mapIndexed { index, work -> work.copy(rank = index + 1) }
+                    illustPages.reset()
+                    nextUrl = illustPages.accept(batch.nextUrl)
+                    endReached = nextUrl == null
                     loaded = true
                 }
                 .onFailure { if (items.isEmpty()) error = ErrorText.of(it) }
@@ -157,19 +190,23 @@ class RecommendViewModel(
 
     fun loadManga(isRefresh: Boolean = false) {
         if (!AuthManager.isLoggedIn) return
+        val requestAccount = currentAccount()
         mangaJob?.cancel()
         mangaMoreJob?.cancel()
         mangaError = null
         mangaLoadingMore = false
-        mangaNextUrl = null
-        mangaEndReached = false
-        if (isRefresh) mangaRefreshing = true else mangaLoading = true
+        mangaRefreshing = isRefresh
+        mangaLoading = !isRefresh
         mangaJob = viewModelScope.launch {
-            runCatching { repository.recommendedManga() }
-                .onSuccess { batch ->
-                    mangaItems = batch.items
-                    mangaNextUrl = batch.nextUrl
-                    mangaEndReached = batch.nextUrl == null
+            val result = runCatching { repository.recommendedManga() }
+            ensureActive()
+            if (requestAccount != currentAccount()) return@launch
+            result.onSuccess { batch ->
+                    mangaItems = batch.items.filter { it.id > 0 }.distinctBy { it.id }
+                        .mapIndexed { index, work -> work.copy(rank = index + 1) }
+                    mangaPages.reset()
+                    mangaNextUrl = mangaPages.accept(batch.nextUrl)
+                    mangaEndReached = mangaNextUrl == null
                     mangaLoaded = true
                 }
                 .onFailure { if (mangaItems.isEmpty()) mangaError = ErrorText.of(it) }
@@ -180,19 +217,22 @@ class RecommendViewModel(
 
     fun loadNovels(isRefresh: Boolean = false) {
         if (!AuthManager.isLoggedIn) return
+        val requestAccount = currentAccount()
         novelsJob?.cancel()
         novelsMoreJob?.cancel()
         novelsError = null
         novelsLoadingMore = false
-        novelsNextUrl = null
-        novelsEndReached = false
-        if (isRefresh) novelsRefreshing = true else novelsLoading = true
+        novelsRefreshing = isRefresh
+        novelsLoading = !isRefresh
         novelsJob = viewModelScope.launch {
-            runCatching { repository.recommendedNovels() }
-                .onSuccess { batch ->
-                    novels = batch.items
-                    novelsNextUrl = batch.nextUrl
-                    novelsEndReached = batch.nextUrl == null
+            val result = runCatching { repository.recommendedNovels() }
+            ensureActive()
+            if (requestAccount != currentAccount()) return@launch
+            result.onSuccess { batch ->
+                    novels = batch.items.filter { it.id > 0 }.distinctBy { it.id }
+                    novelPages.reset()
+                    novelsNextUrl = novelPages.accept(batch.nextUrl)
+                    novelsEndReached = novelsNextUrl == null
                     novelsLoaded = true
                 }
                 .onFailure { if (novels.isEmpty()) novelsError = ErrorText.of(it) }
@@ -212,58 +252,67 @@ class RecommendViewModel(
     }
 
     private fun loadMoreIllusts() {
+        val requestAccount = currentAccount()
         val cursor = nextUrl
         if (loading || refreshing || loadingMore) return
         if (endReached || cursor.isNullOrBlank()) return
         loadingMore = true
         moreJob = viewModelScope.launch {
-            runCatching { repository.recommended(cursor) }
-                .onSuccess { batch ->
+            val result = runCatching { repository.recommended(cursor) }
+            ensureActive()
+            if (requestAccount != currentAccount()) return@launch
+            result.onSuccess { batch ->
                     val seen = items.mapTo(HashSet()) { it.id }
                     val base = items.size
                     // 序号跨页续编，不按每页从 1 重排（倒影带上的 #名次 才不会重复）
-                    val appended = batch.items.filter { seen.add(it.id) }
+                    val appended = batch.items.filter { it.id > 0 && seen.add(it.id) }
                         .mapIndexed { index, illust -> illust.copy(rank = base + index + 1) }
                     items = items + appended
-                    nextUrl = batch.nextUrl
-                    if (batch.nextUrl == null) endReached = true
+                    nextUrl = illustPages.accept(batch.nextUrl)
+                    endReached = nextUrl == null
                 }
             loadingMore = false
         }
     }
 
     private fun loadMoreManga() {
+        val requestAccount = currentAccount()
         val cursor = mangaNextUrl
         if (mangaLoading || mangaRefreshing || mangaLoadingMore) return
         if (mangaEndReached || cursor.isNullOrBlank()) return
         mangaLoadingMore = true
         mangaMoreJob = viewModelScope.launch {
-            runCatching { repository.recommendedManga(cursor) }
-                .onSuccess { batch ->
+            val result = runCatching { repository.recommendedManga(cursor) }
+            ensureActive()
+            if (requestAccount != currentAccount()) return@launch
+            result.onSuccess { batch ->
                     val seen = mangaItems.mapTo(HashSet()) { it.id }
                     val base = mangaItems.size
-                    val appended = batch.items.filter { seen.add(it.id) }
+                    val appended = batch.items.filter { it.id > 0 && seen.add(it.id) }
                         .mapIndexed { index, illust -> illust.copy(rank = base + index + 1) }
                     mangaItems = mangaItems + appended
-                    mangaNextUrl = batch.nextUrl
-                    if (batch.nextUrl == null) mangaEndReached = true
+                    mangaNextUrl = mangaPages.accept(batch.nextUrl)
+                    mangaEndReached = mangaNextUrl == null
                 }
             mangaLoadingMore = false
         }
     }
 
     private fun loadMoreNovels() {
+        val requestAccount = currentAccount()
         val cursor = novelsNextUrl
         if (novelsLoading || novelsRefreshing || novelsLoadingMore) return
         if (novelsEndReached || cursor.isNullOrBlank()) return
         novelsLoadingMore = true
         novelsMoreJob = viewModelScope.launch {
-            runCatching { repository.recommendedNovels(cursor) }
-                .onSuccess { batch ->
+            val result = runCatching { repository.recommendedNovels(cursor) }
+            ensureActive()
+            if (requestAccount != currentAccount()) return@launch
+            result.onSuccess { batch ->
                     val seen = novels.mapTo(HashSet()) { it.id }
-                    novels = novels + batch.items.filter { seen.add(it.id) }
-                    novelsNextUrl = batch.nextUrl
-                    if (batch.nextUrl == null) novelsEndReached = true
+                    novels = novels + batch.items.filter { it.id > 0 && seen.add(it.id) }
+                    novelsNextUrl = novelPages.accept(batch.nextUrl)
+                    novelsEndReached = novelsNextUrl == null
                 }
             novelsLoadingMore = false
         }
@@ -277,6 +326,11 @@ class RecommendViewModel(
         mangaMoreJob?.cancel()
         novelsJob?.cancel()
         novelsMoreJob?.cancel()
+        articleJob?.cancel()
+        pixivision = emptyList()
+        illustPages.reset()
+        mangaPages.reset()
+        novelPages.reset()
         items = emptyList()
         mangaItems = emptyList()
         novels = emptyList()

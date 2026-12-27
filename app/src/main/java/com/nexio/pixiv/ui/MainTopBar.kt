@@ -22,6 +22,7 @@ import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.nexioui.topbarmaterial.TopBarMaterialState
 import com.haooz.softglass.backdrop.GlassBackdrop
+import com.nexio.pixiv.ui.components.CanvasDesign
 import com.nexio.pixiv.ui.components.CodesignIconButton
 import com.nexio.pixiv.ui.components.codesignSurface
 import com.nexio.pixiv.ui.components.rememberPexiovWindowForm
@@ -51,7 +52,7 @@ internal fun MainTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (isTablet && windowForm.isWideUi) Modifier.then(tabletNavRailStartPadding()) else Modifier)
-            .padding(start = 16.dp, end = 16.dp, top = statusBar + 8.dp, bottom = 8.dp),
+            .padding(start = CanvasDesign.PageEdge, end = CanvasDesign.PageEdge, top = statusBar + CanvasDesign.GroupGap, bottom = CanvasDesign.GroupGap),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {

@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
-import com.haooz.nexioui.iconbutton.IconButton
+import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.navstack.LocalContentFrozen
 import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
 import com.haooz.nexioui.topappbar.CollapsibleTopAppBar
@@ -73,16 +73,12 @@ fun NexioSubPage(
                         scrollBehavior = sb,
                         materialState = material,
                         startAction = { backdropAlpha, shadowAlpha ->
-                            IconButton(
-                                onClick = onBack,
-                                backdrop = backdrop,
+                            CodesignIconButton(
                                 icon = NexioIcons.ChevronBackward,
-                                contentDescription = "返回",
-                                performHapticFeedback = false,
-                                iconSize = 25.dp,
-                                iconOffset = DpOffset(x = (-2).dp, y = 0.dp),
-                                backdropAlpha = backdropAlpha,
-                                shadowAlpha = shadowAlpha,
+                                label = com.nexio.pixiv.data.I18n.t("返回"),
+                                backdrop = backdrop,
+                                onClick = onBack,
+                                controlSize = 48.dp,
                             )
                         },
                         endAction = if (endAction == null) {
