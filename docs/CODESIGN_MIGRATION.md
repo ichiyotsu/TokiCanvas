@@ -1,6 +1,6 @@
 # TokiCanvas · Codesign migration candidate
 
-Base: published Test.1. The current released APK remains Test.1 until a later signed release. This source candidate preserves the existing application ID, version and account/data compatibility.
+Base: published Test.1. Test.2 is the next test build of this migration. The application ID remains unchanged; the version code increments to 2, and the signed release must use the original Test.1 certificate.
 
 ## Design
 - Shared controls across app screens: capsule actions and filters, grouped settings and cards, preference rows, input fields, modal controls, dropdowns, switches and toolbar actions. Default spacing is 16dp horizontally with 8dp grouping gaps; cards use the 20dp/8dp shape hierarchy where practical.
