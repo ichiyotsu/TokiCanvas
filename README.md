@@ -4,19 +4,19 @@
 
 Toki 系列的非官方 Android pixiv 客户端。基于 [Rinrroy/Pexiov](https://github.com/Rinrroy/Pexiov) 的 AGPL-3.0 二次开发，以内容为中心重新实现 Codesign 界面。
 
-> 当前：**Test.1** 测试预览，[下载 TokiCanvasTest.1.apk](https://github.com/ichiyotsu/TokiCanvas/releases/download/Test.1/TokiCanvasTest.1.apk)。411 项 JVM 单元测试与签名核验通过；真机界面和账号登录仍待验收。本项目与 pixiv 官方无关。
+> 当前：**Test.2** 测试预览，[下载 TokiCanvasTest.2.apk](https://github.com/ichiyotsu/TokiCanvas/releases/download/Test.2/TokiCanvasTest.2.apk)。414 项 JVM 单元测试与签名核验通过；Test.1 可直接覆盖安装。真机界面和账号登录仍待验收。本项目与 pixiv 官方无关。
 
 ## 功能方向
 
 - 浏览推荐、排行榜、关注动态，按标签与关键词搜索作品。
 - 插画、漫画、小说阅读及动图；本地星标、本人账号收藏及原有下载流程。
-- Codesign 主页面浮动标题、导航胶囊、四档主栏材质，以及独立 Test 包。
+- Codesign 浮动标题、导航胶囊、四档主栏材质，以及共享按钮、筛选、设置、弹窗和统一动效；保留顶栏渐进模糊。
 
-功能仍在逐项验证，详细迁移范围与已知限制见 [候选说明](TOKICANVAS.md)。
+功能仍在逐项验证，详细迁移范围与已知限制见 [Test.2 迁移说明](docs/CODESIGN_MIGRATION.md)，初版记录见 [Test.1 候选说明](TOKICANVAS.md)。
 
 ## 构建
 
-Android 13+。Kotlin / Jetpack Compose，JDK 17+，Android SDK 37.2；安装 Build Tools 36.0.0/37.0.0。
+Android 13+。Kotlin / Jetpack Compose，Gradle 构建 JDK 25，Android SDK 37.2；安装 Build Tools 36.0.0/37.0.0。
 
 ```bash
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
