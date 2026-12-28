@@ -13,3 +13,29 @@ TokiCanvas is an independent preview derivative of [Pexiov](https://github.com/R
 PixEz Flutter (GPL-3.0) and its retired native MIT predecessor are useful behavior references, not dependencies copied into this candidate.
 
 Dependency note: upstream pins NexioUI 0.2.2-pexiov1; that artifact returns HTTP 404 and no matching public tag was found. This candidate uses the accessible official NexioUI 0.2.2 release as a build portability trial. Compatibility must be verified before any distribution.
+
+### Codesign floating chrome · TokiMusic 0.2.2 alignment (candidate)
+
+Source of geometry and navigation behavior: TokiMusic tag `0.2.2`, commit
+`7f8f3a5def8a1f0a8da84d074fc628172e3f9902`,
+`android/app/src/main/java/com/tokimusic/app/ui/components/OverlayHeader.kt`
+and `FloatingNavBar.kt`, plus its semantic space tokens. Adapted to Canvas's
+five actual destinations and the existing SoftGlass/Nexio backdrop pipeline.
+The gallery and tablet rail retain their existing navigation callbacks.
+
+- Fixed top chrome row 64 dp plus status-bar inset exactly once; all title,
+  back, search and bookmark capsules 56 dp, 24 dp outer edge and 12 dp gaps.
+  Title uses 28 sp bold, single line with ellipsis and 16 dp internal edges.
+- Bottom navigation: 72 dp overall from 56 dp items + two 8 dp insets;
+  nominal item width 64 dp, constrained by available width. Icons are 24 dp with
+  accessible labels and selected semantics. Selection slides as a single
+  constant-shape capsule, using the Music 300 ms / 0.15 bounce spring.
+- Shared translucent capsules have a restrained 0.5 dp edge highlight; solid
+  material keeps its existing faint shadow. Existing reader/detail native
+  glass icons retain their own original highlight and press/morph renderer.
+- Real-device screenshots and motion acceptance remain necessary.
+- Dynamic feed filters now occupy an independently sampled, fixed floating
+  band beneath the 64dp title row, with measured first-item list padding.
+  Four original categories and conditional second-level categories are
+  retained. The reusable chip uses Explore's 48dp minimum height and 18dp
+  text padding; the actual list, not an empty layer, provides its backdrop.

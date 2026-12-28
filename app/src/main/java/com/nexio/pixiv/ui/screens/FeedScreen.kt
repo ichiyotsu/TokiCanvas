@@ -37,6 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableStateOf
+import com.haooz.softglass.backdrop.backdrops.layerBackdrop
+import com.nexio.pixiv.ui.components.CodesignFloatingFilterRow
+import com.nexio.pixiv.ui.glass.AppMaterialSettings
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,8 +116,7 @@ import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
  * - 好P友：按账号口味推荐的用户；
  * - 最新：二级分类「插画·漫画 / 小说」，按最新 id 续页。
  *
- * 分段切换（主标签 + 好P友 / 最新的二级分段）是列表首项，随内容一起滚动、滚出屏幕上缘
- * （同排行页日期行）；切标签回到顶部，列表状态仍由主界面持有。
+ * 分段切换固定浮在标题下方，列表内容在独立玻璃胶囊下滑动。切标签回到顶部，列表状态仍由主界面持有。
  */
 @Composable
 internal fun FeedScreen(
@@ -162,12 +167,14 @@ internal fun FeedScreen(
         val surface = NexioTheme.colorScheme.surface
         // 追更列表 / 好P友 / 最新 全关时只剩「关注者」一栏，分段控件就不画了
         val showTabs = feedTabs().size > 1
-        // 分段控件的采样层：永不录制的空层 → 实色玻璃观感，与排行页日期行 / 分段同一套。
+        // 与 Music Explore 一致：只录制兄弟列表，而不是将玻璃控件录进自己的采样层。
         val tabsBackdrop = rememberLayerBackdrop()
         val bottom = bottomBarContentPadding()
         // 手机横屏（参考 MGAide）：至少 2 列
         val columns = AppSettings.feedColumns.let { if (rememberIsPhoneLandscape()) landscapeColumns(it, 2, 4) else it }
         val tab = viewModel.tab
+        val density = LocalDensity.current
+        var filterHeight by remember(tab) { mutableStateOf(if (tab >= 2) 104.dp else 48.dp) }
         val listItemGap = if (tab == 0) 14.dp else 10.dp
         val listState = viewModel.scroll
         val gridState = rememberLazyStaggeredGridState()
@@ -303,7 +310,9 @@ internal fun FeedScreen(
                             else -> Unit
                         }
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize()
+                        .then(if (showTabs && !selection.editing && AppMaterialSettings.glassEffectsEnabled()) Modifier.layerBackdrop(tabsBackdrop) else Modifier)
+                        .background(surface),
                     pullToRefreshState = rememberPullToRefreshState(),
                     contentPadding = homePadding(scrollBehavior),
                     color = color,
@@ -326,17 +335,12 @@ internal fun FeedScreen(
                                 // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                                 PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottom)
                             } else {
-                                homePadding(scrollBehavior, 16.dp, bottom)
+                                homePadding(scrollBehavior, 16.dp, bottom, extraTop = if (showTabs) 8.dp + filterHeight + 16.dp else 0.dp)
                             },
                             verticalArrangement = Arrangement.spacedBy(listItemGap),
                             horizontalAlignment = if (tab == 0) Alignment.CenterHorizontally else Alignment.Start,
                         ) {
-                            if (showTabs) {
-                                item(key = "tabs") { FeedGlassTabs(viewModel = viewModel, backdrop = tabsBackdrop) }
-                            } else {
-                                // 分段不画时也要有个 0 高度锚点，避免列表从空变有内容时被尾部项钉住跳到末尾
-                                item(key = "top-anchor") { Box(Modifier.height(0.dp)) }
-                            }
+                            item(key = "top-anchor") { Box(Modifier.height(0.dp)) }
                             feedItems(
                                 emit = LazyEmit(list = this),
                                 tab = tab,
@@ -378,19 +382,12 @@ internal fun FeedScreen(
                                 // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                                 PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottom)
                             } else {
-                                homePadding(scrollBehavior, 16.dp, bottom)
+                                homePadding(scrollBehavior, 16.dp, bottom, extraTop = if (showTabs) 8.dp + filterHeight + 16.dp else 0.dp)
                             },
                             verticalItemSpacing = 10.dp,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            if (showTabs) {
-                                item(key = "tabs", span = StaggeredGridItemSpan.FullLine) {
-                                    FeedGlassTabs(viewModel = viewModel, backdrop = tabsBackdrop)
-                                }
-                            } else {
-                                // 分段不画时也要有个 0 高度锚点，避免列表从空变有内容时被尾部项钉住跳到末尾
-                                item(key = "top-anchor", span = StaggeredGridItemSpan.FullLine) { Box(Modifier.height(0.dp)) }
-                            }
+                            item(key = "top-anchor", span = StaggeredGridItemSpan.FullLine) { Box(Modifier.height(0.dp)) }
                             feedItems(
                                 emit = LazyEmit(grid = this),
                                 tab = tab,
@@ -422,13 +419,21 @@ internal fun FeedScreen(
                         }
                     }
                 }
+                if (showTabs && !selection.editing) {
+                    FeedGlassTabs(
+                        viewModel = viewModel, backdrop = tabsBackdrop,
+                        modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                            .padding(top = top + 8.dp)
+                            .onSizeChanged { filterHeight = with(density) { it.height.toDp() } },
+                    )
+                }
             }
         }
     }
 }
 
 /**
- * 动态页列表首项的分段切换（NexioUI SegmentedControl 玻璃材质）：
+ * 动态页浮动的分段切换（NexioUI SegmentedControl 玻璃材质）：
  * 主标签按设置里开着的动态排；好P友 / 最新 下面再挂一条二级分段（插画·漫画 / 小说）。
  */
 @Composable
@@ -439,39 +444,24 @@ private fun FeedGlassTabs(
 ) {
     val tabs = feedTabs()
     val mainIndex = tabs.indexOfFirst { it.first == viewModel.tab }.coerceAtLeast(0)
-    // 主/副两条分段控件挨得近：NexioUI 玻璃会「融球」粘在一起，这里关掉融球保持各自独立
-    GlassMeltGroup(
-        modifier = modifier.fillMaxWidth(),
-        config = GlassMeltConfig(enabled = false),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SegmentedControl(
-                options = tabs.map { it.second },
-                selectedIndex = mainIndex,
-                onSelect = { index -> viewModel.selectTab(tabs.getOrNull(index)?.first ?: 0) },
-                backdrop = backdrop,
-                surfaceAlpha = 0f,
-                selectOnPress = true,
-                modifier = Modifier.fillMaxWidth(),
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CodesignFloatingFilterRow(
+            options = tabs.map { it.second }, selectedIndex = mainIndex,
+            onSelect = { index -> viewModel.selectTab(tabs.getOrNull(index)?.first ?: 0) },
+            backdrop = backdrop,
+        )
+        val subSelected = when (viewModel.tab) {
+            2 -> viewModel.mypixivTab
+            3 -> viewModel.newTab
+            else -> -1
+        }
+        if (subSelected >= 0) {
+            CodesignFloatingFilterRow(
+                options = listOf("插画·漫画", "小说"), selectedIndex = subSelected,
+                onSelect = { index ->
+                    if (viewModel.tab == 2) viewModel.selectMypixivTab(index) else viewModel.selectNewTab(index)
+                }, backdrop = backdrop,
             )
-            val subSelected = when (viewModel.tab) {
-                2 -> viewModel.mypixivTab
-                3 -> viewModel.newTab
-                else -> -1
-            }
-            if (subSelected >= 0) {
-                SegmentedControl(
-                    options = listOf("插画·漫画", "小说"),
-                    selectedIndex = subSelected,
-                    onSelect = { index ->
-                        if (viewModel.tab == 2) viewModel.selectMypixivTab(index) else viewModel.selectNewTab(index)
-                    },
-                    backdrop = backdrop,
-                    surfaceAlpha = 0f,
-                    selectOnPress = true,
-                    modifier = Modifier.fillMaxWidth(0.58f),
-                )
-            }
         }
     }
 }

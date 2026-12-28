@@ -56,9 +56,19 @@ import com.haooz.softglass.glass.BrightTone
 /** Shared product-level tokens, independent of the upstream rendering machinery. */
 internal object CanvasDesign {
     val PageEdge = 16.dp
-    val HeaderHeight = 64.dp
-    val HeaderExtent = HeaderHeight + 16.dp
+    // TokiMusic 0.2.2 OverlayTitleHeader: 64dp row including vertical breathing
+    // room, 56dp capsules, 24dp edges, 12dp between controls.
     val HeaderControl = 56.dp
+    val HeaderHeight = HeaderControl
+    val HeaderExtent = 64.dp
+    val HeaderEdge = 24.dp
+    val HeaderGap = 12.dp
+    val HeaderTitleInset = 16.dp
+    // FloatingNavBar: 56dp item + 8dp inset on each side.
+    val NavigationItem = 56.dp
+    val NavigationInset = 8.dp
+    val NavigationHeight = NavigationItem + NavigationInset * 2
+    val NavigationItemWidth = 64.dp
     val GroupGap = 8.dp
     val GroupRadius = 20.dp
     val InnerRadius = 8.dp

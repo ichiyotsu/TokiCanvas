@@ -688,13 +688,13 @@ private fun DetailContent(
                     endAction = {
                         val backdropAlpha = 1f
                         val shadowAlpha = 1f
-                        // 搜索与收藏两颗玻璃钮挨得近（6dp < 融球距离），关掉这一组的融球避免粘成一颗
+                        // 保持搜索与收藏在同一 Codesign 间距，禁止融球。
                         com.haooz.softglass.melt.GlassMeltGroup(
                             config = com.haooz.softglass.melt.GlassMeltConfig(enabled = false),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(com.nexio.pixiv.ui.components.CanvasDesign.HeaderGap),
                             ) {
                                 IconButton(
                                     onClick = onOpenSearch,

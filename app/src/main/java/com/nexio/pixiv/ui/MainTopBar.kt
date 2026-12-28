@@ -46,33 +46,15 @@ internal fun MainTopBar(
     /** 手机横屏：右上角不再放搜索按钮（搜索改由底栏右下角圆钮承担，参考 MGAide 口径）。 */
     hideSearchAction: Boolean = false,
 ) {
-    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val windowForm = rememberPexiovWindowForm()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (isTablet && windowForm.isWideUi) Modifier.then(tabletNavRailStartPadding()) else Modifier)
-            .padding(start = CanvasDesign.PageEdge, end = CanvasDesign.PageEdge, top = statusBar + CanvasDesign.GroupGap, bottom = CanvasDesign.GroupGap),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Box(
-            modifier = Modifier
-                .height(CanvasDesign.HeaderHeight)
-                .codesignSurface(contentBackdrop)
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            NexioText(
-                text = title,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = NexioTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-        }
-        if (showActions && !hideSearchAction) {
-            CodesignIconButton(NexioIcons.Basic.Search, t("搜索"), contentBackdrop, onSearch)
-        }
-    }
+    val trailing: (@Composable () -> Unit)? = if (showActions && !hideSearchAction) {
+        { CodesignIconButton(NexioIcons.Basic.Search, t("搜索"), contentBackdrop, onSearch) }
+    } else null
+    com.nexio.pixiv.ui.components.CodesignPageHeader(
+        title = title,
+        backdrop = contentBackdrop,
+        scrollBehavior = scrollBehavior,
+        modifier = if (isTablet && windowForm.isWideUi) Modifier.then(tabletNavRailStartPadding()) else Modifier,
+        endAction = trailing,
+    )
 }

@@ -1,7 +1,19 @@
 package com.nexio.pixiv.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.font.FontWeight
@@ -19,6 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -47,14 +61,17 @@ internal fun codesignMaterial(level: String): CodesignMaterial = when (level) {
 internal fun Modifier.codesignSurface(
     backdrop: GlassBackdrop,
     shape: Shape = RoundedCornerShape(50),
+    veilOverride: Color? = null,
 ): Modifier {
     val dark = NexioTheme.isDark
     val material = codesignMaterial(AppMaterialSettings.level)
-    val tint = if (dark) Color(0xFF141417) else Color(0xFFF7F7F8)
+    val tint = veilOverride ?: if (dark) Color(0xFF54545A) else Color(0xFFF7F7F8)
     if (material.blurDp == 0 || !AppMaterialSettings.isFrostedCapable()) {
         return shadow(if (dark) 2.25.dp else 3.dp, shape, clip = false)
             .clip(shape)
             .background(tint)
+            .border(0.5.dp, if (dark) Color.White.copy(alpha = 0.14f)
+                else Color(0xFFB9B9C1).copy(alpha = 0.42f), shape)
     }
     return drawBackdrop(
         backdrop = backdrop,
@@ -64,7 +81,11 @@ internal fun Modifier.codesignSurface(
         onDrawSurface = { drawRect(tint.copy(alpha = material.tintAlpha)) },
         melt = false,
         pressLight = null,
-    ).clip(shape)
+    ).clip(shape).border(
+        width = 0.5.dp,
+        color = if (dark) Color.White.copy(alpha = 0.32f) else Color(0xFFB9B9C1).copy(alpha = 0.48f),
+        shape = shape,
+    )
 }
 
 @Composable
@@ -87,39 +108,109 @@ internal fun CodesignIconButton(
     }
 }
 
-/** Secondary pages use the same 64dp title capsule as the root page.
- * The progressive blur band remains outside the recorded content; this shell consumes
- * no scroll and preserves the page's existing actions and scroll state.
+/** Native Codesign title capsule adapted from TokiMusic 0.2.2 OverlayTitleHeader.
+ * Keep the fixed 56dp surface and 64dp row separate so all controls align even
+ * with long titles or font scaling. Nexio/SoftGlass remains the sample renderer.
  */
 @Composable
 internal fun CodesignPageHeader(
     title: String,
     backdrop: GlassBackdrop,
     scrollBehavior: SharedScrollBehavior,
-    startAction: @Composable () -> Unit,
+    startAction: (@Composable () -> Unit)? = null,
     endAction: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(scrollBehavior) {
         scrollBehavior.state.heightOffsetLimit = -1f
     }
-    val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Row(
-        modifier = Modifier.fillMaxWidth()
-            .padding(start = CanvasDesign.PageEdge, end = CanvasDesign.PageEdge,
-                top = status + CanvasDesign.GroupGap, bottom = CanvasDesign.GroupGap),
+        modifier = modifier.fillMaxWidth()
+            .statusBarsPadding()
+            .height(CanvasDesign.HeaderExtent)
+            .padding(horizontal = CanvasDesign.HeaderEdge),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CanvasDesign.GroupGap),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        startAction()
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Start) {
-            Box(Modifier.height(CanvasDesign.HeaderHeight)
-                .codesignSurface(backdrop).padding(horizontal = 18.dp),
+        Row(
+            Modifier.weight(1f, fill = false),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CanvasDesign.HeaderGap),
+        ) {
+            startAction?.invoke()
+            Box(Modifier.weight(1f, fill = false)
+                .height(CanvasDesign.HeaderControl)
+                .codesignSurface(backdrop)
+                .padding(horizontal = CanvasDesign.HeaderTitleInset),
                 contentAlignment = Alignment.CenterStart) {
-                NexioText(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
-                    color = NexioTheme.colorScheme.onSurface, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                AnimatedContent(
+                    targetState = title,
+                    transitionSpec = {
+                        (fadeIn(tween(180)) + slideInVertically(tween(300)) { it / 4 }) togetherWith
+                            (fadeOut(tween(180)) + slideOutVertically(tween(300)) { -it / 4 })
+                    },
+                    label = "headerTitle",
+                ) { currentTitle ->
+                    NexioText(currentTitle, fontSize = 28.sp, fontWeight = FontWeight.Bold,
+                        color = NexioTheme.colorScheme.onSurface, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                }
             }
         }
-        endAction?.invoke()
+        if (endAction != null) {
+            Box(Modifier.padding(start = CanvasDesign.HeaderGap)) { endAction() }
+        }
+    }
+}
+
+
+/** TokiMusic Explore's separate 48dp glass filter chip geometry and roles,
+ * not the old segmented control on an empty backdrop. Each chip samples the
+ * sibling scrolling content and uses the shared surface presets.
+ */
+@Composable
+internal fun CodesignFloatingFilterRow(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: GlassBackdrop,
+    modifier: Modifier = Modifier,
+) {
+    val dark = NexioTheme.isDark
+    val material = codesignMaterial(AppMaterialSettings.level)
+    val shadowRadius = with(LocalDensity.current) { 1.5.dp.toPx() }
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = CanvasDesign.HeaderEdge)
+            .horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        options.forEachIndexed { index, label ->
+            val selected = index == selectedIndex
+            val thinGlass = material.tintAlpha <= 0.425f && AppMaterialSettings.isFrostedCapable()
+            val veil = when {
+                !selected -> if (dark) Color(0xFF54545A) else Color(0xFFF7F7F8)
+                dark && thinGlass -> Color(0xFFB0B0B6)
+                dark -> Color(0xFFCDCDD3)
+                else -> Color(0xFFB5B1C4)
+            }
+            val ink = when {
+                dark && selected && !thinGlass -> Color(0xFF24242A)
+                dark -> Color(0xFFF7F7F9)
+                else -> Color(0xFF24242A)
+            }
+            Box(
+                Modifier.heightIn(min = 48.dp)
+                    .codesignSurface(backdrop, CircleShape, veil)
+                    .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                NexioText(label, color = ink, fontSize = 14.sp,
+                    style = NexioTheme.textStyles.body2.copy(shadow = if (dark && thinGlass) Shadow(Color.Black.copy(alpha = 0.85f), blurRadius = shadowRadius) else null),
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1)
+            }
+        }
     }
 }

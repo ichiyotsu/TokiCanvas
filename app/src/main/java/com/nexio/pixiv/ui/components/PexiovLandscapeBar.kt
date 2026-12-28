@@ -35,7 +35,7 @@ import com.nexio.pixiv.ui.morph.BottomDockBounds
 const val LandscapeContentScale = 0.78f
 
 /** 手机横屏底栏的**视觉**高度（缩放后）。布局尺寸 = 视觉尺寸，见 [ScaledByDensity]。 */
-val LandscapeBarHeight: Dp = BottomBarHeight * LandscapeContentScale
+val LandscapeBarHeight: Dp = CanvasDesign.NavigationHeight * LandscapeContentScale
 
 /** 横屏底栏与屏幕底边的间隙（不含导航条），比竖屏 8dp 收紧到 MGAide 的 6dp。 */
 val LandscapeBarBottomGap: Dp = 6.dp
@@ -44,10 +44,10 @@ val LandscapeBarBottomGap: Dp = 6.dp
 internal val LandscapeBarHorizontalPadding = 16.dp
 
 /** 横屏每个页签的设计宽度（缩放前）：横排「图标+文字」需要更宽，96dp × 0.78 ≈ 75dp 视觉。 */
-internal val LandscapeTabWidth = 96.dp
+internal val LandscapeTabWidth = 64.dp
 
 /** 横屏页签图标（设计值，×0.78 ≈ 23dp 视觉，与 MGAide 横屏 25dp 图标同档）。 */
-private val LandscapeTabIconSize = 30.dp
+private val LandscapeTabIconSize = 24.dp
 
 /** 横屏页签文字（设计值，×0.78 ≈ 10sp 视觉，与 MGAide 的 13sp × 0.78 同档）。 */
 private val LandscapeTabLabelSize = 13.sp
@@ -120,6 +120,7 @@ fun PexiovLandscapeBar(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
+                        .padding(bottom = CanvasDesign.NavigationInset)
                         .dockFadeBlur(dockProgress, dockBlurPx, dockScale, originY = 1f)
                         .dockBoundsObserver(searchBoundsKey, fraction = 1f),
                 ) {

@@ -1,8 +1,17 @@
 package com.nexio.pixiv.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,24 +57,28 @@ import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.nexio.pixiv.ui.morph.BottomDockBounds
 
-/** 底栏高度。 */
+/** 编辑底栏按钮高度。主导航胶囊为 72dp（56dp 内容+双侧8dp）。 */
 val BottomBarHeight: Dp = 56.dp
 
 /** 底栏与屏幕底边的间隙。 */
 val BottomBarBottomGap: Dp = 8.dp
 
-/** 五项共享同一视觉宽度与手势坐标，手机竖屏保留两侧 8dp。 */
+/** 五项共享按钮宽度与手势坐标。 */
 internal const val PillWidthFraction = 1f
 
 /** 当前主界面是否有底栏（平板走侧栏时为 false）；列表底部留白按它算。 */
 val LocalHasBottomBar = staticCompositionLocalOf { true }
 
 /**
- * 主界面五个页面列表的底部留白，统一 120dp（覆盖底栏、导航条与卡片间隙；横竖屏/平板同值）。
+ * 主界面列表底部留白依实际导航胶囊高度、系统安全区和内容间距计算。
  * 各页 contentPadding.bottom 与个人页内边距统一用它。
  */
 @Composable
-fun bottomBarContentPadding(): Dp = 120.dp
+fun bottomBarContentPadding(): Dp {
+    val navigationInset = androidx.compose.foundation.layout.WindowInsets.navigationBars
+        .asPaddingValues().calculateBottomPadding()
+    return maxOf(104.dp, CanvasDesign.NavigationHeight + BottomBarBottomGap + navigationInset + 16.dp)
+}
 
 /** Codesign floating navigation; all five original destinations and page callbacks are retained. */
 @Composable
@@ -75,7 +88,7 @@ fun PexiovBottomBar(
     onSelect: (Int) -> Unit,
     backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
-    height: Dp = BottomBarHeight,
+    height: Dp = CanvasDesign.NavigationHeight,
     /** 胶囊占可用宽度的比例；手机横屏底栏外层已限定宽度，传 1f 让胶囊铺满那一段。 */
     pillWidthFraction: Float = PillWidthFraction,
     /** 页签内容改为「图标在左、文字在右」横排（参考 MGAide 横屏导航胶囊）。 */
@@ -87,71 +100,87 @@ fun PexiovBottomBar(
 ) {
     if (items.isEmpty()) return
     val dark = NexioTheme.isDark
-    val normal = if (dark) androidx.compose.ui.graphics.Color(0xFFF1F1F4) else androidx.compose.ui.graphics.Color(0xFF202024)
-    val active = if (dark) androidx.compose.ui.graphics.Color(0xFFCDCDD3) else androidx.compose.ui.graphics.Color(0xFF29292D)
-    val onActive = if (dark) androidx.compose.ui.graphics.Color(0xFF24242A) else androidx.compose.ui.graphics.Color.White
+    val ink = NexioTheme.colorScheme.onSurface
+    val active = if (dark) Color(0xFF54545F) else Color(0xFFD9D6E2)
     DisposableEffect(dockBoundsKey) {
         onDispose { if (dockBoundsKey != null) BottomDockBounds.clear(dockBoundsKey) }
     }
     val selectLatest by rememberUpdatedState(onSelect)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    var dragTarget by remember(items.size) { mutableStateOf<Int?>(null) }
+    var dragSlot by remember(items.size) { mutableStateOf<Float?>(null) }
+    var pendingReleaseSlot by remember(items.size) { mutableStateOf<Float?>(null) }
+    val centerAnim = remember(items.size) { Animatable(selectedIndex.coerceIn(0, items.lastIndex) + 0.5f) }
+    LaunchedEffect(selectedIndex, dragSlot == null) {
+        if (dragSlot == null) {
+            pendingReleaseSlot?.let { centerAnim.snapTo(it) }
+            pendingReleaseSlot = null
+            // Cirro 300ms / 0.15 bounce, exactly TokiMotion.lensLeadingEdge.
+            centerAnim.animateTo(selectedIndex.coerceIn(0, items.lastIndex) + 0.5f, spring(dampingRatio = 0.85f, stiffness = 438.64908f))
+        }
+    }
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val pillWidth = if (horizontal) maxWidth * pillWidthFraction else
-            (maxWidth - CanvasDesign.GroupGap * 2).coerceAtLeast(0.dp) * pillWidthFraction
-        Row(
-            modifier = Modifier
-                .width(pillWidth)
-                .height(height)
-                .dockBoundsObserver(dockBoundsKey, fraction = 1f)
-                .codesignSurface(backdrop)
-                .padding(4.dp)
-                .pointerInput(items.size, rtl) {
-                    fun indexAt(position: Offset): Int {
-                        val fraction = (position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 0.99999f)
-                        val index = (fraction * items.size).toInt()
-                        return if (rtl) items.lastIndex - index else index
+        // Same sizing rule as FloatingNavBar: 64dp nominal widths, shrink only
+        // for narrow devices. Canvas owns five entries rather than Music's three.
+        val available = (maxWidth - if (horizontal) 0.dp else CanvasDesign.GroupGap * 2)
+            .coerceAtLeast(1.dp) * pillWidthFraction
+        val inset = CanvasDesign.NavigationInset
+        val itemWidth = minOf(CanvasDesign.NavigationItemWidth,
+            ((available - inset * 2) / items.size).coerceAtLeast(1.dp))
+        val itemHeight = (height - inset * 2).coerceAtLeast(1.dp)
+        val itemWidthPx = with(LocalDensity.current) { itemWidth.toPx() }
+        val width = itemWidth * items.size + inset * 2
+        Box(
+            Modifier.width(width).height(height).dockBoundsObserver(dockBoundsKey, fraction = 1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            // Music uses a separate backdrop sibling, allowing the selected
+            // indicator to slide without re-recording the entire backdrop.
+            Box(Modifier.matchParentSize().codesignSurface(backdrop))
+            Box(
+                Modifier.padding(inset).pointerInput(items.size, rtl, itemWidthPx) {
+                    fun slotAt(position: Offset): Float {
+                        val slot = (position.x / itemWidthPx.coerceAtLeast(1f))
+                            .coerceIn(0.5f, items.size - 0.5f)
+                        return if (rtl) items.size - slot else slot
                     }
                     detectHorizontalDragGestures(
-                        onDragStart = { dragTarget = indexAt(it) },
+                        onDragStart = { dragSlot = slotAt(it) },
                         onHorizontalDrag = { change, _ ->
                             change.consume()
-                            dragTarget = indexAt(change.position)
+                            dragSlot = slotAt(change.position)
                         },
                         onDragEnd = {
-                            dragTarget?.let(selectLatest)
-                            dragTarget = null
+                            dragSlot?.let {
+                                pendingReleaseSlot = it
+                                selectLatest(it.toInt().coerceIn(0, items.lastIndex))
+                            }
+                            dragSlot = null
                         },
-                        onDragCancel = { dragTarget = null },
+                        onDragCancel = { pendingReleaseSlot = dragSlot; dragSlot = null },
                     )
-                }
-                .selectableGroup(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            items.forEachIndexed { index, item ->
-                val selected = index == selectedIndex
-                val highlighted = index == (dragTarget ?: selectedIndex)
-                val ink = if (highlighted) onActive else normal
+                },
+            ) {
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(50))
-                        .background(if (highlighted) active else androidx.compose.ui.graphics.Color.Transparent)
-                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
-                        .semantics { contentDescription = item.contentDescription ?: item.label },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (horizontal) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(item.icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = ink)
-                            NexioText(item.label, fontSize = labelFontSize, color = ink, maxLines = 1)
+                    Modifier.size(itemWidth, itemHeight)
+                        .align(Alignment.CenterStart)
+                        .graphicsLayer {
+                            val direction = if (rtl) -1 else 1
+                            translationX = (dragSlot ?: pendingReleaseSlot ?: centerAnim.value).minus(0.5f) * itemWidthPx * direction
                         }
-                    } else {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        .background(active, RoundedCornerShape(50)),
+                )
+                Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+                    items.forEachIndexed { index, item ->
+                        Box(
+                            modifier = Modifier.size(itemWidth, itemHeight)
+                                .clip(RoundedCornerShape(50))
+                                .selectable(selected = index == selectedIndex, role = Role.Tab, onClick = { onSelect(index) })
+                                .semantics { contentDescription = item.contentDescription ?: item.label },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            // TokiMusic's actual navigation is icon-only, with
+                            // screen-reader names and selection semantics.
                             Icon(item.icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = ink)
-                            if (highlighted) NexioText(item.label, fontSize = labelFontSize, color = ink, maxLines = 1)
                         }
                     }
                 }
