@@ -4,7 +4,7 @@
 
 Toki 系列的非官方 Android pixiv 客户端。基于 [Rinrroy/Pexiov](https://github.com/Rinrroy/Pexiov) 的 AGPL-3.0 二次开发，以内容为中心重新实现 Codesign 界面。
 
-> 当前：**Test.2** 测试预览，[下载 TokiCanvasTest.2.apk](https://github.com/ichiyotsu/TokiCanvas/releases/download/Test.2/TokiCanvasTest.2.apk)。414 项 JVM 单元测试与签名核验通过；Test.1 可直接覆盖安装。真机界面和账号登录仍待验收。本项目与 pixiv 官方无关。
+> 当前：**Test.3** 测试预览，[下载 TokiCanvasTest.3.apk](https://github.com/ichiyotsu/TokiCanvas/releases/download/Test.3/TokiCanvasTest.3.apk)。418 项 JVM 单元测试与签名核验通过；Test.1 / Test.2 可直接覆盖安装。真机界面、帧率、功耗和账号登录仍待验收。本项目与 pixiv 官方无关。
 
 ## 功能方向
 
@@ -12,7 +12,7 @@ Toki 系列的非官方 Android pixiv 客户端。基于 [Rinrroy/Pexiov](https:
 - 插画、漫画、小说阅读及动图；本地星标、本人账号收藏及原有下载流程。
 - Codesign 浮动标题、导航胶囊、四档主栏材质，以及共享按钮、筛选、设置、弹窗和统一动效；保留顶栏渐进模糊。
 
-功能仍在逐项验证，详细迁移范围与已知限制见 [Test.2 迁移说明](docs/CODESIGN_MIGRATION.md)，初版记录见 [Test.1 候选说明](TOKICANVAS.md)。
+Test.3 进一步统一页面标题、设置按钮与布局，保留渐进模糊，并减少重复图像加载与辅助取色工作。功能仍在逐项验证，详细迁移范围与已知限制见 [Test.2 迁移说明](docs/CODESIGN_MIGRATION.md)，初版记录见 [Test.1 候选说明](TOKICANVAS.md)。
 
 ## 构建
 
