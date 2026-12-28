@@ -26,6 +26,7 @@ import com.nexio.pixiv.data.MangaInk
 import com.nexio.pixiv.data.MangaLettering
 import com.nexio.pixiv.data.MangaPlan
 import com.nexio.pixiv.data.PixivOriginal
+import com.nexio.pixiv.data.firstSuccessfulImageCandidate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -65,9 +66,7 @@ internal fun MangaPageImage(
     LaunchedEffect(url, lettering, candidates) {
         try {
             val result = withContext(Dispatchers.IO) {
-                var output: Pair<Bitmap, MangaPlan?>? = null
-                for (candidate in candidates) {
-                    currentCoroutineContext().ensureActive()
+                firstSuccessfulImageCandidate<Pair<Bitmap, MangaPlan?>>(candidates) { candidate ->
                     val image = try {
                         context.imageLoader.execute(
                             ImageRequest.Builder(context)
@@ -81,10 +80,10 @@ internal fun MangaPageImage(
                         throw cancel
                     } catch (_: Exception) {
                         null
-                    } ?: continue
+                    } ?: return@firstSuccessfulImageCandidate null
                     val src = image.drawable.toBitmap()
-                    if (src.width <= 0 || src.height <= 0) continue
-                    output = if (lettering == null) {
+                    if (src.width <= 0 || src.height <= 0) return@firstSuccessfulImageCandidate null
+                    if (lettering == null) {
                         src to null
                     } else {
                         try {
@@ -95,9 +94,7 @@ internal fun MangaPageImage(
                             null
                         }
                     }
-                    if (output != null) break
                 }
-                output
             }
             currentCoroutineContext().ensureActive()
             bitmap = result?.first
