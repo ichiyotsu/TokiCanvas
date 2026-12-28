@@ -1,6 +1,6 @@
 package com.nexio.pixiv.ui.components
 
-import kotlinx.coroutines.sync.withPermit
+import com.nexio.pixiv.data.VisibleImageAuxiliaryWork
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -128,8 +128,8 @@ fun IllustTile(
     // 不让 96px 辅助请求与冷启动封面的下载争夺带宽。
     var coverReady by remember(url) { mutableStateOf(false) }
     LaunchedEffect(url, coverReady) {
-        if (coverReady && infoColor == null) {
-            infoColor = TileColors.load(context.applicationContext, imageLoader, url)
+        if (infoColor == null) {
+            infoColor = TileColors.load(context.applicationContext, imageLoader, url, coverReady)
         }
     }
     val ratio = targetRatio
@@ -455,17 +455,14 @@ fun formatCount(value: Int): String = when {
 /** 卡片信息栏主色缓存：从同一 URL 解码 96px 小图取主色，按 URL 记忆，滚动回来不重算。 */
 private object TileColors {
     private val cache = android.util.LruCache<String, Color>(200)
-    private val slots = kotlinx.coroutines.sync.Semaphore(2)
+    private val work = VisibleImageAuxiliaryWork<String, Color>(2, cache::get) { key, value -> cache.put(key, value) }
 
     fun peek(url: String): Color? = cache.get(url)
 
-    suspend fun load(context: android.content.Context, imageLoader: coil.ImageLoader, url: String): Color {
-        if (url.isBlank()) return Color(0xFF454C58)
-        cache.get(url)?.let { return it }
-        return slots.withPermit {
-            // 等待并发名额时另一张卡片可能已完成同一封面的取色。
-            cache.get(url)?.let { return@withPermit it }
-            val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    suspend fun load(context: android.content.Context, imageLoader: coil.ImageLoader, url: String, coverReady: Boolean): Color? {
+        if (url.isBlank()) return null
+        return work.get(coverReady, url) {
+             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 try {
                     val request = coil.request.ImageRequest.Builder(context)
                         .data(url)
@@ -481,8 +478,6 @@ private object TileColors {
                     null
                 }
             }
-            // 短暂网络/解码失败不应永久缓存错误的默认颜色。滚回页面时可再次尝试。
-            loaded?.also { cache.put(url, it) } ?: Color(0xFF454C58)
         }
     }
 }
