@@ -116,7 +116,7 @@ fun DetailPageBackdrop(
                             // 没有折叠顶栏的页面（如搜索页）：头部直接顶到状态栏，不参与折叠
                             if (showTopBar) {
                                 Modifier
-                                    .padding(top = statusBar + CollapsibleTopAppBarDefaults.CollapsedHeight)
+                                    .padding(top = statusBar + CanvasDesign.HeaderExtent)
                                     .collapsibleTopInset(scrollBehavior)
                             } else {
                                 Modifier.padding(top = statusBar)
@@ -173,7 +173,7 @@ fun rememberDocumentMustRecord(
 fun documentTopBarBlurHeight(): Dp {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     return if (statusBar > 0.dp) {
-        CollapsibleTopAppBarDefaults.CollapsedHeight + 12.dp + statusBar
+        CanvasDesign.HeaderExtent + 12.dp + statusBar
     } else {
         Dp.Unspecified
     }

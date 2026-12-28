@@ -56,6 +56,9 @@ import com.haooz.softglass.glass.BrightTone
 /** Shared product-level tokens, independent of the upstream rendering machinery. */
 internal object CanvasDesign {
     val PageEdge = 16.dp
+    val HeaderHeight = 64.dp
+    val HeaderExtent = HeaderHeight + 16.dp
+    val HeaderControl = 56.dp
     val GroupGap = 8.dp
     val GroupRadius = 20.dp
     val InnerRadius = 8.dp
@@ -165,7 +168,7 @@ fun CodesignFilterBar(
     val dark = NexioTheme.isDark
     val active = if (dark) Color(0xFFCDCDD3) else NexioTheme.colorScheme.primary
     val onActive = if (dark) Color(0xFF24242A) else NexioTheme.colorScheme.onPrimary
-    val idle = if (dark) Color(0xFF34343A) else Color(0xFFE7E7EB)
+    val idle = if (dark) Color(0xFF54545A) else Color(0xFFE7E7EB)
     val idleInk = if (dark) Color(0xFFE2E2E6) else Color(0xFF313139)
     val latest by rememberUpdatedState(onSelect)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -241,8 +244,23 @@ fun CodesignFilledButton(
     interactionSource: MutableInteractionSource? = null,
     indication: Indication? = LocalIndication.current,
     content: @Composable RowScope.() -> Unit,
-) = com.haooz.nexioui.button.Button(onClick, modifier, enabled, cornerRadius, minWidth,
-    minHeight, colors, insideMargin, interactionSource, indication, content)
+) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalContentColor provides
+            (if (enabled) colors.contentColor else colors.disabledContentColor),
+    ) {
+        Row(modifier.defaultMinSize(minWidth = minWidth, minHeight = minHeight)
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(if (enabled) colors.color else colors.disabledColor)
+            .clickable(source, indication, enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(insideMargin),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
+}
 
 @Composable
 fun CodesignGlassTextButton(
@@ -361,7 +379,7 @@ fun CodesignToolbarIcon(
     modifier: Modifier = Modifier,
     iconSize: Dp = 24.dp,
     iconOffset: DpOffset = DpOffset.Zero,
-    buttonHeight: Dp = 48.dp,
+    buttonHeight: Dp = CanvasDesign.HeaderControl,
     highlightRadiusScale: Float = 1f,
     backdropAlpha: Float = 1f,
     shadowAlpha: Float = 1f,
@@ -387,7 +405,7 @@ fun CodesignToolbarIcon(
     backdrop: GlassBackdrop,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    buttonHeight: Dp = 48.dp,
+    buttonHeight: Dp = CanvasDesign.HeaderControl,
     highlightRadiusScale: Float = 1f,
     backdropAlpha: Float = 1f,
     shadowAlpha: Float = 1f,
@@ -421,7 +439,8 @@ fun CodesignPreference(
     holdDownState: Boolean = false,
     enabled: Boolean = true,
 ) = com.haooz.nexioui.arrowpreference.ArrowPreference(
-    title, modifier.heightIn(min = 48.dp), titleColor, summary, summaryColor,
+    title, modifier.fillMaxWidth().heightIn(min = 56.dp)
+        .background(NexioTheme.colorScheme.surfaceContainerHighest), titleColor, summary, summaryColor,
     startAction, endActions, bottomAction, insideMargin, onClick, holdDownState, enabled
 )
 

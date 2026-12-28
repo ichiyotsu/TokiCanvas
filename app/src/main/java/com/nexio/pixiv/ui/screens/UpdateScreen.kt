@@ -143,10 +143,9 @@ import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.scrollhaptic.scrollEndHaptic
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
-import com.haooz.nexioui.topappbar.CollapsibleTopAppBar
+import com.nexio.pixiv.ui.components.CodesignPageHeader
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.nexioui.topappbar.collapsibleTopInset
-import com.haooz.nexioui.topbarmaterial.LocalTopBarMaterial
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.GlassEffectScope
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
@@ -656,8 +655,7 @@ private fun UpdatePageContent(
             }
         },
         overlay = { scrollBehavior, backdrop ->
-            val material = checkNotNull(LocalTopBarMaterial.current)
-            ProgressiveBlurTopBar(
+                        ProgressiveBlurTopBar(
                 backdrop = backdrop,
                 height = documentTopBarBlurHeight(),
                 tintIntensity = 0.12f,
@@ -667,13 +665,13 @@ private fun UpdatePageContent(
                 },
                 modifier = Modifier.align(Alignment.TopCenter),
             ) {
-                CollapsibleTopAppBar(
+                CodesignPageHeader(
                     title = title,
-                    largeTitle = title,
-                    titleModifier = Modifier.padding(horizontal = 14.dp),
+                    backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
-                    materialState = material,
-                    startAction = { backdropAlpha, shadowAlpha ->
+                    startAction = {
+                        val backdropAlpha = 1f
+                        val shadowAlpha = 1f
                         IconButton(
                             onClick = onBack,
                             backdrop = backdrop,
@@ -1270,8 +1268,7 @@ private fun ChangelogPage(onClose: () -> Unit) {
             }
         },
         overlay = { scrollBehavior, backdrop ->
-            val material = checkNotNull(LocalTopBarMaterial.current)
-            ProgressiveBlurTopBar(
+                        ProgressiveBlurTopBar(
                 backdrop = backdrop,
                 height = documentTopBarBlurHeight(),
                 tintIntensity = 0.12f,
@@ -1281,13 +1278,13 @@ private fun ChangelogPage(onClose: () -> Unit) {
                 },
                 modifier = Modifier.align(Alignment.TopCenter),
             ) {
-                CollapsibleTopAppBar(
+                CodesignPageHeader(
                     title = title,
-                    largeTitle = title,
-                    titleModifier = Modifier.padding(horizontal = 14.dp),
+                    backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
-                    materialState = material,
-                    startAction = { backdropAlpha, shadowAlpha ->
+                    startAction = {
+                        val backdropAlpha = 1f
+                        val shadowAlpha = 1f
                         IconButton(
                             onClick = onClose,
                             backdrop = backdrop,

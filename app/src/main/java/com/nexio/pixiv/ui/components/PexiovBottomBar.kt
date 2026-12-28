@@ -54,8 +54,8 @@ val BottomBarHeight: Dp = 56.dp
 /** 底栏与屏幕底边的间隙。 */
 val BottomBarBottomGap: Dp = 8.dp
 
-/** 沿用原四格底栏 84% 的总宽，五项共享同一视觉宽度与手势坐标。 */
-internal const val PillWidthFraction = 0.84f
+/** 五项共享同一视觉宽度与手势坐标，手机竖屏保留两侧 8dp。 */
+internal const val PillWidthFraction = 1f
 
 /** 当前主界面是否有底栏（平板走侧栏时为 false）；列表底部留白按它算。 */
 val LocalHasBottomBar = staticCompositionLocalOf { true }
@@ -97,7 +97,8 @@ fun PexiovBottomBar(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var dragTarget by remember(items.size) { mutableStateOf<Int?>(null) }
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val pillWidth = maxWidth * pillWidthFraction
+        val pillWidth = if (horizontal) maxWidth * pillWidthFraction else
+            (maxWidth - CanvasDesign.GroupGap * 2).coerceAtLeast(0.dp) * pillWidthFraction
         Row(
             modifier = Modifier
                 .width(pillWidth)

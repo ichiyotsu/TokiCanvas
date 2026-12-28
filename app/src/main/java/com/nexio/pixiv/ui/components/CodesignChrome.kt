@@ -2,8 +2,13 @@ package com.nexio.pixiv.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.haooz.nexioui.text.NexioText
+import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -79,5 +84,42 @@ internal fun CodesignIconButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp), tint = NexioTheme.colorScheme.onSurface)
+    }
+}
+
+/** Secondary pages use the same 64dp title capsule as the root page.
+ * The progressive blur band remains outside the recorded content; this shell consumes
+ * no scroll and preserves the page's existing actions and scroll state.
+ */
+@Composable
+internal fun CodesignPageHeader(
+    title: String,
+    backdrop: GlassBackdrop,
+    scrollBehavior: SharedScrollBehavior,
+    startAction: @Composable () -> Unit,
+    endAction: (@Composable () -> Unit)? = null,
+) {
+    LaunchedEffect(scrollBehavior) {
+        scrollBehavior.state.heightOffsetLimit = -1f
+    }
+    val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .padding(start = CanvasDesign.PageEdge, end = CanvasDesign.PageEdge,
+                top = status + CanvasDesign.GroupGap, bottom = CanvasDesign.GroupGap),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CanvasDesign.GroupGap),
+    ) {
+        startAction()
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Start) {
+            Box(Modifier.height(CanvasDesign.HeaderHeight)
+                .codesignSurface(backdrop).padding(horizontal = 18.dp),
+                contentAlignment = Alignment.CenterStart) {
+                NexioText(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
+                    color = NexioTheme.colorScheme.onSurface, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+            }
+        }
+        endAction?.invoke()
     }
 }

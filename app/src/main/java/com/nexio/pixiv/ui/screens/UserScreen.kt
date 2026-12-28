@@ -42,9 +42,8 @@ import com.haooz.nexioui.scrolledge.scrollEdge
 import com.nexio.pixiv.ui.components.CodesignFilterBar as SegmentedControl
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
-import com.haooz.nexioui.topappbar.CollapsibleTopAppBar
+import com.nexio.pixiv.ui.components.CodesignPageHeader
 import com.haooz.nexioui.topappbar.collapsibleTopInset
-import com.haooz.nexioui.topbarmaterial.LocalTopBarMaterial
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
 import com.haooz.softglass.melt.GlassMeltConfig
 import com.haooz.softglass.melt.GlassMeltGroup
@@ -318,8 +317,7 @@ fun UserScreen(
             }
         },
         overlay = { scrollBehavior, backdrop ->
-            val material = checkNotNull(LocalTopBarMaterial.current)
-            ProgressiveBlurTopBar(
+                        ProgressiveBlurTopBar(
                 backdrop = backdrop,
                 height = documentTopBarBlurHeight(),
                 tintIntensity = 0.12f,
@@ -330,14 +328,13 @@ fun UserScreen(
                 },
                 modifier = Modifier.align(Alignment.TopCenter),
             ) {
-                CollapsibleTopAppBar(
+                CodesignPageHeader(
                     title = profile?.name ?: "画师",
-                    largeTitle = profile?.name ?: "画师",
-                    showLargeTitle = false,
-                    titleModifier = Modifier.padding(horizontal = 56.dp),
+                    backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
-                    materialState = material,
-                    startAction = { backdropAlpha, shadowAlpha ->
+                    startAction = {
+                        val backdropAlpha = 1f
+                        val shadowAlpha = 1f
                         IconButton(
                             onClick = onBack,
                             backdrop = backdrop,
@@ -350,7 +347,9 @@ fun UserScreen(
                             shadowAlpha = shadowAlpha,
                         )
                     },
-                    endAction = { backdropAlpha, shadowAlpha ->
+                    endAction = {
+                        val backdropAlpha = 1f
+                        val shadowAlpha = 1f
                         IconButton(
                             onClick = {
                                 com.nexio.pixiv.data.ExternalOpen.open(

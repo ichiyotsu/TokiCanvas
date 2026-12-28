@@ -75,9 +75,8 @@ import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText
 import com.nexio.pixiv.ui.components.CodesignGlassTextButton as TextButton
 import com.haooz.nexioui.theme.NexioTheme
-import com.haooz.nexioui.topappbar.CollapsibleTopAppBar
+import com.nexio.pixiv.ui.components.CodesignPageHeader
 import com.haooz.nexioui.topappbar.collapsibleTopInset
-import com.haooz.nexioui.topbarmaterial.LocalTopBarMaterial
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.melt.GlassMeltConfig
 import com.haooz.softglass.melt.GlassMeltGroup
@@ -440,8 +439,7 @@ fun NovelScreen(
                     }
                 }
 
-                val material = checkNotNull(LocalTopBarMaterial.current)
-                ProgressiveBlurTopBar(
+                                ProgressiveBlurTopBar(
                     backdrop = backdrop,
                     height = documentTopBarBlurHeight(),
                     tintIntensity = 0.12f,
@@ -452,14 +450,13 @@ fun NovelScreen(
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
                 ) {
-                    CollapsibleTopAppBar(
+                    CodesignPageHeader(
                         title = shown.title,
-                        largeTitle = shown.title,
-                        showLargeTitle = false,
-                        titleModifier = Modifier.padding(horizontal = 56.dp),
+                        backdrop = backdrop,
                         scrollBehavior = scrollBehavior,
-                        materialState = material,
-                        startAction = { backdropAlpha, shadowAlpha ->
+                        startAction = {
+                        val backdropAlpha = 1f
+                        val shadowAlpha = 1f
                             IconButton(
                                 onClick = onBack,
                                 backdrop = backdrop,
@@ -472,7 +469,9 @@ fun NovelScreen(
                                 shadowAlpha = shadowAlpha,
                             )
                         },
-                        endAction = { backdropAlpha, shadowAlpha ->
+                        endAction = {
+                        val backdropAlpha = 1f
+                        val shadowAlpha = 1f
                             val liked = NovelFavorites.contains(shown.id)
                             // 喜欢与更多两颗玻璃钮挨得近（6dp < 融球距离），关掉这一组的融球，避免两颗粘成一颗
                             GlassMeltGroup(config = GlassMeltConfig(enabled = false)) {

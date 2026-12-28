@@ -58,7 +58,7 @@ internal fun MainTopBar(
     ) {
         Box(
             modifier = Modifier
-                .height(64.dp)
+                .height(CanvasDesign.HeaderHeight)
                 .codesignSurface(contentBackdrop)
                 .padding(horizontal = 20.dp),
             contentAlignment = Alignment.CenterStart,

@@ -180,7 +180,7 @@ internal fun WidgetSettingsScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = topBarContentTopPadding(behavior),
+                top = subPageTopPadding(hasSmallTitle = false),
                 bottom = 28.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),

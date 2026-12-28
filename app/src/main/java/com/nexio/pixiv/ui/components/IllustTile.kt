@@ -1,5 +1,6 @@
 package com.nexio.pixiv.ui.components
 
+import com.nexio.pixiv.data.VisibleImageAuxiliaryWork
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -123,8 +124,13 @@ fun IllustTile(
 
     // 信息栏主色：从同一封面取一次（96px 后台解码），按 URL 缓存；信息栏始终显示，底色平滑过渡。
     var infoColor by remember(url) { mutableStateOf(TileColors.peek(url)) }
-    LaunchedEffect(url) {
-        if (infoColor == null) infoColor = TileColors.load(context, imageLoader, url)
+    // 先满足用户可见的封面。成功后再取色，利用同 URL 的 Coil 磁盘缓存，
+    // 不让 96px 辅助请求与冷启动封面的下载争夺带宽。
+    var coverReady by remember(url) { mutableStateOf(false) }
+    LaunchedEffect(url, coverReady) {
+        if (infoColor == null) {
+            infoColor = TileColors.load(context.applicationContext, imageLoader, url, coverReady)
+        }
     }
     val ratio = targetRatio
     val isDark = NexioTheme.colorScheme.surface.luminance() < 0.5f
@@ -169,6 +175,7 @@ fun IllustTile(
                     AsyncImage(
                         model = url,
                         contentDescription = illust.title,
+                        onSuccess = { coverReady = true },
                         contentScale = ContentScale.Crop,
                         filterQuality = FilterQuality.Medium,
                         modifier = Modifier.fillMaxSize(),
@@ -448,25 +455,29 @@ fun formatCount(value: Int): String = when {
 /** 卡片信息栏主色缓存：从同一 URL 解码 96px 小图取主色，按 URL 记忆，滚动回来不重算。 */
 private object TileColors {
     private val cache = android.util.LruCache<String, Color>(200)
+    private val work = VisibleImageAuxiliaryWork<String, Color>(2, cache::get) { key, value -> cache.put(key, value) }
 
     fun peek(url: String): Color? = cache.get(url)
 
-    suspend fun load(context: android.content.Context, imageLoader: coil.ImageLoader, url: String): Color {
-        cache.get(url)?.let { return it }
-        val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
-                val request = coil.request.ImageRequest.Builder(context)
-                    .data(url)
-                    .size(96)
-                    .allowHardware(false)
-                    .build()
-                val drawable = (imageLoader.execute(request) as? coil.request.SuccessResult)?.drawable
-                    ?: return@runCatching null
-                dominantCardColor(drawable.toBitmap())
-            }.getOrNull()
+    suspend fun load(context: android.content.Context, imageLoader: coil.ImageLoader, url: String, coverReady: Boolean): Color? {
+        if (url.isBlank()) return null
+        return work.get(coverReady, url) {
+             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    val request = coil.request.ImageRequest.Builder(context)
+                        .data(url)
+                        .size(96)
+                        .allowHardware(false)
+                        .build()
+                    val drawable = (imageLoader.execute(request) as? coil.request.SuccessResult)?.drawable
+                        ?: return@withContext null
+                    dominantCardColor(drawable.toBitmap())
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    null
+                }
+            }
         }
-        val color = loaded ?: Color(0xFF454C58)
-        cache.put(url, color)
-        return color
     }
 }

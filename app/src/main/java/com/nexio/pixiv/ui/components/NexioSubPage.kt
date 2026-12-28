@@ -11,12 +11,9 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
-import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.navstack.LocalContentFrozen
 import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
-import com.haooz.nexioui.topappbar.CollapsibleTopAppBar
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
-import com.haooz.nexioui.topbarmaterial.LocalTopBarMaterial
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.LocalGlassInTransit
 
@@ -54,7 +51,6 @@ fun NexioSubPage(
                 content(sb, pageBackdrop, resampleEpoch)
             },
             overlay = { sb, backdrop ->
-                val material = checkNotNull(LocalTopBarMaterial.current)
                 ProgressiveBlurTopBar(
                     backdrop = backdrop,
                     height = documentTopBarBlurHeight(),
@@ -65,27 +61,24 @@ fun NexioSubPage(
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
                 ) {
-                    CollapsibleTopAppBar(
+                    CodesignPageHeader(
                         title = title,
-                        largeTitle = title,
-                        showLargeTitle = false,
-                        titleModifier = Modifier.padding(horizontal = 56.dp),
+                        backdrop = backdrop,
                         scrollBehavior = sb,
-                        materialState = material,
-                        startAction = { backdropAlpha, shadowAlpha ->
+                        startAction = {
                             CodesignIconButton(
                                 icon = NexioIcons.ChevronBackward,
                                 label = com.nexio.pixiv.data.I18n.t("返回"),
                                 backdrop = backdrop,
                                 onClick = onBack,
-                                controlSize = 48.dp,
+                                controlSize = CanvasDesign.HeaderControl,
                             )
                         },
                         endAction = if (endAction == null) {
                             null
                         } else {
-                            { backdropAlpha, shadowAlpha ->
-                                endAction(backdrop, backdropAlpha, shadowAlpha)
+                            {
+                                endAction(backdrop, 1f, 1f)
                             }
                         },
                     )

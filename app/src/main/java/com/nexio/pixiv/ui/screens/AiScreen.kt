@@ -63,9 +63,8 @@ import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText
 import com.nexio.pixiv.ui.components.CodesignInput as TextField
 import com.haooz.nexioui.theme.NexioTheme
-import com.haooz.nexioui.topappbar.CollapsibleTopAppBar
+import com.nexio.pixiv.ui.components.CodesignPageHeader
 import com.haooz.nexioui.topappbar.collapsibleTopInset
-import com.haooz.nexioui.topbarmaterial.LocalTopBarMaterial
 import com.haooz.softglass.shape.continuousBackground
 import com.haooz.softglass.shape.continuousBorder
 import com.nexio.pixiv.data.AiSettings
@@ -547,8 +546,7 @@ fun AiScreen(
             },
             // 顶栏渐进模糊带（Nexio DocumentPageScaffold 槽位）
             headerBlur = { scrollBehavior, backdrop ->
-                val material = checkNotNull(LocalTopBarMaterial.current)
-                val baseBlur = documentTopBarBlurHeight()
+                                val baseBlur = documentTopBarBlurHeight()
                 ProgressiveBlurTopBar(
                     backdrop = backdrop,
                     height = baseBlur,
@@ -560,14 +558,13 @@ fun AiScreen(
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
                 ) {
-                    CollapsibleTopAppBar(
+                    CodesignPageHeader(
                         title = "AI 翻译",
-                        largeTitle = "AI 翻译",
-                        showLargeTitle = true,
-                        titleModifier = Modifier.padding(horizontal = 56.dp),
+                        backdrop = backdrop,
                         scrollBehavior = scrollBehavior,
-                        materialState = material,
-                        startAction = { backdropAlpha, shadowAlpha ->
+                        startAction = {
+                        val backdropAlpha = 1f
+                        val shadowAlpha = 1f
                             IconButton(
                                 onClick = onBack,
                                 backdrop = backdrop,

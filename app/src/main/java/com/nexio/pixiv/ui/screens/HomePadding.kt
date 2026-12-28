@@ -31,7 +31,7 @@ internal fun homePadding(
             override fun calculateRightPadding(layoutDirection: LayoutDirection) = horizontal
             override fun calculateBottomPadding() = bottom
             override fun calculateTopPadding() =
-                bars.calculateTopPadding() + 64.dp + CanvasDesign.GroupGap * 2 + extraTop
+                bars.calculateTopPadding() + CanvasDesign.HeaderExtent + extraTop
         }
     }
 }
@@ -60,5 +60,5 @@ internal fun pageTopExtra(isTablet: Boolean, hasSmallTitle: Boolean): Dp =
 @Composable
 internal fun subPageTopPadding(hasSmallTitle: Boolean, extra: Dp = 0.dp): Dp {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    return statusBar + CollapsibleTopAppBarDefaults.CollapsedHeight + pageTopExtra(hasSmallTitle) + extra
+    return statusBar + CanvasDesign.HeaderExtent + pageTopExtra(hasSmallTitle) + extra
 }

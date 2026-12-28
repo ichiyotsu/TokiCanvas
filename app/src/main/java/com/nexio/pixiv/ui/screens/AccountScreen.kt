@@ -44,6 +44,7 @@ import com.haooz.nexioui.topappbar.collapsibleTopInset
 import com.nexio.pixiv.data.AuthManager
 import com.nexio.pixiv.data.I18n.t
 import com.nexio.pixiv.ui.components.NexioSubPage
+import com.nexio.pixiv.ui.components.CanvasDesign
 import com.nexio.pixiv.ui.components.SettingsGroup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -65,13 +66,13 @@ internal fun PreferenceBody(
             .verticalScroll(scroll, enabled = scrollable).navigationBarsPadding()
             .padding(
                 PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = CanvasDesign.PageEdge,
+                    end = CanvasDesign.PageEdge,
                     top = subPageTopPadding(hasSmallTitle),
                     bottom = 24.dp,
                 ),
             ),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(CanvasDesign.GroupGap),
         content = content,
     )
 }

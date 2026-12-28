@@ -26,8 +26,11 @@ import com.nexio.pixiv.data.MangaInk
 import com.nexio.pixiv.data.MangaLettering
 import com.nexio.pixiv.data.MangaPlan
 import com.nexio.pixiv.data.PixivOriginal
+import com.nexio.pixiv.data.firstSuccessfulImageCandidate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -55,83 +58,63 @@ internal fun MangaPageImage(
         (if (originalUrls.isNotEmpty()) originalUrls else PixivOriginal.candidates(url, -1)).filter { it.isNotBlank() }
     }
 
-    // 嵌字路径：拉原图（软件位图）后在后台排字合成。
-    var rendered by remember(url, lettering) { mutableStateOf<Bitmap?>(null) }
+    // 每页只有一个原图任务；嵌字和普通模式互斥，避免同一原图同时解码两次。
+    // 模式或地址变化会取消旧协程，旧任务不会发布过期图像。
+    var bitmap by remember(url, lettering, candidates) { mutableStateOf<Bitmap?>(null) }
     val report by rememberUpdatedState(onMissed)
     val reportSize by rememberUpdatedState(onPageSize)
     LaunchedEffect(url, lettering, candidates) {
-        if (lettering == null) return@LaunchedEffect
-        rendered = null
         try {
-            val result = withContext(Dispatchers.Default) {
-                var out: Pair<Bitmap, MangaPlan>? = null
-                for (candidate in candidates) {
-                    val image = runCatching {
+            val result = withContext(Dispatchers.IO) {
+                firstSuccessfulImageCandidate<Pair<Bitmap, MangaPlan?>>(candidates) { candidate ->
+                    val image = try {
                         context.imageLoader.execute(
                             ImageRequest.Builder(context)
                                 .data(candidate)
                                 .size(Size.ORIGINAL)
                                 .memoryCacheKey(candidate)
-                                .allowHardware(false)
+                                .allowHardware(lettering == null)
                                 .build(),
                         ) as? SuccessResult
-                    }.getOrNull()
-                    val src = image?.drawable?.toBitmap()
-                    if (src != null && src.width > 0 && src.height > 0) {
-                        out = runCatching { typeset(src, lettering) }.getOrNull()
-                        if (out != null) break
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) {
+                        null
+                    } ?: return@firstSuccessfulImageCandidate null
+                    val src = image.drawable.toBitmap()
+                    if (src.width <= 0 || src.height <= 0) return@firstSuccessfulImageCandidate null
+                    if (lettering == null) {
+                        src to null
+                    } else {
+                        try {
+                            withContext(Dispatchers.Default) { typeset(src, lettering) }
+                        } catch (cancel: CancellationException) {
+                            throw cancel
+                        } catch (_: Exception) {
+                            null
+                        }
                     }
                 }
-                out
             }
-            rendered = result?.first
-            report(result?.second)
-            reportSize?.let { cb -> result?.first?.let { cb(it.width, it.height) } }
+            currentCoroutineContext().ensureActive()
+            bitmap = result?.first
+            if (lettering != null) report(result?.second)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {
-            report(null)
+            if (lettering != null) report(null)
         }
     }
 
-    // 未嵌字路径：先铺 master 图，原图拉成功后盖在上面。
-    var original by remember(url) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(url, candidates) {
-        original = null
-        if (candidates.isEmpty()) return@LaunchedEffect
-        val loaded = withContext(Dispatchers.IO) {
-            for (candidate in candidates) {
-                val res = runCatching {
-                    context.imageLoader.execute(
-                        ImageRequest.Builder(context)
-                            .data(candidate)
-                            .size(Size.ORIGINAL)
-                            .memoryCacheKey(candidate)
-                            .build(),
-                    ) as? SuccessResult
-                }.getOrNull() ?: continue
-                val bmp = res.drawable.toBitmap()
-                if (bmp.width > 0 && bmp.height > 0) return@withContext bmp
-            }
-            null
-        }
-        if (loaded != null) {
-            original = loaded
-            reportSize?.invoke(loaded.width, loaded.height)
-        }
-    }
-
-    val typesetBitmap = if (lettering != null) rendered else null
-    val plainOriginal = if (lettering == null) original else null
-    val bitmap = typesetBitmap ?: plainOriginal
-    if (bitmap == null) {
+    val loadedBitmap = bitmap
+    if (loadedBitmap == null) {
         AsyncImage(
             model = url,
             contentDescription = description,
             contentScale = scale,
             modifier = modifier,
             onSuccess = { state ->
-                if (plainOriginal == null) {
+                if (bitmap == null) {
                     val drawable = state.result.drawable
                     val w = drawable.intrinsicWidth
                     val h = drawable.intrinsicHeight
@@ -140,11 +123,11 @@ internal fun MangaPageImage(
             },
         )
     } else {
-        LaunchedEffect(bitmap) {
-            if (bitmap.width > 0 && bitmap.height > 0) reportSize?.invoke(bitmap.width, bitmap.height)
+        LaunchedEffect(loadedBitmap) {
+            if (loadedBitmap.width > 0 && loadedBitmap.height > 0) reportSize?.invoke(loadedBitmap.width, loadedBitmap.height)
         }
         Image(
-            bitmap.asImageBitmap(),
+            loadedBitmap.asImageBitmap(),
             contentDescription = description,
             contentScale = scale,
             modifier = modifier,

@@ -1,7 +1,7 @@
 name: TokiCanvas Android candidate
 on:
   push:
-    branches: [main]
+    branches: [main, codesign-v3-candidate]
   workflow_dispatch:
 permissions:
   contents: read
