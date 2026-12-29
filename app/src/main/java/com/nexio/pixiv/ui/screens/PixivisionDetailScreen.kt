@@ -104,7 +104,8 @@ fun PixivisionDetailScreen(
     }
 
     NexioSubPage(
-        title = content?.title?.ifBlank { item.title } ?: item.title,
+        title = t("特辑"),
+        subtitle = content?.title?.ifBlank { item.title } ?: item.title,
         onBack = onBack,
         modifier = modifier,
         recordKey = listOf(nodes.size, tags.size),

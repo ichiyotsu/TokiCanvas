@@ -1013,7 +1013,8 @@ internal fun FanboxCreatorScreen(
     }
 
     NexioSubPage(
-        title = creator?.name?.takeIf { it.isNotBlank() } ?: "FANBOX",
+        title = "FANBOX",
+        subtitle = creator?.name?.takeIf { it.isNotBlank() },
         onBack = onBack,
         modifier = modifier,
         recordKey = listOf(creatorId, sort, loading, error, posts.size, endReached, plans.size, featuredTags.size, tailError),
@@ -1244,7 +1245,8 @@ internal fun FanboxTagScreen(
     }
 
     NexioSubPage(
-        title = "#$tag",
+        title = t("标签"),
+        subtitle = "#$tag",
         onBack = onBack,
         modifier = modifier,
         recordKey = listOf(tag, loading, error, posts.size, totalCount, endReached, tailError),
@@ -1396,7 +1398,8 @@ internal fun FanboxPostScreen(
     }
 
     NexioSubPage(
-        title = detail?.title?.takeIf { it.isNotBlank() } ?: initialTitle.ifBlank { t("FANBOX 投稿") },
+        title = t("FANBOX 投稿"),
+        subtitle = detail?.title?.takeIf { it.isNotBlank() } ?: initialTitle.ifBlank { null },
         onBack = onBack,
         modifier = modifier,
         recordKey = listOf(postId, loading, error, detail?.id),

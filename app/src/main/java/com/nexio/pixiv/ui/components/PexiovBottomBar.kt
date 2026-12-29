@@ -51,20 +51,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.haooz.nexioui.bottombar.BottomBarItem
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.nexio.pixiv.ui.morph.BottomDockBounds
 
-/** 编辑底栏按钮高度。主导航胶囊为 72dp（56dp 内容+双侧8dp）。 */
+/** 编辑底栏按钮高度。主导航胶囊为 56dp（48dp 内容+双侧4dp）。 */
 val BottomBarHeight: Dp = 56.dp
 
 /** 底栏与屏幕底边的间隙。 */
 val BottomBarBottomGap: Dp = 8.dp
 
 /** 五项共享按钮宽度与手势坐标。 */
-internal const val PillWidthFraction = 1f
+internal const val PillWidthFraction = 0.84f
 
 /** 当前主界面是否有底栏（平板走侧栏时为 false）；列表底部留白按它算。 */
 val LocalHasBottomBar = staticCompositionLocalOf { true }
@@ -75,10 +77,12 @@ val LocalHasBottomBar = staticCompositionLocalOf { true }
  */
 @Composable
 fun bottomBarContentPadding(): Dp {
-    val navigationInset = androidx.compose.foundation.layout.WindowInsets.navigationBars
-        .asPaddingValues().calculateBottomPadding()
-    return maxOf(104.dp, CanvasDesign.NavigationHeight + BottomBarBottomGap + navigationInset + 16.dp)
+    return maxOf(104.dp, CanvasDesign.NavigationHeight + bottomFloatingPadding() + 16.dp)
 }
+
+@Composable
+internal fun bottomFloatingPadding(): Dp =
+    maxOf(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 2.dp, 22.dp)
 
 /** Codesign floating navigation; all five original destinations and page callbacks are retained. */
 @Composable
@@ -121,13 +125,13 @@ fun PexiovBottomBar(
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // Same sizing rule as FloatingNavBar: 64dp nominal widths, shrink only
         // for narrow devices. Canvas owns five entries rather than Music's three.
-        val available = (maxWidth - if (horizontal) 0.dp else CanvasDesign.GroupGap * 2)
-            .coerceAtLeast(1.dp) * pillWidthFraction
+        val available = (maxWidth * pillWidthFraction).coerceAtLeast(1.dp)
         val inset = CanvasDesign.NavigationInset
-        val itemWidth = minOf(CanvasDesign.NavigationItemWidth,
+        val itemWidth = minOf(if (horizontal) 96.dp else CanvasDesign.NavigationItemWidth + 8.dp,
             ((available - inset * 2) / items.size).coerceAtLeast(1.dp))
         val itemHeight = (height - inset * 2).coerceAtLeast(1.dp)
         val itemWidthPx = with(LocalDensity.current) { itemWidth.toPx() }
+        val labelScale = (1.4f / LocalDensity.current.fontScale.coerceAtLeast(1f)).coerceAtMost(1f)
         val width = itemWidth * items.size + inset * 2
         Box(
             Modifier.width(width).height(height).dockBoundsObserver(dockBoundsKey, fraction = 1f),
@@ -178,9 +182,27 @@ fun PexiovBottomBar(
                                 .semantics { contentDescription = item.contentDescription ?: item.label },
                             contentAlignment = Alignment.Center,
                         ) {
-                            // TokiMusic's actual navigation is icon-only, with
-                            // screen-reader names and selection semantics.
-                            Icon(item.icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = ink)
+                            val itemInk = if (index == selectedIndex) ink else ink.copy(alpha = 0.72f)
+                            val label: @Composable () -> Unit = {
+                                NexioText(item.label, fontSize = labelFontSize * labelScale, lineHeight = (13f * labelScale).sp,
+                                    color = itemInk, fontWeight = if (index == selectedIndex) FontWeight.SemiBold else FontWeight.Medium,
+                                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (horizontal) {
+                                Row(verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 5.dp)) {
+                                    Icon(item.icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = itemInk)
+                                    label()
+                                }
+                            } else {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    modifier = Modifier.padding(horizontal = 3.dp)) {
+                                    Icon(item.icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = itemInk)
+                                    label()
+                                }
+                            }
                         }
                     }
                 }

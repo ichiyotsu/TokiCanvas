@@ -323,7 +323,8 @@ fun UserScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
             ) {
                 CodesignPageHeader(
-                    title = profile?.name ?: "画师",
+                    title = "画师",
+                    subtitle = profile?.name,
                     backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
                     startAction = {

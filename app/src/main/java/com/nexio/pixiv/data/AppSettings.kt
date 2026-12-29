@@ -96,6 +96,9 @@ object AppSettings {
     var minViews by mutableStateOf(0)
     /** 搜索排序：0 = 热门（服务端收藏序前 30），1 = 日期递减（最新），2 = 日期递增（最早）。 */
     var searchSort by mutableStateOf(0)
+    /** Scope for plain queries; explicit #tag syntax always remains exact. */
+    var searchTarget by mutableStateOf(SearchTarget.DEFAULT.id)
+        private set
     /** 搜索时间范围：0 = 全部，1 = 最近一周，2 = 最近一月，3 = 最近一年。 */
     var searchPeriod by mutableStateOf(0)
     /** 保存原图时用「画师 - 标题 - id_p页」命名；关掉退回 pixiv_{id}_p{页}。 */
@@ -201,6 +204,7 @@ object AppSettings {
         minBookmarks = prefs.getInt(PrefsKeys.MIN_BOOKMARKS, 0)
         minViews = prefs.getInt(PrefsKeys.MIN_VIEWS, 0)
         searchSort = prefs.getInt(PrefsKeys.SEARCH_SORT, 0).coerceIn(0, 2)
+        searchTarget = SearchTarget.fromId(prefs.getInt(PrefsKeys.SEARCH_TARGET, SearchTarget.DEFAULT.id)).id
         searchPeriod = prefs.getInt(PrefsKeys.SEARCH_PERIOD, 0).coerceIn(0, 3)
         renameOnSave = prefs.getBoolean(PrefsKeys.RENAME_ON_SAVE, true)
         saveByType = prefs.getBoolean(PrefsKeys.SAVE_BY_TYPE, true)
@@ -266,6 +270,11 @@ object AppSettings {
     fun updateReadMode(value: Int) {
         readMode = value.coerceIn(0, 1)
         prefs.edit().putInt(PrefsKeys.READ_MODE, readMode).apply()
+    }
+
+    fun updateSearchTarget(value: Int) {
+        searchTarget = SearchTarget.fromId(value).id
+        prefs.edit().putInt(PrefsKeys.SEARCH_TARGET, searchTarget).apply()
     }
 
     fun updateSearchSort(value: Int) {

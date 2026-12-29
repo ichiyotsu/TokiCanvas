@@ -66,7 +66,8 @@ fun CollectionDetailScreen(
 
     val gridState = rememberLazyStaggeredGridState()
     NexioSubPage(
-        title = title.ifBlank { "珍藏册" },
+        title = "珍藏册",
+        subtitle = title.ifBlank { null },
         onBack = onBack,
         modifier = modifier,
         recordKey = works.size,

@@ -38,6 +38,7 @@ fun NexioSubPage(
     headerOverlay: (@Composable ColumnScope.(SharedScrollBehavior, GlassBackdrop) -> Unit)? = null,
     /** 底部浮层（例如提交按钮）：画在采样层之外，同样拿得到页面的 [GlassBackdrop]。 */
     bottomOverlay: (@Composable BoxScope.(scrollBehavior: SharedScrollBehavior, backdrop: GlassBackdrop) -> Unit)? = null,
+    subtitle: String? = null,
     content: @Composable (scrollBehavior: SharedScrollBehavior, backdrop: GlassBackdrop, resample: Int) -> Unit,
 ) {
     // 整页平移时复用相对位置不变的玻璃采样，滚动仍由 sampleTrack 驱动。
@@ -63,6 +64,7 @@ fun NexioSubPage(
                 ) {
                     CodesignPageHeader(
                         title = title,
+                        subtitle = subtitle,
                         backdrop = backdrop,
                         scrollBehavior = sb,
                         startAction = {

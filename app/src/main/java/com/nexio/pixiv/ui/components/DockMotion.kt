@@ -22,7 +22,7 @@ import kotlin.math.sqrt
  * 同一组参数驱动两侧交替：
  * - 原底栏淡出：缩小到 [DockExitScale]（0.72）+ 模糊到 [DockBlurRadiusPx]（50px）+ 淡出；
  * - 编辑底栏进场：从下方升起 + 同一模糊半径从糊到清；
- * - 几何 300ms 近临界阻尼缓动、模糊 150ms 线性（进场延迟 100ms，等落位再清糊）。
+ * - 几何 400ms 近临界阻尼缓动、模糊 150ms 线性（进场延迟 100ms，等落位再清糊）。
  */
 
 /** 退场时的模糊半径上限（px），与 MGAide 搜索 dock 同值。 */
@@ -35,11 +35,21 @@ const val DockExitScale = 0.72f
 private val DockBlurHalo = 56.dp
 
 /**
- * 把 1 秒的弹簧运动压进 300ms 的近临界阻尼解析解（阻尼 0.98），
+ * 把 1 秒的弹簧运动压进 400ms 的近临界阻尼解析解（阻尼 0.98），
  * 起步快、末尾极轻收敛，无回弹过冲 —— 人话：底栏收放「高级感」的来源。
  * 移植自 MGAide `SearchModeEasing`，两边必须保持同一公式。
  */
-val DockMotionEasing: Easing = CanvasDesign.Motion
+val DockMotionEasing: Easing = run {
+    // Near-critical 0.98 damping; normalize the finite sample interval to land
+    // exactly on both endpoints, including when dock targets change mid-flight.
+    val zeta = 0.98
+    val omega = 2.0 * PI / 0.75
+    val frequency = omega * sqrt(1.0 - zeta * zeta)
+    fun response(t: Double) = 1.0 - exp(-zeta * omega * t) *
+        (cos(frequency * t) + zeta * omega / frequency * sin(frequency * t))
+    val end = response(1.0)
+    Easing { time -> (response(time.coerceIn(0f, 1f).toDouble()) / end).toFloat().coerceIn(0f, 1f) }
+}
 
 /**
  * 退场效果（底栏 / 编辑底栏共用）：模糊 + 缩放 + 淡出，全部在一个节点内完成。
@@ -70,7 +80,9 @@ fun Modifier.dockFadeBlur(
         val p = progress()
         val blur = blurPx()
         val sc = scale()
-        if (p <= 0.001f && blur <= 0.5f && sc >= 0.999f) {
+        if (p >= 0.985f) {
+            return@onDrawWithContent
+        } else if (p <= 0.001f && blur <= 0.5f && sc >= 0.999f) {
             drawContent()
         } else {
             layer.record(density = this@drawWithCache, size = layerSize) {

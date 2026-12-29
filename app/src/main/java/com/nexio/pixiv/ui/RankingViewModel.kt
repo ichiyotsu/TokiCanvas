@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  * [options] 的顺序就是筛选下标（见 [RankingViewModel.selectFeatureFilter]）。
  */
 internal enum class FeaturedRanking(val label: String, val options: List<String>) {
-    CONVERSION("一眼沦陷", listOf("全部", "小众佳作")),
+    CONVERSION("高收藏率", listOf("全部", "小众佳作")),
     CONSISTENT("无废片", listOf("中位数", "达标率", "下四分位")),
     WALLPAPER("壁纸", listOf("手机", "桌面")),
     SINGLE("单图", listOf("全部", "原创", "近180天")),

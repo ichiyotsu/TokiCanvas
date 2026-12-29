@@ -46,3 +46,13 @@ The gallery and tablet rail retain their existing navigation callbacks.
 - Recommend, ranking, favorites, feed, user and FANBOX category bars are anchored above scrolling content; existing search/follow/feedback overlays share the material. Detail actions share one blurred dock; download, external link, share, optional manga translation and viewer/back-to-top remain distinct.
 - Selective upstream [v1.7.0](https://github.com/Rinrroy/Pexiov/releases/tag/v1.7.0) / [v1.7.0.1](https://github.com/Rinrroy/Pexiov/releases/tag/v1.7.0.1) optimizations: animation-frame loop cache, reusable decode buffers, batch content-filter rule snapshots. Retain Canvas 12MiB animation cache budget. The separate NexioUI upgrading and web-cookie/account changes are not imported.
 - Deduplicated tag-cover work, global enrichment concurrency cap and gradual LRU eviction; regression tests added. Actual device FPS and power need device benchmarks.
+
+### Test.6 candidate — upstream feature layout and Codesign compact navigation
+
+References: Pexiov v1.7.0 and v1.7.0.1 release source, Codesign Gaussian Dock standard.
+- Keep TokiCanvas Gaussian chrome, small semantic titles with the actual work/creator name on a one-line subtitle, and shared secondary/tertiary shells.
+- Compact 56dp labeled dock, inset selection, adaptive width and near-critical surrender/recovery. Artwork and novel detail controls share a single capsule. Direct current-page save with long-press selection; reader floating controls sample only the image sibling.
+- Search adds four persisted scopes, direct numeric PID, ranking label/original mode fix and date picker dock surrender.
+- Public artwork/novel comments and replies get a dedicated Codesign page; writing remains through the authorized official work page.
+- Five reader spacing levels and event-driven footer show progress, time, battery.
+- Not a full upstream source merge: keep existing login/data authorization, account, server configuration, app identity, and visual brand. New upstream shared-element viewer exit/morph, full in-app comment composer, and follow-novel pagination are separate remaining implementation work. Actual device FPS and visual acceptance require testing.

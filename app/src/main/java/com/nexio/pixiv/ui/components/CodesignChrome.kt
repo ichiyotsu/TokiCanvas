@@ -10,6 +10,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.horizontalScroll
@@ -130,9 +131,10 @@ internal fun CodesignDockAction(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     Box(modifier.size(48.dp).clip(CircleShape)
-        .clickable(role = Role.Button, onClick = onClick),
+        .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp),
             tint = NexioTheme.colorScheme.onSurface)
@@ -151,7 +153,11 @@ internal fun CodesignPageHeader(
     startAction: (@Composable () -> Unit)? = null,
     endAction: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
 ) {
+    val detailSubtitle = subtitle?.trim()?.takeIf { it.isNotEmpty() }
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val compactScale = (1.45f / fontScale).coerceAtMost(1f)
     LaunchedEffect(scrollBehavior) {
         scrollBehavior.state.heightOffsetLimit = -1f
     }
@@ -175,16 +181,26 @@ internal fun CodesignPageHeader(
                 .padding(horizontal = CanvasDesign.HeaderTitleInset),
                 contentAlignment = Alignment.CenterStart) {
                 AnimatedContent(
-                    targetState = title,
+                    targetState = title to detailSubtitle,
                     transitionSpec = {
                         (fadeIn(tween(180)) + slideInVertically(tween(300)) { it / 4 }) togetherWith
                             (fadeOut(tween(180)) + slideOutVertically(tween(300)) { -it / 4 })
                     },
                     label = "headerTitle",
-                ) { currentTitle ->
-                    NexioText(currentTitle, fontSize = 28.sp, fontWeight = FontWeight.Bold,
-                        color = NexioTheme.colorScheme.onSurface, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
+                ) { (primary, secondary) ->
+                    Column(verticalArrangement = Arrangement.Center) {
+                        NexioText(primary,
+                            fontSize = ((if (secondary == null) 22f else 19f) * compactScale).sp,
+                            lineHeight = ((if (secondary == null) 26f else 22f) * compactScale).sp,
+                            fontWeight = FontWeight.SemiBold, color = NexioTheme.colorScheme.onSurface,
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        if (secondary != null) {
+                            NexioText(secondary, fontSize = (12f * compactScale).sp,
+                                lineHeight = (15f * compactScale).sp, fontWeight = FontWeight.Medium,
+                                color = NexioTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
             }
         }

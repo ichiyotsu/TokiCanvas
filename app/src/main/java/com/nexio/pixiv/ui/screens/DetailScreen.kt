@@ -234,6 +234,7 @@ fun DetailScreen(
     onOpenTag: (String) -> Unit = {},
     /** 顶栏搜索入口：压一页搜索页在详情之上，返回时回到详情。 */
     onOpenSearch: () -> Unit = {},
+    onOpenComments: (Illust) -> Unit = {},
     modifier: Modifier = Modifier,
     recordHistory: Boolean = true,
 ) {
@@ -256,6 +257,7 @@ fun DetailScreen(
             onOpenUser = onOpenUser,
             onOpenTag = onOpenTag,
             onOpenSearch = onOpenSearch,
+            onOpenComments = onOpenComments,
             recordHistory = recordHistory,
         )
     }
@@ -274,6 +276,7 @@ private fun DetailContent(
     onOpenUser: (Long) -> Unit,
     onOpenTag: (String) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenComments: (Illust) -> Unit,
     recordHistory: Boolean,
 ) {
     val scope = rememberCoroutineScope()
@@ -298,7 +301,6 @@ private fun DetailContent(
     // 标题 · 作者 · 标签 · PID · 简介 卡片默认折叠，只露标题与作者行，点蓝字「展开」再摊开；
     // 设置里开了「详情页默认展开」就直接摊开
     var infoExpanded by remember(illust.id) { mutableStateOf(AppSettings.detailDefaultExpanded) }
-    val barTitle = remember(detail.title) { shortenForTopBar(detail.title) }
 
     if (MuteStore.hidden(detail.id, detail.userId, detail.tags)) {
         Column(
@@ -583,6 +585,11 @@ private fun DetailContent(
                     }
                 }
 
+                item(key = "comments-entry", span = StaggeredGridItemSpan.FullLine) {
+                    FlatTextButton(text = t("评论"), onClick = { onOpenComments(detail) },
+                        modifier = Modifier.fillMaxWidth())
+                }
+
                 // ── 作者的其他作品 ─────────────────────────────────────────
                 if (authorWorks.isNotEmpty()) {
                     item(span = StaggeredGridItemSpan.FullLine) {
@@ -675,7 +682,8 @@ private fun DetailContent(
                 modifier = Modifier.align(Alignment.TopCenter),
             ) {
                 CodesignPageHeader(
-                    title = barTitle,
+                    title = t("图文"),
+                    subtitle = detail.title,
                     backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
                     startAction = {
@@ -1101,7 +1109,7 @@ private fun DetailBottomBar(
                 .fillMaxWidth()
                 .height(CanvasDesign.NavigationHeight)
                 .codesignSurface(backdrop)
-                .padding(8.dp),
+                .padding(CanvasDesign.NavigationInset),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -1227,10 +1235,6 @@ private fun SeriesReadMarker(
         }
     }
 }
-
-/** 顶栏标题按字符数截断（折叠大标题 30sp，超过两行会顶出大片留白）。 */
-private fun shortenForTopBar(title: String, maxChars: Int = 20): String =
-    if (title.length <= maxChars) title else title.take(maxChars).trimEnd() + "…"
 
 /** 相关推荐尾部：还有下一批就显示「加载更多」，当前在加载就转圈，到头就不显示。 */
 @Composable

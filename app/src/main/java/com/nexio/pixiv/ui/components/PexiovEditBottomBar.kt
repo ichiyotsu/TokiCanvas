@@ -158,7 +158,7 @@ fun PexiovEditBottomBar(
     val transition = updateTransition(targetState = visible, label = "editBottomBar")
     // 几何进度（位移 + 缩放 + 淡出）：400ms 弹簧曲线；0 = 完全显示，1 = 完全退场。
     val exit by transition.animateFloat(
-        transitionSpec = { tween(durationMillis = 300, easing = DockMotionEasing) },
+        transitionSpec = { tween(durationMillis = 400, easing = DockMotionEasing) },
         label = "editBottomBarGeometry",
     ) { shown -> if (shown) 0f else 1f }
     // 模糊浓度：退场立即起糊；进场延迟 100ms 再从糊到清（等底栏先落位）。

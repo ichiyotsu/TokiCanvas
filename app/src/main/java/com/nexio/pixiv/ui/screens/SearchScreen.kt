@@ -102,6 +102,8 @@ import com.nexio.pixiv.data.RecommendedTag
 import com.nexio.pixiv.data.SearchHistory
 import com.nexio.pixiv.data.SearchPeriod
 import com.nexio.pixiv.data.SearchQuery
+import com.nexio.pixiv.data.SearchRules
+import com.nexio.pixiv.data.SearchTarget
 import com.nexio.pixiv.data.UserPreviewThumb
 import com.nexio.pixiv.ui.components.DetailPageBackdrop
 import com.nexio.pixiv.ui.components.IllustCard
@@ -172,6 +174,7 @@ internal object SearchSession {
     /** 从其它页面带过来的待搜索词（如排行页点了热门标签），进页面后自动执行。 */
     var pendingQuery by mutableStateOf<String?>(null)
     var lastQuery by mutableStateOf("")
+    var activeTarget by mutableStateOf(SearchTarget.DEFAULT)
     var searched by mutableStateOf(false)
     var results by mutableStateOf<List<Illust>>(emptyList())
     var users by mutableStateOf<List<PixivUser>>(emptyList())
@@ -205,6 +208,7 @@ internal object SearchSession {
     fun resetResults() {
         searched = false
         lastQuery = ""
+        activeTarget = SearchTarget.DEFAULT
         results = emptyList()
         users = emptyList()
         topicArtists = emptyList()
@@ -317,6 +321,7 @@ fun SearchScreen(
         SearchSession.lastQuery,
         SearchSession.searchType,
         AppSettings.searchSort,
+        SearchSession.activeTarget,
         AppSettings.gridColumns,
         isPhoneLandscape,
         AppSettings.minBookmarks,
@@ -445,13 +450,12 @@ fun SearchScreen(
         val wantUser = SearchSession.searchType == 1 && AuthManager.isLoggedIn
         val wantNovel = SearchSession.searchType == 2
         // 纯数字关键词且够长：当作作品 PID，直接开详情页（画师模式不拦）
-        if (!wantUser && !wantNovel && parsed.isKeywordOnly && parsed.keywords.size == 1 &&
-            parsed.keywordWord.length >= 6 && parsed.keywordWord.all { it.isDigit() }
-        ) {
+        val pid = SearchRules.directArtworkPid(w, wantUser, wantNovel)
+        if (pid != null) {
             loading = true
             SearchSession.resetResults()
             jobs.search = scope.launch {
-                val illust = repository.illustDetail(parsed.keywordWord.toLongOrNull() ?: 0L)
+                val illust = repository.illustDetail(pid)
                 ensureActive()
                 loading = false
                 when {
@@ -471,6 +475,9 @@ fun SearchScreen(
         }
         history.add(w)
         SearchSession.lastQuery = w
+        // Snapshot target with the results/cursor; pagination never reads a new global scope.
+        val target = SearchTarget.fromId(AppSettings.searchTarget)
+        SearchSession.activeTarget = target
         // 只记分类属性：搜索类型 / 排序 / 时间范围，不记搜索词本身
         Analytics.log(
             "search",
@@ -527,7 +534,7 @@ fun SearchScreen(
                     PremiumBorrowManager.beginTelemetryFlow(
                         requesterUid = AuthManager.userId,
                         contentType = SearchCacheKind.NOVEL,
-                        query = PixivUrls.novelSearchParams(w).first,
+                        query = PixivUrls.novelSearchParams(w, target).first,
                     )
                 } else {
                     null
@@ -555,6 +562,7 @@ fun SearchScreen(
                             }
                         },
                         bypassCache = bypassCache,
+                        searchTarget = target,
                     )
                 }.onSuccess { batch ->
                     ensureActive()
@@ -624,7 +632,7 @@ fun SearchScreen(
                     PremiumBorrowManager.beginTelemetryFlow(
                         requesterUid = AuthManager.userId,
                         contentType = SearchCacheKind.ILLUST,
-                        query = PixivUrls.illustSearchParams(w).first,
+                        query = PixivUrls.illustSearchParams(w, target).first,
                     )
                 } else {
                     null
@@ -654,6 +662,7 @@ fun SearchScreen(
                             }
                         },
                         bypassCache = bypassCache,
+                        searchTarget = target,
                     )
                 }.onSuccess { batch ->
                     ensureActive()
@@ -759,6 +768,7 @@ fun SearchScreen(
         loadMoreFailed = false
         val wantNovel = SearchSession.searchType == 2
         val page = SearchSession.page
+        val target = SearchSession.activeTarget
         jobs.more = scope.launch {
             try {
                 if (wantNovel) {
@@ -771,6 +781,7 @@ fun SearchScreen(
                         startDate = range?.first,
                         endDate = range?.second,
                         startNextUrl = SearchSession.nextUrl,
+                        searchTarget = target,
                         // 翻页复用同一次搜索的借号会话与遥测流
                         borrowSession = if (sort == 0) SearchSession.borrowSession else null,
                         borrowTelemetry = if (sort == 0) SearchSession.borrowTelemetry else null,
@@ -801,6 +812,7 @@ fun SearchScreen(
                         startDate = range?.first,
                         endDate = range?.second,
                         startNextUrl = SearchSession.nextUrl,
+                        searchTarget = target,
                         // 翻页复用同一次搜索的借号会话与遥测流
                         borrowSession = if (sort == 0) SearchSession.borrowSession else null,
                         borrowTelemetry = if (sort == 0) SearchSession.borrowTelemetry else null,
@@ -1666,10 +1678,16 @@ fun SearchScreen(
                                     backdrop = backdrop,
                                     sortMode = sortMode,
                                     novelMode = novelCategory,
+                                    userMode = SearchSession.searchType == 1,
                                     onShowChange = { showFilter = it },
                                     onSort = { value ->
                                         showFilter = false
                                         AppSettings.updateSearchSort(value)
+                                        rerunSearch()
+                                    },
+                                    onTarget = { value ->
+                                        showFilter = false
+                                        AppSettings.updateSearchTarget(value)
                                         rerunSearch()
                                     },
                                     onMinBookmarks = { value ->
@@ -1701,6 +1719,13 @@ fun SearchScreen(
     }
 }
 
+private fun targetLabel(target: SearchTarget): String = when (target) {
+    SearchTarget.PARTIAL_TAG -> "标签（部分一致）"
+    SearchTarget.EXACT_TAG -> "标签（完全一致）"
+    SearchTarget.TITLE_CAPTION -> "标题、说明文字"
+    SearchTarget.KEYWORD -> "标签、标题、说明文字"
+}
+
 /** 时间范围选项文案，菜单收起态也用它当摘要。 */
 private fun periodLabel(period: Int): String = when (period) {
     SearchPeriod.WEEK -> "最近一周"
@@ -1722,8 +1747,10 @@ private fun SearchFilterMenu(
     sortMode: Int,
     /** 小说分类：排序与时间范围照常生效，收藏筛选 / 浏览筛选只给插画用，不显示。 */
     novelMode: Boolean = false,
+    userMode: Boolean = false,
     onShowChange: (Boolean) -> Unit,
     onSort: (Int) -> Unit,
+    onTarget: (Int) -> Unit,
     onMinBookmarks: (Int) -> Unit,
     onMinViews: (Int) -> Unit,
     onPeriod: (Int) -> Unit,
@@ -1743,6 +1770,19 @@ private fun SearchFilterMenu(
                     onClick = { onSort(0) },
                 ),
             )
+            if (!userMode) {
+                add(DropdownItem(
+                    text = "检索范围",
+                    summary = targetLabel(SearchTarget.fromId(AppSettings.searchTarget)),
+                    children = SearchTarget.entries.map { target ->
+                        DropdownItem(
+                            text = targetLabel(target),
+                            selected = AppSettings.searchTarget == target.id,
+                            onClick = { onTarget(target.id) },
+                        )
+                    },
+                ))
+            }
             if (AuthManager.isLoggedIn && !novelMode) {
                 add(
                     DropdownItem(

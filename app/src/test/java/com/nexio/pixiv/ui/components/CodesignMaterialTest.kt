@@ -20,11 +20,19 @@ class CodesignMaterialTest {
         assertEquals(16.dp, CanvasDesign.HeaderTitleInset)
     }
 
-    @Test fun musicNavigationUsesInsetAroundFixedHeightItem() {
-        assertEquals(56.dp, CanvasDesign.NavigationItem)
-        assertEquals(8.dp, CanvasDesign.NavigationInset)
-        assertEquals(72.dp, CanvasDesign.NavigationHeight)
+    @Test fun compactLabeledNavigationUsesInsetAroundFixedHeightItem() {
+        assertEquals(48.dp, CanvasDesign.NavigationItem)
+        assertEquals(4.dp, CanvasDesign.NavigationInset)
+        assertEquals(56.dp, CanvasDesign.NavigationHeight)
         assertEquals(64.dp, CanvasDesign.NavigationItemWidth)
+    }
+
+    @Test fun nearCriticalDockEasingIsFiniteAndMonotonic() {
+        val samples = (0..100).map { DockMotionEasing.transform(it / 100f) }
+        assertEquals(0f, samples.first(), 0.0001f)
+        assertEquals(1f, samples.last(), 0.0001f)
+        org.junit.Assert.assertTrue(samples.all { it.isFinite() && it in 0f..1f })
+        org.junit.Assert.assertTrue(samples.zipWithNext().all { (a, b) -> a <= b })
     }
 
     @Test fun invalidTierDefaultsToFiftyPercent() {

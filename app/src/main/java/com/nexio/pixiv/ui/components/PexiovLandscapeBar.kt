@@ -44,7 +44,7 @@ val LandscapeBarBottomGap: Dp = 6.dp
 internal val LandscapeBarHorizontalPadding = 16.dp
 
 /** 横屏每个页签的设计宽度（缩放前）：横排「图标+文字」需要更宽，96dp × 0.78 ≈ 75dp 视觉。 */
-internal val LandscapeTabWidth = 64.dp
+internal val LandscapeTabWidth = 96.dp
 
 /** 横屏页签图标（设计值，×0.78 ≈ 23dp 视觉，与 MGAide 横屏 25dp 图标同档）。 */
 private val LandscapeTabIconSize = 24.dp
@@ -120,7 +120,6 @@ fun PexiovLandscapeBar(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(bottom = CanvasDesign.NavigationInset)
                         .dockFadeBlur(dockProgress, dockBlurPx, dockScale, originY = 1f)
                         .dockBoundsObserver(searchBoundsKey, fraction = 1f),
                 ) {

@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
@@ -95,6 +96,8 @@ import com.nexio.pixiv.ui.components.CodesignDialog as OverlayDialog
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
+import com.haooz.softglass.backdrop.GlassBackdrop
+import com.nexio.pixiv.ui.components.codesignSurface
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.nexio.pixiv.data.AiSettings
@@ -341,12 +344,9 @@ fun ImageViewerScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         popupHost = { NexioPopupHost() },
     ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .layerBackdrop(dialogBackdrop)
-            .background(Color.Black),
-    ) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        // Record the image surface only: no self-sampling when a floating control is added.
+        Box(Modifier.fillMaxSize().layerBackdrop(dialogBackdrop).background(Color.Black)) {
         if (vertical) {
             VerticalReader(
                 pages = pages,
@@ -396,7 +396,9 @@ fun ImageViewerScreen(
             }
         }
 
-        // 顶栏
+        }
+
+        // 顶栏 (floating Codesign controls sample sibling image content).
         AnimatedVisibility(
             visible = chromeVisible,
             enter = fadeIn(),
@@ -411,7 +413,7 @@ fun ImageViewerScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                RoundIconButton(onClick = { dismiss() }) {
+                RoundIconButton(backdrop = dialogBackdrop, onClick = { dismiss() }) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = "关闭",
@@ -422,6 +424,7 @@ fun ImageViewerScreen(
                 Box(modifier = Modifier.weight(1f))
                 if (manga) {
                     RoundIconButton(
+                        backdrop = dialogBackdrop,
                         onClick = {
                             showThumbs = false
                             showTranslation = !showTranslation
@@ -436,7 +439,8 @@ fun ImageViewerScreen(
                         )
                     }
                 }
-                RoundIconButton(onClick = { saveMenuOpen = true }) {
+                RoundIconButton(backdrop = dialogBackdrop, onClick = { savePages(listOf(current)) },
+                    onLongClick = { saveMenuOpen = true }) {
                     Icon(
                         imageVector = Icons.Filled.Download,
                         contentDescription = "保存",
@@ -446,6 +450,7 @@ fun ImageViewerScreen(
                 }
                 if (pages.size > 1) {
                     RoundIconButton(
+                        backdrop = dialogBackdrop,
                         onClick = { AppSettings.updateReadMode(if (vertical) 0 else 1) },
                     ) {
                         Icon(
@@ -457,7 +462,7 @@ fun ImageViewerScreen(
                     }
                 }
                 if (pages.size > 1) {
-                    RoundIconButton(onClick = { showThumbs = !showThumbs }) {
+                    RoundIconButton(backdrop = dialogBackdrop, onClick = { showThumbs = !showThumbs }) {
                         Icon(
                             imageVector = Icons.Filled.GridView,
                             contentDescription = if (showThumbs) "收起缩略图" else "展开缩略图",
@@ -1012,15 +1017,16 @@ private fun ZoomablePage(
 
 @Composable
 private fun RoundIconButton(
+    backdrop: GlassBackdrop,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = Modifier
-            .size(38.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.42f))
-            .clickable(onClick = onClick),
+            .size(48.dp)
+            .codesignSurface(backdrop, CircleShape, Color(0xFF29292D))
+            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center,
     ) {
         content()

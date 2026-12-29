@@ -147,7 +147,11 @@ internal fun DetailDownloadButton(
         onNotice(message)
     }
     CodesignDockAction(
-        onClick = { show = true },
+        onClick = {
+            if (canSave) enqueue(listOf(page().coerceIn(0, count - 1)))
+            else onNotice(t("没有可用的原图地址"))
+        },
+        onLongClick = { show = true },
         icon = NexioIcons.Download,
         label = t("下载"),
     )

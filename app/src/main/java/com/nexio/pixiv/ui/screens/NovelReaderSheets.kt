@@ -275,7 +275,7 @@ internal fun ReaderSettingsSheet(
             }
             ReaderSection(t("段距")) {
                 ReaderOptionCard(
-                    options = listOf(t("紧凑"), t("标准"), t("宽松")),
+                    options = ReaderStyle.PARAGRAPH_SPACINGS.map { "$it dp" },
                     selected = nearestIndex(ReaderStyle.PARAGRAPH_SPACINGS, style.paragraphSpacing),
                     onSelect = { onUpdate(style.copy(paragraphSpacing = ReaderStyle.PARAGRAPH_SPACINGS[it])) },
                 )

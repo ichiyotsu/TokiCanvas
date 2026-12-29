@@ -68,8 +68,8 @@ data class ReaderStyle(
     companion object {
         const val MIN_FONT = 12
         const val MAX_FONT = 26
-        val LINE_SPACINGS = listOf(1.6f, 1.9f, 2.2f)
-        val PARAGRAPH_SPACINGS = listOf(6, 12, 20)
+        val LINE_SPACINGS = listOf(1.4f, 1.6f, 1.9f, 2.2f, 2.5f)
+        val PARAGRAPH_SPACINGS = listOf(3, 6, 12, 20, 28)
         val WEIGHTS = listOf(300, 400, 500, 700)
         const val MIN_H_MARGIN = 10
         const val MAX_H_MARGIN = 40

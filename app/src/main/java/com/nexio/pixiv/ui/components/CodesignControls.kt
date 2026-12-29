@@ -74,9 +74,9 @@ internal object CanvasDesign {
     val HeaderEdge = 24.dp
     val HeaderGap = 12.dp
     val HeaderTitleInset = 16.dp
-    // FloatingNavBar: 56dp item + 8dp inset on each side.
-    val NavigationItem = 56.dp
-    val NavigationInset = 8.dp
+    // Compact labeled dock: 48dp selection + 4dp inset, 56dp outer extent.
+    val NavigationItem = 48.dp
+    val NavigationInset = 4.dp
     val NavigationHeight = NavigationItem + NavigationInset * 2
     val NavigationItemWidth = 64.dp
     val GroupGap = 8.dp
@@ -421,7 +421,7 @@ fun CodesignToolbarIcon(
 ) {
     Icon(icon, contentDescription = null,
         modifier = Modifier.size(iconSize).offset(iconOffset.x, iconOffset.y),
-        tint = iconTint)
+        tint = if (iconTint == Color.Unspecified) NexioTheme.colorScheme.onSurface else iconTint)
 }
 
 @Composable

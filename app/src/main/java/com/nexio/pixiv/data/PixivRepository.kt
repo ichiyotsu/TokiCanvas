@@ -416,12 +416,16 @@ class PixivRepository(
         query: String,
         startDate: String?,
         endDate: String?,
+        searchTarget: SearchTarget = SearchTarget.KEYWORD,
     ): RecommendBatch {
         val token = AuthManager.accessToken()
         if (token.isNullOrBlank()) {
-            return RecommendBatch(searchWeb(query, 1, sort = 1, startDate, endDate), null)
+            return RecommendBatch(
+                searchWeb(query, 1, sort = 1, startDate = startDate, endDate = endDate, searchTarget = searchTarget),
+                null,
+            )
         }
-        return fetchAppSearchBatch(PixivUrls.popularPreview(query, startDate, endDate), "Bearer $token")
+        return fetchAppSearchBatch(PixivUrls.popularPreview(query, startDate, endDate, searchTarget), "Bearer $token")
     }
 
     /**
@@ -437,9 +441,10 @@ class PixivRepository(
         nextUrl: String? = null,
         minBookmarks: Int = 0,
         confirmedPremium: Boolean? = null,
+        searchTarget: SearchTarget = SearchTarget.KEYWORD,
     ): RecommendBatch = withContext(Dispatchers.IO) {
         val token = AuthManager.accessToken()
-            ?: return@withContext RecommendBatch(searchWeb(query, page, sort, startDate, endDate), null)
+            ?: return@withContext RecommendBatch(searchWeb(query, page, sort, startDate, endDate, searchTarget), null)
         val url = if (!nextUrl.isNullOrBlank()) {
             nextUrl
         } else {
@@ -450,7 +455,7 @@ class PixivRepository(
             } else {
                 AuthManager.isPremium
             }
-            PixivUrls.appSearch(query, page, sort, premium, startDate, endDate, minBookmarks)
+            PixivUrls.appSearch(query, page, sort, premium, startDate, endDate, minBookmarks, searchTarget)
                 ?: return@withContext RecommendBatch(emptyList(), null)
         }
         fetchAppSearchBatch(url, "Bearer $token")
@@ -481,6 +486,8 @@ class PixivRepository(
         onBorrowPaginationEnded: ((PaginationEndReason) -> Unit)? = null,
         /** 主动刷新当前结果时跳过共享搜索缓存，直接发起实时请求。 */
         bypassCache: Boolean = false,
+        /** 普通关键词的检索范围（`#标签` 始终按标签完全一致）；默认读全局 [AppSettings.searchTarget]。 */
+        searchTarget: SearchTarget = SearchTarget.fromId(AppSettings.searchTarget),
     ): SearchBatch = withContext(Dispatchers.IO) {
         // 同一轮搜索（含筛选自动翻页）复用同一份缓存有效期分档：
         // 全部时间 / 较早日期区间最长 7 天；近一周 / 近期区间自动收紧到 2 小时 / 30 分钟
@@ -541,6 +548,7 @@ class PixivRepository(
                         cacheMaxAgeMs = cacheMaxAgeMs,
                         bypassCache = bypassCache,
                         onBorrowFallback = onBorrowFallback,
+                        searchTarget = searchTarget,
                     )
                     canBorrow && cursor != null -> {
                         // 翻页：复用同一份借号会话（不重复扣额度）；非官方游标直接收尾，别把 token 发出去。
@@ -566,6 +574,7 @@ class PixivRepository(
                         nextUrl = cursor,
                         minBookmarks = minBookmarks,
                         confirmedPremium = if (sort == 0) ownPremium else null,
+                        searchTarget = searchTarget,
                     )
                 }
             } catch (cancel: CancellationException) {
@@ -624,9 +633,18 @@ class PixivRepository(
         cacheMaxAgeMs: Long,
         bypassCache: Boolean,
         onBorrowFallback: ((FallbackReason) -> Unit)?,
+        searchTarget: SearchTarget = SearchTarget.KEYWORD,
     ): RecommendBatch {
-        val url = PixivUrls.appSearch(query, 1, sort = 0, isPremium = true, startDate, endDate, minBookmarks)
-            ?: return borrowFallbackBatch(query, startDate, endDate)
+        val url = PixivUrls.appSearch(
+            query,
+            1,
+            sort = 0,
+            isPremium = true,
+            startDate,
+            endDate,
+            minBookmarks,
+            searchTarget = searchTarget,
+        ) ?: return borrowFallbackBatch(query, startDate, endDate, searchTarget)
         val cacheKey = SearchCacheProtocol.firstPageKey(
             kind = SearchCacheKind.ILLUST,
             params = PixivUrls.illustCacheParams(
@@ -635,6 +653,7 @@ class PixivRepository(
                 startDate = startDate,
                 endDate = endDate,
                 minBookmarks = minBookmarks,
+                searchTarget = searchTarget,
             ),
         )
         return session.executeFirstPage<PixShaftAccountPayload, RecommendBatch> {
@@ -654,7 +673,7 @@ class PixivRepository(
             }
             fallback { reason ->
                 onBorrowFallback?.invoke(reason)
-                borrowFallbackBatch(query, startDate, endDate)
+                borrowFallbackBatch(query, startDate, endDate, searchTarget)
             }
         }
     }
@@ -703,11 +722,12 @@ class PixivRepository(
     private suspend fun fetchNovelWithTitleFallback(
         query: String,
         authorizationHeader: String,
+        searchTarget: SearchTarget = SearchTarget.KEYWORD,
         buildUrl: (includeSearchTarget: Boolean) -> String?,
     ): NovelBatch {
         val url = buildUrl(true) ?: return NovelBatch(emptyList(), null)
         val first = fetchAppNovelBatch(url, authorizationHeader)
-        if (first.items.isNotEmpty() || !PixivUrls.novelTitleFallback(query)) return first
+        if (first.items.isNotEmpty() || !PixivUrls.novelTitleFallback(query, searchTarget)) return first
         val retryUrl = buildUrl(false)
         if (retryUrl.isNullOrBlank() || retryUrl == url) return first
         return fetchAppNovelBatch(retryUrl, authorizationHeader)
@@ -719,17 +739,23 @@ class PixivRepository(
         startDate: String?,
         endDate: String?,
         authorizationHeader: String,
-    ): NovelBatch = fetchNovelWithTitleFallback(query, authorizationHeader) { includeTarget ->
-        PixivUrls.novelPopularPreview(query, startDate, endDate, includeTarget)
+        searchTarget: SearchTarget = SearchTarget.KEYWORD,
+    ): NovelBatch = fetchNovelWithTitleFallback(query, authorizationHeader, searchTarget) { includeTarget ->
+        PixivUrls.novelPopularPreview(query, startDate, endDate, includeTarget, searchTarget)
     }
 
     /** 借号失败（额度用完 / 没抢到号 / 续期失败）的降级：登录后走热门预览；未登录才退回网页小说搜索（日期序）。 */
-    private suspend fun novelPreviewFallback(query: String, startDate: String?, endDate: String?): NovelBatch {
+    private suspend fun novelPreviewFallback(
+        query: String,
+        startDate: String?,
+        endDate: String?,
+        searchTarget: SearchTarget = SearchTarget.KEYWORD,
+    ): NovelBatch {
         val token = AuthManager.accessToken()
         if (token.isNullOrBlank()) {
-            return NovelBatch(webNovelItems(query, page = 1, sort = 1, startDate, endDate), null)
+            return NovelBatch(webNovelItems(query, page = 1, sort = 1, startDate, endDate, searchTarget), null)
         }
-        return fetchNovelPreviewBatch(query, startDate, endDate, "Bearer $token")
+        return fetchNovelPreviewBatch(query, startDate, endDate, "Bearer $token", searchTarget)
     }
 
     /** 网页小说搜索一页：未登录（或没有 token）时的路径，order 随 [sort] 切。 */
@@ -739,8 +765,9 @@ class PixivRepository(
         sort: Int,
         startDate: String?,
         endDate: String?,
+        searchTarget: SearchTarget = SearchTarget.KEYWORD,
     ): List<Novel> = withContext(Dispatchers.IO) {
-        NovelParsers.parseSearch(webGet(PixivUrls.novelSearch(query, page, sort, startDate, endDate)))
+        NovelParsers.parseSearch(webGet(PixivUrls.novelSearch(query, page, sort, startDate, endDate, searchTarget)))
     }
 
     /** 未登录（没有 token）时的网页小说搜索：按页码翻页，不足 20 条视为最后一页；混合输入时在本机过滤 `#标签`。 */
@@ -751,6 +778,7 @@ class PixivRepository(
         startDate: String?,
         endDate: String?,
         requiredTags: List<String>,
+        searchTarget: SearchTarget = SearchTarget.KEYWORD,
     ): NovelSearchPage {
         val out = mutableListOf<Novel>()
         val seen = HashSet<Long>()
@@ -761,7 +789,7 @@ class PixivRepository(
         while (used < budget) {
             if (used > 0) kotlinx.coroutines.delay(120)
             val raw = try {
-                webNovelItems(query, currentPage, sort, startDate, endDate)
+                webNovelItems(query, currentPage, sort, startDate, endDate, searchTarget)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
@@ -801,10 +829,11 @@ class PixivRepository(
         cacheMaxAgeMs: Long,
         bypassCache: Boolean,
         onBorrowFallback: ((FallbackReason) -> Unit)?,
+        searchTarget: SearchTarget = SearchTarget.KEYWORD,
     ): NovelBatch {
         val cacheKey = SearchCacheProtocol.firstPageKey(
             kind = SearchCacheKind.NOVEL,
-            params = PixivUrls.novelCacheParams(query, PixivSearchSorts.POPULAR_DESC, startDate, endDate),
+            params = PixivUrls.novelCacheParams(query, PixivSearchSorts.POPULAR_DESC, startDate, endDate, searchTarget),
         )
         return session.executeFirstPage<PixShaftAccountPayload, NovelBatch> {
             requesterUid(requesterUid)
@@ -819,7 +848,7 @@ class PixivRepository(
             )
             hooks(telemetry.firstPageHooks())
             request { access ->
-                fetchNovelWithTitleFallback(query, access.authorizationHeader()) { includeTarget ->
+                fetchNovelWithTitleFallback(query, access.authorizationHeader(), searchTarget) { includeTarget ->
                     PixivUrls.appNovelSearch(
                         query = query,
                         page = 1,
@@ -828,12 +857,13 @@ class PixivRepository(
                         startDate = startDate,
                         endDate = endDate,
                         includeSearchTarget = includeTarget,
+                        searchTarget = searchTarget,
                     )
                 }
             }
             fallback { reason ->
                 onBorrowFallback?.invoke(reason)
-                novelPreviewFallback(query, startDate, endDate)
+                novelPreviewFallback(query, startDate, endDate, searchTarget)
             }
         }
     }
@@ -895,11 +925,13 @@ class PixivRepository(
         onBorrowPaginationEnded: ((PaginationEndReason) -> Unit)? = null,
         /** 主动刷新当前结果时跳过共享搜索缓存，直接发起实时请求。 */
         bypassCache: Boolean = false,
+        /** 普通关键词的检索范围（`#标签` 始终按标签完全一致）；默认读全局 [AppSettings.searchTarget]。 */
+        searchTarget: SearchTarget = SearchTarget.fromId(AppSettings.searchTarget),
     ): NovelSearchPage = withContext(Dispatchers.IO) {
         val parsed = SearchQuery.parse(query)
         val requiredTags = if (parsed.isMixed) parsed.tags else emptyList()
         val token = AuthManager.accessToken()
-            ?: return@withContext webNovelPage(query, page, sort, startDate, endDate, requiredTags)
+            ?: return@withContext webNovelPage(query, page, sort, startDate, endDate, requiredTags, searchTarget)
         // 同一轮搜索（含翻页）复用同一份缓存有效期分档
         val cacheMaxAgeMs = SearchCacheProtocol.maxAgeMsFor(
             sortType = PixivSearchSorts.POPULAR_DESC,
@@ -960,7 +992,7 @@ class PixivRepository(
                         else -> {
                             if (ownPremium) {
                                 followCursor = true
-                                fetchNovelWithTitleFallback(query, "Bearer $token") { includeTarget ->
+                                fetchNovelWithTitleFallback(query, "Bearer $token", searchTarget) { includeTarget ->
                                     PixivUrls.appNovelSearch(
                                         query = query,
                                         page = 1,
@@ -969,6 +1001,7 @@ class PixivRepository(
                                         startDate = startDate,
                                         endDate = endDate,
                                         includeSearchTarget = includeTarget,
+                                        searchTarget = searchTarget,
                                     )
                                 }
                             } else if (canBorrow) {
@@ -982,6 +1015,7 @@ class PixivRepository(
                                     cacheMaxAgeMs = cacheMaxAgeMs,
                                     bypassCache = bypassCache,
                                     onBorrowFallback = onBorrowFallback,
+                                    searchTarget = searchTarget,
                                 )
                                 // 借号会话处于 Active / CachedCursor 时继续跟随 next_url；降级回预览后停在 30 条
                                 borrowedActive = borrowSession.state is BorrowedSessionState.Active ||
@@ -989,7 +1023,7 @@ class PixivRepository(
                                 followCursor = borrowedActive
                                 borrowed
                             } else {
-                                novelPreviewFallback(query, startDate, endDate)
+                                novelPreviewFallback(query, startDate, endDate, searchTarget)
                             }
                         }
                     }
@@ -999,7 +1033,7 @@ class PixivRepository(
                     if (activeCursor != null) {
                         fetchAppNovelBatch(activeCursor, "Bearer $token")
                     } else {
-                        fetchNovelWithTitleFallback(query, "Bearer $token") { includeTarget ->
+                        fetchNovelWithTitleFallback(query, "Bearer $token", searchTarget) { includeTarget ->
                             PixivUrls.appNovelSearch(
                                 query = query,
                                 page = currentPage,
@@ -1008,6 +1042,7 @@ class PixivRepository(
                                 startDate = startDate,
                                 endDate = endDate,
                                 includeSearchTarget = includeTarget,
+                                searchTarget = searchTarget,
                             )
                         }
                     }
@@ -1109,6 +1144,22 @@ class PixivRepository(
         }
     }
 
+    /** Public comment pages use the same authorized web client and error boundaries as search. */
+    internal suspend fun workComments(novel: Boolean, workId: Long, offset: Int): PublicCommentPage =
+        withContext(Dispatchers.IO) {
+            require(workId > 0 && offset >= 0)
+            val kind = if (novel) "novels" else "illusts"
+            val field = if (novel) "novel_id" else "illust_id"
+            PublicComments.parse(webGet("https://www.pixiv.net/ajax/$kind/comments/roots?$field=$workId&offset=$offset&limit=30", webLanguage()))
+        }
+
+    internal suspend fun workCommentReplies(novel: Boolean, commentId: Long, page: Int): PublicCommentPage =
+        withContext(Dispatchers.IO) {
+            require(commentId > 0 && page > 0)
+            val kind = if (novel) "novels" else "illusts"
+            PublicComments.parse(webGet("https://www.pixiv.net/ajax/$kind/comments/replies?comment_id=$commentId&page=$page", webLanguage()))
+        }
+
     /** 网页搜索（未登录可用）：order 只支持 date_d，收藏数筛不了。 */
     suspend fun searchWeb(
         query: String,
@@ -1116,8 +1167,9 @@ class PixivRepository(
         sort: Int = 1,
         startDate: String? = null,
         endDate: String? = null,
+        searchTarget: SearchTarget = SearchTarget.KEYWORD,
     ): List<Illust> = withContext(Dispatchers.IO) {
-        PixivParsers.parseWebSearch(webGet(PixivUrls.webSearch(query, page, sort, startDate, endDate)))
+        PixivParsers.parseWebSearch(webGet(PixivUrls.webSearch(query, page, sort, startDate, endDate, searchTarget)))
     }
 
     /** 小说搜索（网页，未登录可用）。 */

@@ -633,7 +633,7 @@ internal fun NovelReaderScreen(
         // 分页模式底部工具栏是浮层（同 Hikari：只留导航条 + 4dp），不再给整块 148dp 留空；
         // 滚动模式仍保留底部留白，结尾几段才能滑到工具栏上方。
         val bottomInset = navBottom + when {
-            style.paged -> 4.dp
+            style.paged -> 24.dp
             isPhoneLandscape -> ReaderLandscapeBottomChromeHeight
             else -> ReaderBottomChromeHeight
         }
@@ -2033,6 +2033,26 @@ internal fun NovelReaderScreen(
             }
         }
 
+        // Reading status has no polling or extra blur; only visible in clean reading mode.
+        if (!chrome && viewerRequest == null) {
+            val readingProgress = if (style.paged && pages.isNotEmpty()) {
+                "${(pagerState.currentPage + 1).coerceIn(1, pages.size)} / ${pages.size}"
+            } else {
+                val done by remember(listState, blocks.size) {
+                    derivedStateOf { if (blocks.isEmpty()) 0 else
+                        ((listState.firstVisibleItemIndex - 1).coerceIn(0, blocks.lastIndex) * 100f /
+                            blocks.lastIndex.coerceAtLeast(1)).roundToInt() }
+                }
+                "${done}%"
+            }
+            ReaderStatusFooter(
+                progress = readingProgress,
+                ink = palette.subtle,
+                background = palette.background,
+                horizontalPadding = horizontalPad,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
         // 附图查看：一镜到底（从正文里的图位置放大到全屏，返回时缩回对应的图）
         val activeViewer = viewerRequest
         if (activeViewer != null) {

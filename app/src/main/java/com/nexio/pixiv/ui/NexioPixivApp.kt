@@ -157,6 +157,7 @@ import com.nexio.pixiv.ui.screens.UpdateScreen
 import com.nexio.pixiv.ui.screens.WidgetSettingsScreen
 import com.nexio.pixiv.ui.screens.UpdateSettingsScreen
 import com.nexio.pixiv.ui.screens.UserScreen
+import com.nexio.pixiv.ui.screens.WorkCommentsScreen
 import com.nexio.pixiv.ui.screens.favoritesVisibilityOptions
 import com.nexio.pixiv.ui.screens.feedTabs
 import com.nexio.pixiv.ui.theme.NexioPixivTheme
@@ -218,6 +219,10 @@ sealed interface Page {
 
     data class Series(val ref: SeriesRef) : Page {
         override val key get() = "series-${ref.key}"
+    }
+
+    data class Comments(val id: Long, val novel: Boolean, val title: String) : Page {
+        override val key get() = "comments-$novel-$id"
     }
 
     data class Detail(
@@ -779,6 +784,7 @@ private fun NexioPixivAppContent(
                         recordHistory = detailPage.recordHistory,
                         onOpenSeries = { push(Page.Series(it)) },
                         onOpenDownloads = { push(Page.Downloads) },
+                        onOpenComments = { art -> push(Page.Comments(art.id, false, art.title)) },
                         favorites = favorites,
                         onBack = detailBack,
                         onOpenViewer = { art, index, translate ->
@@ -1088,17 +1094,17 @@ private fun NexioPixivAppContent(
                         topBarResampleEpoch,
                         { activeEditBar?.visible == true },
                     )
-                    val homeDockTarget = activeEditBar?.visible == true
+                    val homeDockTarget = activeEditBar?.visible == true || dateSheetOpen
                     val homeDockTransition = updateTransition(homeDockTarget, label = "homeDock")
                     val homeDockProgress by homeDockTransition.animateFloat(
-                        transitionSpec = { tween(durationMillis = 300, easing = DockMotionEasing) },
+                        transitionSpec = { tween(durationMillis = if (targetState) 560 else 260, easing = DockMotionEasing) },
                         label = "homeDockProgress",
                     ) { if (it) 1f else 0f }
                     val homeDockBlur by homeDockTransition.animateFloat(
                         transitionSpec = {
                             tween(
-                                durationMillis = 150,
-                                // 退场立即起糊；进场延迟 100ms 从糊到清（等底栏先落位）
+                                durationMillis = if (targetState) 240 else 160,
+                                // 退场立即起糊；恢复先落位再清糊。
                                 delayMillis = if (targetState) 0 else 100,
                                 easing = LinearEasing,
                             )
@@ -1133,9 +1139,8 @@ private fun NexioPixivAppContent(
                             // 主页底栏与编辑底栏同处这个槽位、共用 contentBackdrop：
                             // 收藏页编辑态下原底栏播完退场（缩放 + 模糊 + 淡出）才撤下，编辑底栏同时升起；
                             // 主界面有详情形变会话（一镜到底）时原底栏进入按卡片是否压底栏 400 / 100ms 让位、返回跟随缩放进度恢复。
-                            if (!isTablet && !dateSheetOpen) {
-                                val editBarUp = activeEditBar?.visible == true
-                                val originalDockGone = (homeDockAway && editBarUp) || morphDockHidden
+                            if (!isTablet) {
+                                val originalDockGone = (homeDockAway && homeDockTarget) || morphDockHidden
                                 Box(
                                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                                     contentAlignment = Alignment.BottomCenter,
@@ -1164,8 +1169,7 @@ private fun NexioPixivAppContent(
                                                         scale = dockScale,
                                                         originY = 1f,
                                                     )
-                                                    .navigationBarsPadding()
-                                                    .padding(bottom = 8.dp),
+                                                    .padding(bottom = com.nexio.pixiv.ui.components.bottomFloatingPadding()),
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 PexiovBottomBar(
@@ -1178,7 +1182,7 @@ private fun NexioPixivAppContent(
                                             }
                                         }
                                     }
-                                    if (activeEditBar != null) {
+                                    if (activeEditBar != null && !dateSheetOpen) {
                                         PexiovEditBottomBar(
                                             visible = activeEditBar.visible,
                                             actions = activeEditBar.actions,
@@ -1412,6 +1416,10 @@ private fun NexioPixivAppContent(
                                     onOpenUser = { push(Page.User(it)) },
                                     favorites = favorites,
                                 )
+                                is Page.Comments -> WorkCommentsScreen(
+                                    workId = page.id, novel = page.novel, title = page.title,
+                                    onBack = { pop() }, onOpenUser = { push(Page.User(it)) },
+                                )
                                 is Page.Viewer -> ImageViewerScreen(
                                     urls = page.urls,
                                     startIndex = page.startIndex,
@@ -1477,6 +1485,7 @@ private fun NexioPixivAppContent(
                                             push(Page.Search)
                                         },
                                         onStartReading = { push(Page.NovelReader(page.novel)) },
+                                        onOpenComments = { novel -> push(Page.Comments(novel.id, true, novel.title)) },
                                     )
                                 }
                                 is Page.NovelReader -> Scaffold(

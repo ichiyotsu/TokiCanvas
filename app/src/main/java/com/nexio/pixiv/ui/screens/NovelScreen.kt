@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -42,6 +43,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.nexio.pixiv.ui.components.CanvasDesign
+import com.nexio.pixiv.ui.components.CodesignDockAction
+import com.nexio.pixiv.ui.components.codesignSurface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -119,6 +124,7 @@ fun NovelScreen(
     onOpenTag: (String) -> Unit = {},
     onOpenSeries: (SeriesRef) -> Unit,
     onStartReading: () -> Unit = {},
+    onOpenComments: (Novel) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -384,6 +390,10 @@ fun NovelScreen(
                         }
                     }
 
+                    item(key = "comments-entry") {
+                        NovelSmallButton(text = t("评论"), onClick = { onOpenComments(shown) },
+                            modifier = Modifier.fillMaxWidth())
+                    }
                     item(key = "mute") {
                         MuteActions(MuteEntry.novel(shown.id, shown.title), shown.userId, shown.userName, shown.tags)
                     }
@@ -401,41 +411,26 @@ fun NovelScreen(
                 }
             },
             overlay = { scrollBehavior, backdrop ->
-                // 底部操作栏：和插画详情页同款——三颗 NexioUI 玻璃圆钮（下载/链接/分享）+ 主按钮
+                // One shared Gaussian capsule across artwork and novel details.
                 Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                        .padding(horizontal = CanvasDesign.HeaderEdge, vertical = 8.dp)
+                        .widthIn(max = 560.dp).fillMaxWidth()
+                        .height(CanvasDesign.NavigationHeight).codesignSurface(backdrop)
+                        .padding(CanvasDesign.NavigationInset),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    IconButton(
-                        onClick = { saveTxt() },
-                        backdrop = backdrop,
-                        icon = NexioIcons.Download,
-                        contentDescription = t("导出"),
-                    )
-                    IconButton(
-                        onClick = { openBrowser() },
-                        backdrop = backdrop,
-                        icon = NexioIcons.Link,
-                        contentDescription = t("在浏览器打开"),
-                    )
-                    IconButton(
-                        onClick = { share() },
-                        backdrop = backdrop,
-                        icon = NexioIcons.Share,
-                        contentDescription = t("分享"),
-                    )
-                    Box(modifier = Modifier.weight(1f)) {
-                        TextButton(
-                            text = t("开始阅读"),
-                            backdrop = backdrop,
-                            primary = true,
-                            onClick = onStartReading,
-                        )
+                    CodesignDockAction(NexioIcons.Download, t("导出"), { saveTxt() })
+                    CodesignDockAction(NexioIcons.Link, t("在浏览器打开"), { openBrowser() })
+                    CodesignDockAction(NexioIcons.Share, t("分享"), { share() })
+                    Box(Modifier.weight(1f).height(48.dp).clip(CircleShape)
+                        .background(NexioTheme.colorScheme.primary)
+                        .clickable(role = Role.Button, onClick = onStartReading)
+                        .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center) {
+                        NexioText(t("开始阅读"), color = NexioTheme.colorScheme.onPrimary,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -451,7 +446,8 @@ fun NovelScreen(
                     modifier = Modifier.align(Alignment.TopCenter),
                 ) {
                     CodesignPageHeader(
-                        title = shown.title,
+                        title = t("小说"),
+                        subtitle = shown.title,
                         backdrop = backdrop,
                         scrollBehavior = scrollBehavior,
                         startAction = {
@@ -477,7 +473,7 @@ fun NovelScreen(
                             GlassMeltGroup(config = GlassMeltConfig(enabled = false)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(com.nexio.pixiv.ui.components.CanvasDesign.HeaderGap),
                                 ) {
                                     IconButton(
                                         onClick = {
@@ -487,7 +483,7 @@ fun NovelScreen(
                                         backdrop = backdrop,
                                         icon = if (liked) NexioIcons.FavoritesFill else NexioIcons.Favorites,
                                         contentDescription = if (liked) t("取消喜欢") else t("喜欢"),
-                                        iconTint = if (liked) NexioTheme.colorScheme.primary else Color.Unspecified,
+                                        iconTint = if (liked) NexioTheme.colorScheme.primary else NexioTheme.colorScheme.onSurface,
                                         performHapticFeedback = false,
                                         iconSize = 22.dp,
                                         backdropAlpha = backdropAlpha,

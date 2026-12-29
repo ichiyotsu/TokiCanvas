@@ -22,6 +22,65 @@ class PixivUrlsTest {
     }
 
     @Test
+    fun originalRankingRequiresAllContent() {
+        assertEquals(
+            "https://www.pixiv.net/ranking.php?mode=original&content=all&p=1&format=json",
+            PixivUrls.ranking(RankingMode.ORIGINAL, 1, null),
+        )
+    }
+
+    @Test
+    fun searchScopesMapAppAndWebAndKeepHashTagExact() {
+        val targets = listOf(
+            SearchTarget.PARTIAL_TAG to "partial_match_for_tags",
+            SearchTarget.EXACT_TAG to "exact_match_for_tags",
+            SearchTarget.TITLE_CAPTION to "title_and_caption",
+            SearchTarget.KEYWORD to null,
+        )
+        assertEquals(SearchTarget.EXACT_TAG, SearchTarget.fromId(999))
+        for ((target, illustTarget) in targets) {
+            assertEquals(illustTarget, PixivUrls.illustSearchParams("猫", target).second)
+            assertEquals("exact_match_for_tags", PixivUrls.illustSearchParams("#猫", target).second)
+            assertEquals("exact_match_for_tags", PixivUrls.novelSearchParams("#猫", target).second)
+            assertTrue(PixivUrls.webSearch("#猫", 1, searchTarget = target).contains("s_mode=s_tag_full"))
+            assertFalse(PixivUrls.novelTitleFallback("#猫", target))
+            assertEquals(target == SearchTarget.KEYWORD, PixivUrls.novelTitleFallback("猫", target))
+            assertTrue(PixivUrls.webSearch("猫", 1, searchTarget = target).contains("s_mode=${target.webMode()}"))
+        }
+        assertEquals("keyword", PixivUrls.novelSearchParams("猫", SearchTarget.TITLE_CAPTION).second)
+    }
+
+    @Test
+    fun searchScopeIsPartOfCacheKeyAndTitleFallbackCannotExpandExactScope() {
+        val illustKeys = SearchTarget.entries.map { target ->
+            PixivUrls.illustCacheParams("猫", "popular_desc", null, null, searchTarget = target)
+        }
+        val novelKeys = SearchTarget.entries.map { target ->
+            PixivUrls.novelCacheParams("猫", "popular_desc", null, null, searchTarget = target)
+        }
+        assertEquals(4, illustKeys.distinct().size)
+        assertEquals(4, novelKeys.distinct().size)
+        assertEquals(1, SearchTarget.entries.map { target ->
+            PixivUrls.illustCacheParams("#猫", "popular_desc", null, null, searchTarget = target)
+        }.distinct().size)
+        assertEquals(1, SearchTarget.entries.map { target ->
+            PixivUrls.novelCacheParams("#猫", "popular_desc", null, null, searchTarget = target)
+        }.distinct().size)
+    }
+
+    @Test
+    fun numericArtworkNavigationDoesNotDependOnSearchScope() {
+        // PID routing has no scope input; settings only affect keyword matching.
+        assertEquals(123456789L, SearchRules.directArtworkPid("123456789", false, false))
+        assertNull(SearchRules.directArtworkPid("#123456789", false, false))
+        assertNull(SearchRules.directArtworkPid("123456789 cat", false, false))
+        assertNull(SearchRules.directArtworkPid("123456789", true, false))
+        assertNull(SearchRules.directArtworkPid("123456789", false, true))
+        assertNull(SearchRules.directArtworkPid("12345", false, false))
+        assertNull(SearchRules.directArtworkPid("99999999999999999999999999", false, false))
+    }
+
+    @Test
     fun r18ApiMode_maps_only_four_legal_app_modes() {
         assertEquals("week_r18", PixivUrls.r18ApiMode(RankingMode.WEEKLY_R18))
         assertEquals("day_male_r18", PixivUrls.r18ApiMode(RankingMode.MALE_R18))
