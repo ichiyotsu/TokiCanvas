@@ -1,5 +1,7 @@
 package com.nexio.pixiv.ui.screens
 
+import androidx.compose.foundation.background
+
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
