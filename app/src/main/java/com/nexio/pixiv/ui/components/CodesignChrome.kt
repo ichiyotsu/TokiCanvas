@@ -16,6 +16,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Shadow
@@ -39,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.softglass.backdrop.GlassBackdrop
+import com.haooz.softglass.backdrop.GlassEffectScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.haooz.softglass.backdrop.drawBackdrop
 import com.haooz.softglass.backdrop.effects.blur
 import com.nexio.pixiv.ui.glass.AppMaterialSettings
@@ -51,41 +55,58 @@ import com.nexio.pixiv.ui.glass.AppMaterialSettings
 internal data class CodesignMaterial(val blurDp: Int, val tintAlpha: Float)
 
 internal fun codesignMaterial(level: String): CodesignMaterial = when (level) {
-    "liquid" -> CodesignMaterial(8, 0.2125f)
-    "balanced" -> CodesignMaterial(24, 0.6375f)
+    "liquid" -> CodesignMaterial(16, 0.2125f)
+    "balanced" -> CodesignMaterial(48, 0.6375f)
     "none" -> CodesignMaterial(0, 1f)
-    else -> CodesignMaterial(16, 0.425f)
+    else -> CodesignMaterial(32, 0.425f)
 }
 
+/**
+ * One Gaussian-backed capsule, retaining the detail page's directional edge
+ * light without an optical-refraction shader or a second recorded backdrop.
+ * Levels remain 25/50/75/100%, with an explicit no-sampling solid fallback.
+ */
 @Composable
 internal fun Modifier.codesignSurface(
     backdrop: GlassBackdrop,
     shape: Shape = RoundedCornerShape(50),
     veilOverride: Color? = null,
+    backdropAlpha: Float = 1f,
+    shadowAlpha: Float = 1f,
 ): Modifier {
     val dark = NexioTheme.isDark
     val material = codesignMaterial(AppMaterialSettings.level)
     val tint = veilOverride ?: if (dark) Color(0xFF54545A) else Color(0xFFF7F7F8)
-    if (material.blurDp == 0 || !AppMaterialSettings.isFrostedCapable()) {
-        return shadow(if (dark) 2.25.dp else 3.dp, shape, clip = false)
-            .clip(shape)
-            .background(tint)
-            .border(0.5.dp, if (dark) Color.White.copy(alpha = 0.14f)
-                else Color(0xFFB9B9C1).copy(alpha = 0.42f), shape)
+    val solid = material.blurDp == 0 || !AppMaterialSettings.isFrostedCapable()
+    val alpha = backdropAlpha.coerceIn(0f, 1f)
+    val rim = remember(dark, alpha) {
+        Brush.linearGradient(
+            if (dark) listOf(Color.White.copy(alpha = 0.42f * alpha),
+                Color.White.copy(alpha = 0.10f * alpha), Color.White.copy(alpha = 0.28f * alpha))
+            else listOf(Color.White.copy(alpha = 0.90f * alpha),
+                Color(0xFFB9B9C1).copy(alpha = 0.30f * alpha), Color.White.copy(alpha = 0.68f * alpha)),
+        )
     }
-    return drawBackdrop(
+    val base = if (shadowAlpha > 0f) shadow((if (dark) 2.25.dp else 3.dp) * shadowAlpha.coerceIn(0f, 1f), shape, clip = false) else this
+    if (solid) return base.clip(shape).background(tint.copy(alpha = alpha))
+        .border(0.5.dp, rim, shape)
+    val shapeBlock: () -> Shape = remember(shape) { { shape } }
+    val effects: GlassEffectScope.() -> Unit = remember(material.blurDp) {
+        { blur(material.blurDp.dp.toPx()) }
+    }
+    val surface: DrawScope.() -> Unit = remember(tint, material.tintAlpha) {
+        { drawRect(tint.copy(alpha = material.tintAlpha)) }
+    }
+    return base.drawBackdrop(
         backdrop = backdrop,
-        shape = { shape },
-        effects = { blur(material.blurDp.dp.toPx()) },
+        shape = shapeBlock,
+        effects = effects,
         shadow = null,
-        onDrawSurface = { drawRect(tint.copy(alpha = material.tintAlpha)) },
+        onDrawSurface = surface,
+        layerBlock = { this.alpha = alpha },
         melt = false,
         pressLight = null,
-    ).clip(shape).border(
-        width = 0.5.dp,
-        color = if (dark) Color.White.copy(alpha = 0.32f) else Color(0xFFB9B9C1).copy(alpha = 0.48f),
-        shape = shape,
-    )
+    ).clip(shape).border(0.8.dp, rim, shape)
 }
 
 @Composable
@@ -96,15 +117,25 @@ internal fun CodesignIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     controlSize: Dp = 56.dp,
+) = CodesignToolbarIcon(
+    onClick = onClick, backdrop = backdrop, icon = icon,
+    contentDescription = label, modifier = modifier, buttonHeight = controlSize,
+)
+
+/** Actions inside an already sampled single capsule. No second blur or glass
+ * layer on each icon; accessibility and touch feedback stay independent. */
+@Composable
+internal fun CodesignDockAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier
-            .size(controlSize)
-            .codesignSurface(backdrop, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp), tint = NexioTheme.colorScheme.onSurface)
+    Box(modifier.size(48.dp).clip(CircleShape)
+        .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp),
+            tint = NexioTheme.colorScheme.onSurface)
     }
 }
 

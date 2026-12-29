@@ -233,23 +233,9 @@ class PixivRepository(
         val finalTags = merged.take(maxOf(limit, 18))
 
         if (finalTags.isEmpty()) return@withContext emptyList()
-        val semaphore = Semaphore(4)
-        val covers = coroutineScope {
-            finalTags.map { tag ->
-                async {
-                    semaphore.withPermit {
-                        val now = System.currentTimeMillis()
-                        val key = coverKey(tag, novel)
-                        val cached = TagCoverCache.peek(key, now)
-                        val cover = cached ?: resolveTagCover(tag, novel).also {
-                            // 空封面不缓存，下次进页面还会重试（限流时偶发）
-                            if (it.isNotEmpty()) TagCoverCache.put(key, it, System.currentTimeMillis())
-                        }
-                        tag to cover
-                    }
-                }
-            }.awaitAll()
-        }.toMap()
+        val covers = repositoryEnrichment.mapUnique(finalTags) { tag ->
+            cachedTagCover(tag, novel)
+        }
         finalTags.map { RecommendedTag(it, covers[it].orEmpty(), 0) }
     }
 
@@ -309,6 +295,14 @@ class PixivRepository(
         return "$base|r$mode"
     }
 
+    /** Callers acquire the shared network gate before resolving the cover. */
+    private suspend fun cachedTagCover(tag: String, novel: Boolean = false): String {
+        val key = coverKey(tag, novel)
+        return TagCoverCache.getOrLoad(key) {
+            resolveTagCover(tag, novel).takeIf { it.isNotEmpty() && coverKey(tag, novel) == key }
+        }.orEmpty()
+    }
+
     /**
      * 给已有标签列表里缺封面的那几项补图。
      *
@@ -323,14 +317,12 @@ class PixivRepository(
         if (missing.isEmpty()) return@withContext tags
         val semaphore = Semaphore(2)
         val covers = coroutineScope {
-            missing.map { tag ->
+            missing.map { it.tag }.distinct().map { tag ->
                 async {
                     semaphore.withPermit {
-                        val cover = resolveTagCover(tag.tag, novel)
-                        if (cover.isNotEmpty()) {
-                            TagCoverCache.put(coverKey(tag.tag, novel), cover, System.currentTimeMillis())
+                        repositoryEnrichment.request {
+                            tag to cachedTagCover(tag, novel)
                         }
-                        tag.tag to cover
                     }
                 }
             }.awaitAll()
@@ -1225,11 +1217,7 @@ class PixivRepository(
         val total = web?.let { PixivParsers.parseWebSearchTotal(it) } ?: 0
         // 封面不用 pixpedia 的图（不带分级、也没法保证是热门第一），一律走
         // 「该标签热门排序第一且通过 R-18 / R-18G 过滤」，与标签墙封面同一套逻辑、同一份缓存。
-        val now = System.currentTimeMillis()
-        val key = coverKey(tag, novel = false)
-        val cover = TagCoverCache.peek(key, now) ?: resolveTagCover(tag).also {
-            if (it.isNotEmpty()) TagCoverCache.put(key, it, System.currentTimeMillis())
-        }
+        val cover = repositoryEnrichment.request { cachedTagCover(tag) }
         if (info.translation.isNotEmpty()) TagGlossary.record(mapOf(info.tag to info.translation))
         info.copy(workCount = total, coverUrl = cover)
     }
@@ -1412,13 +1400,14 @@ class PixivRepository(
     }
 
     /** 给用户搜索结果补头像，失败就留空让界面用首字母兜底。 */
-    suspend fun fillUserAvatars(users: List<PixivUser>): List<PixivUser> = coroutineScope {
-        users.map { user ->
-            async {
-                if (user.avatarUrl.isNotEmpty()) user
-                else user.copy(avatarUrl = userAvatar(user.userId))
-            }
-        }.awaitAll()
+    suspend fun fillUserAvatars(users: List<PixivUser>): List<PixivUser> {
+        val missing = users.filter { it.avatarUrl.isEmpty() && it.userId > 0 }.map { it.userId }
+        if (missing.isEmpty()) return users
+        val avatars = repositoryEnrichment.mapUnique(missing) { userAvatar(it) }
+        return users.map { user ->
+            if (user.avatarUrl.isNotEmpty()) user
+            else avatars[user.userId]?.takeIf { it.isNotEmpty() }?.let { user.copy(avatarUrl = it) } ?: user
+        }
     }
 
     /** 未登录也能用的标签墙：固定一批热门标签，各自取搜索结果首图当缩略图。 */
@@ -1426,26 +1415,28 @@ class PixivRepository(
         val seeds = (if (novel) TagSeedsNovel else TagSeeds).take(limit)
         seeds.map { tag ->
             async {
-                if (novel) {
-                    val cover = runCatching {
-                        searchNovels(SearchQuery.tagToken(tag), 1)
-                            .firstOrNull { ContentFilter.ratingAllowed(ContentFilter.ratingOf(it)) }
-                    }.getOrNull()
-                    RecommendedTag(
-                        tag = tag,
-                        thumbUrl = cover?.coverUrl.orEmpty(),
-                        bookmarkCount = cover?.bookmarkCount ?: 0,
-                    )
-                } else {
-                    val cover = runCatching {
-                        searchWeb(SearchQuery.tagToken(tag), 1)
-                            .firstOrNull { ContentFilter.ratingAllowed(ContentFilter.ratingOf(it)) }
-                    }.getOrNull()
-                    RecommendedTag(
-                        tag = tag,
-                        thumbUrl = cover?.thumbUrl.orEmpty(),
-                        bookmarkCount = cover?.bookmarkCount ?: 0,
-                    )
+                repositoryEnrichment.request {
+                    if (novel) {
+                        val cover = runCatching {
+                            searchNovels(SearchQuery.tagToken(tag), 1)
+                                .firstOrNull { ContentFilter.ratingAllowed(ContentFilter.ratingOf(it)) }
+                        }.getOrNull()
+                        RecommendedTag(
+                            tag = tag,
+                            thumbUrl = cover?.coverUrl.orEmpty(),
+                            bookmarkCount = cover?.bookmarkCount ?: 0,
+                        )
+                    } else {
+                        val cover = runCatching {
+                            searchWeb(SearchQuery.tagToken(tag), 1)
+                                .firstOrNull { ContentFilter.ratingAllowed(ContentFilter.ratingOf(it)) }
+                        }.getOrNull()
+                        RecommendedTag(
+                            tag = tag,
+                            thumbUrl = cover?.thumbUrl.orEmpty(),
+                            bookmarkCount = cover?.bookmarkCount ?: 0,
+                        )
+                    }
                 }
             }
         }.awaitAll()

@@ -39,3 +39,10 @@ The gallery and tablet rail retain their existing navigation callbacks.
   Four original categories and conditional second-level categories are
   retained. The reusable chip uses Explore's 48dp minimum height and 18dp
   text padding; the actual list, not an empty layer, provides its backdrop.
+
+### Test.5 — Gaussian chrome and upstream performance
+
+- Shared floating capsules use Android RenderEffect Gaussian blur (16/32/48dp, solid fallback) and directional rim/shadow; no refraction shader in the common chrome. Every progressive page header uses NexioUI’s two-pass Gaussian variant.
+- Recommend, ranking, favorites, feed, user and FANBOX category bars are anchored above scrolling content; existing search/follow/feedback overlays share the material. Detail actions share one blurred dock; download, external link, share, optional manga translation and viewer/back-to-top remain distinct.
+- Selective upstream [v1.7.0](https://github.com/Rinrroy/Pexiov/releases/tag/v1.7.0) / [v1.7.0.1](https://github.com/Rinrroy/Pexiov/releases/tag/v1.7.0.1) optimizations: animation-frame loop cache, reusable decode buffers, batch content-filter rule snapshots. Retain Canvas 12MiB animation cache budget. The separate NexioUI upgrading and web-cookie/account changes are not imported.
+- Deduplicated tag-cover work, global enrichment concurrency cap and gradual LRU eviction; regression tests added. Actual device FPS and power need device benchmarks.

@@ -46,8 +46,8 @@ android {
         applicationId = "com.ichiyotsu.tokicanvas.test"
         minSdk = 33
         targetSdk = 37
-        versionCode = 4
-        versionName = "Test.4"
+        versionCode = 5
+        versionName = "Test.5"
         // 借号直连 pixshaft.com 用：缺省空串时客户端退回 VPS 中转的占位凭据。
         buildConfigField("String", "PIXSHAFT_CLIENT_ID", buildSecret("PIXSHAFT_CLIENT_ID").asBuildConfigString())
         buildConfigField("String", "PIXSHAFT_CLIENT_SECRET", buildSecret("PIXSHAFT_CLIENT_SECRET").asBuildConfigString())

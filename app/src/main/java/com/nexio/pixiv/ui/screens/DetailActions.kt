@@ -23,7 +23,7 @@ import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
 import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.Download
-import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
+import com.nexio.pixiv.ui.components.CodesignDockAction
 import com.haooz.nexioui.navstack.LocalContentFrozen
 import com.haooz.nexioui.navstack.LocalPageVisible
 import com.nexio.pixiv.ui.components.CodesignDialog as OverlayDialog
@@ -146,11 +146,10 @@ internal fun DetailDownloadButton(
         }
         onNotice(message)
     }
-    IconButton(
+    CodesignDockAction(
         onClick = { show = true },
-        backdrop = backdrop,
         icon = NexioIcons.Download,
-        contentDescription = t("下载"),
+        label = t("下载"),
     )
     OverlayDialog(
         show = show,

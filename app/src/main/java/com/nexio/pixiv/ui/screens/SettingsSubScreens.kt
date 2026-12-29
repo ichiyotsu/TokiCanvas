@@ -100,7 +100,6 @@ internal fun AppearanceSettingsScreen(
             columns,
             rowScale,
             AppMaterialSettings.level,
-            AppMaterialSettings.trueProgressiveBlur,
             AppSettings.disablePredictiveBack,
         ),
     ) { backdrop ->
@@ -169,7 +168,7 @@ internal fun AppearanceSettingsScreen(
                 onClick = onOpenMaterial,
                 modifier = Modifier.preferenceClip(RowPosition.First),
             )
-            BlurStyleEntryPage(backdrop = backdrop)
+            BlurStyleEntryPage()
             OptionDropdownMenu(
                 entries = listOf(
                     DropdownEntry(
@@ -528,33 +527,12 @@ internal fun bookmarkQuickLabel(value: Int): String = when (value) {
     else -> t("默认（点按切换星标）")
 }
 
-/** 顶栏「渐进模糊样式」行：默认样式（AGSL 逐像素渐变） / COUI 样式（两遍可变半径高斯）；无材质档下不可用。 */
+/** Gaussian progressive blur is uniform across every page. */
 @Composable
-private fun BlurStyleEntryPage(backdrop: GlassBackdrop) {
-    val defaultStyle = AppMaterialSettings.trueProgressiveBlur
-    val blurDisabled = AppMaterialSettings.isNoneTier()
-    OptionDropdownMenu(
-        entries = listOf(
-            DropdownEntry(
-                items = listOf(
-                    DropdownItem(
-                        text = t("默认样式"),
-                        selected = defaultStyle,
-                        onClick = { AppMaterialSettings.persistProgressiveBlurStyle(true) },
-                    ),
-                    DropdownItem(
-                        text = t("COUI 样式"),
-                        selected = !defaultStyle,
-                        onClick = { AppMaterialSettings.persistProgressiveBlurStyle(false) },
-                    ),
-                ),
-            ),
-        ),
+private fun BlurStyleEntryPage() {
+    ArrowPreference(
         title = t("渐进模糊样式"),
-        summary = if (blurDisabled) "无材质档下不可用" else if (defaultStyle) "默认样式" else "COUI 样式",
-        enabled = !blurDisabled,
-        renderInRootScaffold = false,
-        liquidGlassBackdrop = backdrop,
+        summary = if (AppMaterialSettings.isNoneTier()) t("无材质档下不可用") else "高斯模糊",
         modifier = Modifier.preferenceClip(RowPosition.Middle),
     )
 }

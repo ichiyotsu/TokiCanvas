@@ -9,6 +9,14 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
+import com.nexio.pixiv.ui.components.CodesignDockAction
+import com.nexio.pixiv.ui.components.codesignSurface
+import com.nexio.pixiv.ui.components.CanvasDesign
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -1086,11 +1094,16 @@ private fun DetailBottomBar(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = CanvasDesign.HeaderEdge, vertical = 8.dp)
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .height(CanvasDesign.NavigationHeight)
+                .codesignSurface(backdrop)
+                .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             DetailDownloadButton(
                 detail = detail,
@@ -1099,16 +1112,12 @@ private fun DetailBottomBar(
                 onNotice = onNotice,
                 onOpenDownloads = onOpenDownloads,
             )
-            IconButton(
-                onClick = {
-                    // 没有浏览器可接管时不该崩，失败就静默
-                    com.nexio.pixiv.data.ExternalOpen.open(context, detail.worksUrl())
-                },
-                backdrop = backdrop,
+            CodesignDockAction(
+                onClick = { com.nexio.pixiv.data.ExternalOpen.open(context, detail.worksUrl()) },
                 icon = NexioIcons.Link,
-                contentDescription = "在浏览器打开",
+                label = "在浏览器打开",
             )
-            IconButton(
+            CodesignDockAction(
                 onClick = {
                     try {
                         val send = Intent(Intent.ACTION_SEND).apply {
@@ -1119,34 +1128,33 @@ private fun DetailBottomBar(
                     } catch (_: android.content.ActivityNotFoundException) {
                     }
                 },
-                backdrop = backdrop,
                 icon = NexioIcons.Share,
-                contentDescription = "分享",
+                label = "分享",
             )
             if (detail.type == 1 || com.nexio.pixiv.data.MangaTags.anyManga(detail.tags)) {
-                IconButton(
+                CodesignDockAction(
                     onClick = { onOpenViewer(detail, pagerState.currentPage, true) },
-                    backdrop = backdrop,
                     icon = NexioIcons.Translate,
-                    contentDescription = t("漫画翻译"),
+                    label = t("漫画翻译"),
                 )
             }
-            Box(modifier = Modifier.weight(1f)) {
-                TextButton(
+            Box(modifier = Modifier.weight(1f).height(48.dp)
+                .clip(CircleShape)
+                .background(NexioTheme.colorScheme.primary)
+                .clickable(role = Role.Button) {
+                    if (scrolled) scope.launch { gridState.animateScrollToItem(0) }
+                    else onOpenViewer(detail, pagerState.currentPage, true)
+                }.padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center) {
+                NexioText(
                     text = when {
                         scrolled -> t("回到顶部")
                         detail.isUgoira -> t("查看封面")
                         else -> t("查看大图")
                     },
-                    backdrop = backdrop,
-                    primary = true,
-                    onClick = {
-                        if (scrolled) {
-                            scope.launch { gridState.animateScrollToItem(0) }
-                        } else {
-                            onOpenViewer(detail, pagerState.currentPage, true)
-                        }
-                    },
+                    color = NexioTheme.colorScheme.onPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

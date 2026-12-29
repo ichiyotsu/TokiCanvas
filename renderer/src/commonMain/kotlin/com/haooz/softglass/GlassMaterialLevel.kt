@@ -21,15 +21,16 @@ data class GlassTuning(
 )
 
 fun GlassMaterialLevel.tuning(): GlassTuning = when (this) {
-    GlassMaterialLevel.SOFT -> GlassTuning()
+    GlassMaterialLevel.SOFT -> GlassTuning(blurDp = 32f)
     // 液态玻璃：折射换位移场 + 调色走 liquidClear()，模糊单独压低一档
     GlassMaterialLevel.LIQUID -> GlassTuning(
-        blurDp = 4f,
+        blurDp = 16f,
         panelBlurDp = 8f,
         dialogBlurDp = 12f,
         sheetBlurDp = 20f,
     )
     GlassMaterialLevel.FROSTED -> GlassTuning(
+        blurDp = 48f,
         surfaceAlphaDropLight = 0f,
         surfaceAlphaDropDark = 0f,
         refractionScale = 0f,

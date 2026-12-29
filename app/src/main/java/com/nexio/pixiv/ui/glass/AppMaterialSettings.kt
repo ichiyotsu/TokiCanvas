@@ -30,8 +30,6 @@ import com.nexio.pixiv.data.PrefsKeys
 object AppMaterialSettings {
 
     const val KEY_APP_MATERIAL = PrefsKeys.APP_MATERIAL
-    /** 顶栏「渐进模糊样式」的持久化键（默认样式 true / COUI 样式 false）。 */
-    const val KEY_TRUE_PROGRESSIVE_BLUR = PrefsKeys.TRUE_PROGRESSIVE_BLUR
     const val PREFS_NAME = PrefsKeys.FILE_SETTINGS
 
     const val BEST = "best"
@@ -76,10 +74,6 @@ object AppMaterialSettings {
     var level: String by mutableStateOf(BEST)
         private set
 
-    /** 顶栏「渐进模糊样式」：true = 默认样式（AGSL 逐像素渐变），false = COUI 样式（两遍高斯）。 */
-    var trueProgressiveBlur: Boolean by mutableStateOf(true)
-        private set
-
     /** 平台锁定的档位（null = 用户可选）。 */
     var lockedLevel: String? = null
         private set
@@ -111,7 +105,7 @@ object AppMaterialSettings {
 
     /**
      * 悬浮控件的玻璃样式：直接复用 NexioUI 的唯一实现，避免两套档位规则漂移。
-     * 磨砂档无折射且关方向光；柔光 / 液态两者都留，液态换位移场 + 清透口径。
+     * 全局不启用折射；共享胶囊在 Gaussian 采样外单独绘制边缘高光。
      */
     fun chromeGlassStyle(
         base: SoftGlassStyle,
@@ -123,10 +117,15 @@ object AppMaterialSettings {
         isDark = isDark,
         fill = fill,
         tone = tone,
-    )
+    ).copy(refractionScale = 0f, liquidRefraction = false)
 
-    /** 玻璃件采样模糊半径（dp），档位口径由 softglass 提供。 */
-    fun glassBlurDp(): Float = materialLevel().tuning().blurDp
+    /** Floating controls use the shared high Gaussian radius. */
+    fun glassBlurDp(): Float = when (level) {
+        LIQUID -> 16f
+        BALANCED -> 48f
+        NONE -> 0f
+        else -> 32f
+    }
 
     /** 玻璃底色 alpha，无材质档改实色。 */
     fun glassSurfaceAlpha(milledAlpha: Float, isLight: Boolean): Float =
@@ -140,15 +139,11 @@ object AppMaterialSettings {
         if (isLiquidTier()) (base - LIQUID_CARD_SURFACE_ALPHA_DROP).coerceAtLeast(0f) else base
 
     /** 顶栏是否走 COUI 样式；与材质档无关，无材质档另有遮罩优先。 */
-    fun progressiveBlurUseFake(): Boolean = !trueProgressiveBlur
+    fun progressiveBlurUseFake(): Boolean = true
 
     fun apply(level: String) {
         this.level = normalize(level)
         syncGlassConsumers()
-    }
-
-    fun applyProgressiveBlurStyle(defaultStyle: Boolean) {
-        trueProgressiveBlur = defaultStyle
     }
 
     private var loaded = false
@@ -173,7 +168,6 @@ object AppMaterialSettings {
                 },
             )
         }
-        trueProgressiveBlur = store.getBoolean(KEY_TRUE_PROGRESSIVE_BLUR, true)
         syncGlassConsumers()
     }
 
@@ -183,15 +177,10 @@ object AppMaterialSettings {
         com.nexio.pixiv.data.AppSettings.persistString(KEY_APP_MATERIAL, level)
     }
 
-    fun persistProgressiveBlurStyle(defaultStyle: Boolean) {
-        applyProgressiveBlurStyle(defaultStyle)
-        com.nexio.pixiv.data.AppSettings.persistBoolean(KEY_TRUE_PROGRESSIVE_BLUR, defaultStyle)
-    }
-
     private fun syncGlassConsumers() {
         NexioMaterial.level = when (materialLevel()) {
-            GlassMaterialLevel.SOFT -> NexioMaterialLevel.Soft
-            GlassMaterialLevel.LIQUID -> NexioMaterialLevel.Liquid
+            GlassMaterialLevel.SOFT -> NexioMaterialLevel.Frosted
+            GlassMaterialLevel.LIQUID -> NexioMaterialLevel.Frosted
             GlassMaterialLevel.FROSTED -> NexioMaterialLevel.Frosted
             GlassMaterialLevel.NONE -> NexioMaterialLevel.None
         }

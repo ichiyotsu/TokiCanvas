@@ -1,6 +1,16 @@
 package com.nexio.pixiv.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.haooz.nexioui.interaction.InteractiveHighlight
+import com.haooz.nexioui.motion.morphSourceExclusion
+import com.haooz.softglass.glass.CustomizeFill
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Indication
@@ -178,7 +188,7 @@ fun CodesignFilterBar(
     val dark = NexioTheme.isDark
     val active = if (dark) Color(0xFFCDCDD3) else NexioTheme.colorScheme.primary
     val onActive = if (dark) Color(0xFF24242A) else NexioTheme.colorScheme.onPrimary
-    val idle = if (dark) Color(0xFF54545A) else Color(0xFFE7E7EB)
+    val idle = Color.Transparent
     val idleInk = if (dark) Color(0xFFE2E2E6) else Color(0xFF313139)
     val latest by rememberUpdatedState(onSelect)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -186,8 +196,7 @@ fun CodesignFilterBar(
     Row(
         modifier = modifier
             .heightIn(min = containerHeight)
-            .clip(CanvasDesign.Pill)
-            .background(NexioTheme.colorScheme.surfaceContainer.copy(alpha = surfaceAlpha.coerceIn(0f, 1f)))
+            .codesignSurface(backdrop, CanvasDesign.Pill)
             .padding(3.dp)
             .pointerInput(options, rtl, freezeKey, alignKey) {
                 fun indexAt(position: Offset): Int {
@@ -378,8 +387,8 @@ fun CodesignDropdown(
     collapseOnSelection, onExpandedChange, liquidGlassBackdrop, collapseExtra,
 )
 
-// The detail/viewer controls retain the original morph source tracking, local blur and
-// press haptics rather than falling back to an unrelated material button.
+// One Gaussian capsule for all detail/viewer and main toolbar actions. Preserve
+// morph source tracking, press highlight, custom icon slots and click haptics.
 @Composable
 fun CodesignToolbarIcon(
     onClick: () -> Unit,
@@ -402,12 +411,18 @@ fun CodesignToolbarIcon(
     fill: GlassFill = ThemeFill,
     tone: GlassTone = BrightTone,
     morphSourceExclusionId: Any? = null,
-) = com.haooz.nexioui.iconbutton.IconButton(
-    onClick, backdrop, icon, contentDescription, modifier, iconSize, iconOffset,
-    buttonHeight, highlightRadiusScale, backdropAlpha, shadowAlpha, contentAlpha,
-    pressFrozen, iconTint, containerColor, performHapticFeedback, enabled, fill, tone,
-    morphSourceExclusionId,
-)
+) = CodesignToolbarIcon(
+    onClick = onClick, backdrop = backdrop, contentDescription = contentDescription,
+    modifier = modifier, buttonHeight = buttonHeight, highlightRadiusScale = highlightRadiusScale,
+    backdropAlpha = backdropAlpha, shadowAlpha = shadowAlpha, contentAlpha = contentAlpha,
+    pressFrozen = pressFrozen, containerColor = containerColor,
+    performHapticFeedback = performHapticFeedback, enabled = enabled,
+    fill = fill, tone = tone, morphSourceExclusionId = morphSourceExclusionId,
+) {
+    Icon(icon, contentDescription = null,
+        modifier = Modifier.size(iconSize).offset(iconOffset.x, iconOffset.y),
+        tint = iconTint)
+}
 
 @Composable
 fun CodesignToolbarIcon(
@@ -428,11 +443,41 @@ fun CodesignToolbarIcon(
     tone: GlassTone = BrightTone,
     morphSourceExclusionId: Any? = null,
     content: @Composable () -> Unit,
-) = com.haooz.nexioui.iconbutton.IconButton(
-    onClick, backdrop, contentDescription, modifier, buttonHeight, highlightRadiusScale,
-    backdropAlpha, shadowAlpha, contentAlpha, pressFrozen, containerColor, performHapticFeedback,
-    enabled, fill, tone, morphSourceExclusionId, content,
-)
+) {
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val dark = NexioTheme.isDark
+    val latestFrozen by rememberUpdatedState(pressFrozen)
+    val highlight = remember(scope, dark, highlightRadiusScale) {
+        InteractiveHighlight(animationScope = scope, isDark = { dark },
+            radiusScale = { highlightRadiusScale }, pressFrozen = { latestFrozen() },
+            useGlassLight = { false })
+    }
+    val exclusion = morphSourceExclusionId?.let { Modifier.morphSourceExclusion(it) } ?: Modifier
+    val customColor = if (containerColor != Color.Unspecified) containerColor
+        else (fill as? CustomizeFill)?.color
+    Box(modifier.then(exclusion).wrapContentSize().size(buttonHeight)
+        .graphicsLayer {
+            val press = if (latestFrozen()) 0f else highlight.pressProgress
+            scaleX = 1f + 0.025f * press
+            scaleY = scaleX
+            alpha = contentAlpha.coerceIn(0f, 1f)
+        }, contentAlignment = Alignment.Center) {
+        Box(Modifier.matchParentSize().codesignSurface(backdrop, CircleShape, customColor,
+            backdropAlpha = backdropAlpha, shadowAlpha = shadowAlpha))
+        Box(Modifier.matchParentSize().clip(CircleShape)
+            .then(highlight.modifier)
+            .then(if (enabled) highlight.gestureModifier else Modifier)
+            .clickable(enabled = enabled, role = Role.Button,
+                interactionSource = remember { MutableInteractionSource() }, indication = null,
+                onClick = {
+                    if (performHapticFeedback) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onClick()
+                })
+            .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier))
+        Box(contentAlignment = Alignment.Center) { content() }
+    }
+}
 
 @Composable
 fun CodesignPreference(

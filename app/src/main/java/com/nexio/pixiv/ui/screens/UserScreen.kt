@@ -1,5 +1,11 @@
 package com.nexio.pixiv.ui.screens
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.nexio.pixiv.ui.components.CodesignFloatingFilterRow
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,14 +45,10 @@ import com.haooz.nexioui.icon.extended.Link
 import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
 import com.haooz.nexioui.scrolledge.scrollEdge
-import com.nexio.pixiv.ui.components.CodesignFilterBar as SegmentedControl
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.nexio.pixiv.ui.components.CodesignPageHeader
 import com.haooz.nexioui.topappbar.collapsibleTopInset
-import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
-import com.haooz.softglass.melt.GlassMeltConfig
-import com.haooz.softglass.melt.GlassMeltGroup
 import com.nexio.pixiv.data.AuthManager
 import com.nexio.pixiv.data.ContentFilter
 import com.nexio.pixiv.data.Illust
@@ -107,8 +109,9 @@ fun UserScreen(
     val tab = if (hasNovels) viewModel.tab else 0
 
     val gridState = rememberLazyStaggeredGridState()
-    // 分段在列表里（资料卡下面，随列表滚动）：用一条空采样层当背景，实色胶囊，不会采到自己
-    val tabsBackdrop = rememberLayerBackdrop()
+    // 固定分类通过详情页的 headerOverlay 在采样层之外绘制。
+    val density = LocalDensity.current
+    var filterHeight by remember { mutableStateOf(48.dp) }
     val resampleEpoch = remember { mutableIntStateOf(0) }
     ResampleOnChange(
         resampleEpoch,
@@ -157,6 +160,16 @@ fun UserScreen(
 
     DetailPageBackdrop(
         modifier = modifier,
+        headerOverlay = { _, backdrop ->
+            if (hasNovels && !selection.editing) {
+                CodesignFloatingFilterRow(
+                    options = listOf("插画", "小说"), selectedIndex = tab.coerceIn(0, 1),
+                    onSelect = viewModel::selectTab, backdrop = backdrop,
+                    modifier = Modifier.padding(top = 8.dp)
+                        .onSizeChanged { filterHeight = with(density) { it.height.toDp() } },
+                )
+            }
+        },
         recordKey = listOf(
             tab,
             shownWorks.size,
@@ -165,9 +178,10 @@ fun UserScreen(
             novelsLoadingMore,
             selection.editing,
             selection.selectedIds.size,
+            filterHeight,
         ),
         content = { scrollBehavior, _ ->
-            val topPadding = subPageTopPadding(hasSmallTitle = false)
+            val topPadding = subPageTopPadding(hasSmallTitle = false, extra = if (hasNovels && !selection.editing) filterHeight + 8.dp else 0.dp)
             // 手机横屏（参考 MGAide）：二级网格从 2 列提到 4 列
             val columns = if (rememberIsPhoneLandscape()) 4 else 2
             Column(modifier = Modifier.fillMaxSize()) {
@@ -210,26 +224,6 @@ fun UserScreen(
                             worksCount = if (viewModel.totalWorks > 0) viewModel.totalWorks else works.size + novels.size,
                             onOpenLogin = onOpenLogin,
                         )
-                    }
-
-                    // 「插画 / 小说」分段：资料卡下面，跟着列表一起滚（同排行页日期行）
-                    if (hasNovels && !selection.editing) {
-                        item(key = "tabs", span = StaggeredGridItemSpan.FullLine) {
-                            GlassMeltGroup(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                                config = GlassMeltConfig(enabled = false),
-                            ) {
-                                SegmentedControl(
-                                    options = listOf("插画", "小说"),
-                                    selectedIndex = tab.coerceIn(0, 1),
-                                    onSelect = { viewModel.selectTab(it) },
-                                    backdrop = tabsBackdrop,
-                                    surfaceAlpha = 0f,
-                                    selectOnPress = true,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
                     }
 
                     if (anyLoading && itemCount == 0) {

@@ -1,5 +1,14 @@
 package com.nexio.pixiv.ui.screens
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.haooz.softglass.backdrop.backdrops.layerBackdrop
+import com.nexio.pixiv.ui.glass.AppMaterialSettings
+import com.nexio.pixiv.ui.components.CodesignFloatingFilterRow
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,14 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
 import com.haooz.nexioui.scrolledge.scrollEdge
-import com.nexio.pixiv.ui.components.CodesignFilterBar as SegmentedControl
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
-import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
-import com.haooz.softglass.melt.GlassMeltConfig
-import com.haooz.softglass.melt.GlassMeltGroup
 import com.nexio.pixiv.data.AppSettings
 import com.nexio.pixiv.data.AuthManager
 import com.nexio.pixiv.data.ContentFilter
@@ -75,7 +80,7 @@ private val PullRefreshTexts = listOf("下拉刷新", "松手刷新", "刷新中
  * 未登录时提示去登录，不请求接口。
  * 下拉刷新走 miuix PullToRefresh 标准动画；首屏未回来时先铺脉冲占位格（高 = 宽 × 2）。
  *
- * 分段切换（插画 / 漫画 / 小说）是列表首项，随内容一起滚动、滚出屏幕上缘（同排行页日期行）；
+ * 分段切换（插画 / 漫画 / 小说）固定浮在标题栏下方；内容在其后滚动。
  * 切分类回到顶部，列表状态仍由主界面持有。
  */
 @Composable
@@ -111,8 +116,11 @@ fun RecommendScreen(
     val tab = viewModel.tab
     val bottomPadding = bottomBarContentPadding()
     val scope = rememberCoroutineScope()
-    // 列表内分段控件的采样层：永不录制的空层 → 实色玻璃观感，与排行页日期行 / 分段同一套。
+    // 始终从独立的列表兄弟层采样，浮动分类栏不进入自身录制层。
     val tabsBackdrop = rememberLayerBackdrop()
+    val density = LocalDensity.current
+    var filterHeight by remember { mutableStateOf(48.dp) }
+    val filterTop = homePadding(scrollBehavior).calculateTopPadding()
     val selectTab: (Int) -> Unit = { index ->
         if (index != tab) {
             viewModel.selectTab(index)
@@ -215,7 +223,9 @@ fun RecommendScreen(
             PullToRefresh(
                 isRefreshing = refreshing,
                 onRefresh = { viewModel.refresh() },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize()
+                    .then(if (!selection.editing && AppMaterialSettings.glassEffectsEnabled()) Modifier.layerBackdrop(tabsBackdrop) else Modifier)
+                    .background(surface),
                 pullToRefreshState = rememberPullToRefreshState(),
                 contentPadding = homePadding(scrollBehavior),
                 color = refreshColor,
@@ -233,11 +243,10 @@ fun RecommendScreen(
                             // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                             PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)
                         } else {
-                            homePadding(scrollBehavior, 16.dp, bottomPadding)
+                            homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 24.dp)
                         },
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        item(key = "tabs") { RecommendTabsHeader(tab, selectTab, tabsBackdrop) }
                         if (tab <= 1) {
                             if (error != null && items.isEmpty()) {
                                 item(key = "error") { RecommendError(error) { if (tab == 0) viewModel.load() else viewModel.loadManga() } }
@@ -303,14 +312,11 @@ fun RecommendScreen(
                             // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                             PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)
                         } else {
-                            homePadding(scrollBehavior, 16.dp, bottomPadding)
+                            homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 24.dp)
                         },
                         verticalItemSpacing = 10.dp,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        item(key = "tabs", span = StaggeredGridItemSpan.FullLine) {
-                            RecommendTabsHeader(tab, selectTab, tabsBackdrop)
-                        }
                         if (tab <= 1) {
                             if (error != null && items.isEmpty()) {
                                 item(key = "error", span = StaggeredGridItemSpan.FullLine) {
@@ -382,30 +388,17 @@ fun RecommendScreen(
                     }
                 }
             }
+            if (!selection.editing) {
+                CodesignFloatingFilterRow(
+                    options = listOf("插画", "漫画", "小说"),
+                    selectedIndex = tab.coerceIn(0, 2),
+                    onSelect = selectTab,
+                    backdrop = tabsBackdrop,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = filterTop + 8.dp)
+                        .onSizeChanged { filterHeight = with(density) { it.height.toDp() } },
+                )
+            }
         }
-    }
-}
-
-/** 推荐页列表首项的分段切换：插画 / 漫画 / 小说。 */
-@Composable
-private fun RecommendTabsHeader(
-    selectedIndex: Int,
-    onSelectTab: (Int) -> Unit,
-    backdrop: GlassBackdrop,
-) {
-    GlassMeltGroup(
-        modifier = Modifier.fillMaxWidth(),
-        config = GlassMeltConfig(enabled = false),
-    ) {
-        SegmentedControl(
-            options = listOf("插画", "漫画", "小说"),
-            selectedIndex = selectedIndex.coerceIn(0, 2),
-            onSelect = onSelectTab,
-            backdrop = backdrop,
-            surfaceAlpha = 0f,
-            selectOnPress = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 

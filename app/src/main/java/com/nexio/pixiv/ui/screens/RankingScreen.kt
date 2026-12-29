@@ -1,5 +1,11 @@
 package com.nexio.pixiv.ui.screens
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.haooz.softglass.backdrop.backdrops.layerBackdrop
+import com.nexio.pixiv.ui.glass.AppMaterialSettings
+import com.nexio.pixiv.ui.components.CodesignFloatingFilterRow
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -98,6 +104,10 @@ fun RankingScreen(
     // （录制层画进自己 → RenderNode 无限递归闪退）。给它们一个永不录制的空采样层：
     // 玻璃采到纯色 = 实色观感，与 Nexio 无壁纸时的 chrome 一致。
     val chromeBackdrop = rememberLayerBackdrop()
+    val inlineBackdrop = rememberLayerBackdrop()
+    val density = LocalDensity.current
+    var filterHeight by remember { mutableStateOf(100.dp) }
+    val filterTop = homePadding(scrollBehavior).calculateTopPadding()
     val r18Modes = RankingMode.entries.filter { it.r18 }
     // 手机横屏（参考 MGAide）：至少 3 列
     val columns = AppSettings.gridColumns.let { if (rememberIsPhoneLandscape()) landscapeColumns(it, 3) else it }
@@ -178,7 +188,8 @@ fun RankingScreen(
             normalModes = MainRankingNormalModes,
             selectedIndex = selectedIndex,
             r18Modes = r18Modes,
-            backdrop = chromeBackdrop,
+            backdrop = inlineBackdrop,
+            floating = false,
             onDateSheetVisibilityChange = onDateSheetVisibilityChange,
             // 少传这个，热门标签点了就像没反应（RankingHeader 里的默认值是空实现）
             onOpenTag = onOpenTag,
@@ -200,6 +211,9 @@ fun RankingScreen(
             )
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.fillMaxSize()
+                .then(if (!selection.editing && AppMaterialSettings.glassEffectsEnabled()) Modifier.layerBackdrop(chromeBackdrop) else Modifier)
+                .background(NexioTheme.colorScheme.surface)) {
             when {
                 featured == null && viewModel.error != null && viewModel.items.isEmpty() -> {
                     // 失败提示放页面正中间，下面给一个重试
@@ -231,7 +245,7 @@ fun RankingScreen(
                         // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                         PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)
                     } else {
-                        homePadding(scrollBehavior, 16.dp, bottomPadding)
+                        homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 24.dp)
                     },
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -239,7 +253,7 @@ fun RankingScreen(
                         emit = LazyEmit(list = this),
                         viewModel = viewModel,
                         header = header,
-                        showHeader = !selection.editing,
+                        showHeader = !selection.editing && featured == null,
                         featured = featured,
                         shown = shown,
                         artists = shownArtists,
@@ -268,7 +282,7 @@ fun RankingScreen(
                         // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                         PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)
                     } else {
-                        homePadding(scrollBehavior, 16.dp, bottomPadding)
+                        homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 24.dp)
                     },
                     verticalItemSpacing = 10.dp,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -277,7 +291,7 @@ fun RankingScreen(
                         emit = LazyEmit(grid = this),
                         viewModel = viewModel,
                         header = header,
-                        showHeader = !selection.editing,
+                        showHeader = !selection.editing && featured == null,
                         featured = featured,
                         shown = shown,
                         artists = shownArtists,
@@ -291,6 +305,19 @@ fun RankingScreen(
                         favorites = favorites,
                         filteredHint = filteredHint,
                         onOpenSettings = onOpenBrowseSettings,
+                    )
+                }
+            }
+            }
+            if (!selection.editing) {
+                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = filterTop + 8.dp)
+                    .onSizeChanged { filterHeight = with(density) { it.height.toDp() } }) {
+                    RankingHeader(
+                        viewModel = viewModel, normalModes = MainRankingNormalModes,
+                        selectedIndex = selectedIndex, r18Modes = r18Modes,
+                        backdrop = chromeBackdrop, floating = true,
+                        onDateSheetVisibilityChange = onDateSheetVisibilityChange,
+                        onOpenTag = onOpenTag,
                     )
                 }
             }
@@ -404,16 +431,12 @@ private fun RankingHeader(
     backdrop: GlassBackdrop,
     onDateSheetVisibilityChange: (Boolean) -> Unit,
     onOpenTag: (String) -> Unit,
+    floating: Boolean,
 ) {
     val featured = viewModel.featured
     Column {
-        // 主分段（日 / 周 / 月 / 原创 / 特色榜）：列表首项，随内容一起滚出屏幕。
-        // 关掉融球：顶栏右侧的搜索玻璃按钮离分段很近，不关会跟分段粘成一块（推荐 / 动态同款处理）
-        GlassMeltGroup(
-            modifier = Modifier.fillMaxWidth(),
-            config = GlassMeltConfig(enabled = false),
-        ) {
-            SegmentedControl(
+        if (floating) {
+            CodesignFloatingFilterRow(
                 options = normalModes.map { it.label } + "特色榜",
                 selectedIndex = if (featured != null) normalModes.size else selectedIndex,
                 onSelect = { index ->
@@ -424,22 +447,19 @@ private fun RankingHeader(
                     }
                 },
                 backdrop = backdrop,
-                surfaceAlpha = 0f,
-                selectOnPress = true,
-                modifier = Modifier.fillMaxWidth(),
             )
-        }
-        if (featured == null) {
-            TopBarDateRow(
-                date = viewModel.date,
-                backdrop = backdrop,
-                onSelectDate = viewModel::selectDate,
-                onSheetVisibilityChange = onDateSheetVisibilityChange,
-            )
-        }
-        if (featured != null) {
-            FeaturedRankingHeader(viewModel = viewModel, featured = featured, backdrop = backdrop)
-        } else {
+            if (featured == null) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    TopBarDateRow(
+                        date = viewModel.date, backdrop = backdrop,
+                        onSelectDate = viewModel::selectDate,
+                        onSheetVisibilityChange = onDateSheetVisibilityChange,
+                    )
+                }
+            } else {
+                FeaturedRankingHeader(viewModel, featured, backdrop)
+            }
+        } else if (featured == null) {
             HotTagRow(onOpenTag = onOpenTag)
 
             if (AuthManager.isLoggedIn && AppSettings.r18Enabled) {
@@ -501,51 +521,19 @@ private fun FeaturedRankingHeader(
     featured: FeaturedRanking,
     backdrop: GlassBackdrop,
 ) {
-    Column {
-        // 与上方主分段（日/周/月/原创/特色榜）留出间距：两排胶囊紧贴会糊成一整块白
-        GlassMeltGroup(
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
-            config = GlassMeltConfig(enabled = false),
-        ) {
-            SegmentedControl(
-                options = FeaturedRanking.entries.map { it.label },
-                selectedIndex = featured.ordinal,
-                selectOnPress = true,
-                onSelect = { viewModel.selectFeatured(FeaturedRanking.entries[it]) },
-                backdrop = backdrop,
-                surfaceAlpha = 0f,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            featured.options.forEachIndexed { index, label ->
-                val active = index == viewModel.featuredFilter
-                NexioText(
-                    text = label,
-                    style = NexioTheme.textStyles.footnote2,
-                    color = if (active) {
-                        NexioTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        NexioTheme.colorScheme.onSurfaceVariant
-                    },
-                    maxLines = 1,
-                    modifier = Modifier
-                        .continuousClip(12.dp)
-                        .background(
-                            if (active) {
-                                NexioTheme.colorScheme.primaryContainer
-                            } else {
-                                NexioTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                            },
-                        )
-                        .clickable { viewModel.selectFeatureFilter(index) }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        CodesignFloatingFilterRow(
+            options = FeaturedRanking.entries.map { it.label },
+            selectedIndex = featured.ordinal,
+            onSelect = { viewModel.selectFeatured(FeaturedRanking.entries[it]) },
+            backdrop = backdrop,
+        )
+        CodesignFloatingFilterRow(
+            options = featured.options,
+            selectedIndex = viewModel.featuredFilter,
+            onSelect = viewModel::selectFeatureFilter,
+            backdrop = backdrop,
+        )
     }
 }
 

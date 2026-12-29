@@ -14,6 +14,8 @@ internal object MuteStore {
     var version by mutableIntStateOf(0)
         private set
     val entries get() = rules.entries
+    /** Snapshot the immutable rules once per list filter instead of on every row. */
+    val activeRules: MuteRules? get() = rules.takeIf { it.entries.isNotEmpty() }
 
     @Synchronized
     fun init(context: Context) {

@@ -1,30 +1,16 @@
 package com.nexio.pixiv.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Search
-import com.haooz.nexioui.text.NexioText
-import com.haooz.nexioui.theme.NexioTheme
+import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.nexioui.topbarmaterial.TopBarMaterialState
 import com.haooz.softglass.backdrop.GlassBackdrop
-import com.nexio.pixiv.ui.components.CanvasDesign
 import com.nexio.pixiv.ui.components.CodesignIconButton
-import com.nexio.pixiv.ui.components.codesignSurface
+import com.nexio.pixiv.ui.components.CodesignPageHeader
+import com.nexio.pixiv.ui.components.documentTopBarBlurHeight
 import com.nexio.pixiv.ui.components.rememberPexiovWindowForm
 import com.nexio.pixiv.ui.components.tabletNavRailStartPadding
 import com.nexio.pixiv.data.I18n.t
@@ -50,11 +36,23 @@ internal fun MainTopBar(
     val trailing: (@Composable () -> Unit)? = if (showActions && !hideSearchAction) {
         { CodesignIconButton(NexioIcons.Basic.Search, t("搜索"), contentBackdrop, onSearch) }
     } else null
-    com.nexio.pixiv.ui.components.CodesignPageHeader(
-        title = title,
+    ProgressiveBlurTopBar(
         backdrop = contentBackdrop,
-        scrollBehavior = scrollBehavior,
-        modifier = if (isTablet && windowForm.isWideUi) Modifier.then(tabletNavRailStartPadding()) else Modifier,
-        endAction = trailing,
-    )
+        height = documentTopBarBlurHeight(),
+        tintIntensity = 0.12f,
+        resampleKey = resampleEpoch,
+        sampleTrack = {
+            scrollBehavior.state.heightOffset + scrollBehavior.edge.scrolledPx +
+                scrollBehavior.edge.overScrollPx + sampleTrack()
+        },
+        useFakeProgressiveBlur = true,
+    ) {
+        CodesignPageHeader(
+            title = title,
+            backdrop = contentBackdrop,
+            scrollBehavior = scrollBehavior,
+            modifier = if (isTablet && windowForm.isWideUi) Modifier.then(tabletNavRailStartPadding()) else Modifier,
+            endAction = trailing,
+        )
+    }
 }
