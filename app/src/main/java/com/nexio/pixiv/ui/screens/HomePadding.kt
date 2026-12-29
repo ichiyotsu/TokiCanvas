@@ -14,6 +14,7 @@ import com.haooz.nexioui.topappbar.CollapsibleTopAppBarDefaults
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.nexioui.window.isTabletWidth
 import com.nexio.pixiv.ui.components.CanvasDesign
+import com.nexio.pixiv.ui.components.LocalDocumentHeaderExtent
 
 /** Fixed Codesign title shell: 64dp + two 8dp safe spacings. */
 @Composable
@@ -60,5 +61,5 @@ internal fun pageTopExtra(isTablet: Boolean, hasSmallTitle: Boolean): Dp =
 @Composable
 internal fun subPageTopPadding(hasSmallTitle: Boolean, extra: Dp = 0.dp): Dp {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    return statusBar + CanvasDesign.HeaderExtent + pageTopExtra(hasSmallTitle) + extra
+    return statusBar + LocalDocumentHeaderExtent.current + pageTopExtra(hasSmallTitle) + extra
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,9 @@ import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
 import com.nexio.pixiv.ui.glass.AppMaterialSettings
+
+/** Header extent shared by content padding, classification overlay and progressive blur. */
+internal val LocalDocumentHeaderExtent = staticCompositionLocalOf { CanvasDesign.HeaderExtent }
 
 /**
  * 二级页采样层（与 Nexio `DocumentPageScaffold` 同构）。
@@ -70,9 +74,11 @@ fun DetailPageBackdrop(
     headerBlur: (@Composable BoxScope.(scrollBehavior: SharedScrollBehavior, backdrop: GlassBackdrop) -> Unit)? = null,
     /** overlay 槽是否渲染折叠顶栏；false 时 headerOverlay 直接顶到状态栏、不随滚动折叠。 */
     overlayTopBar: Boolean = true,
+    subtitle: String? = null,
     overlay: @Composable BoxScope.(scrollBehavior: SharedScrollBehavior, backdrop: GlassBackdrop) -> Unit,
 ) {
     val contentBackdrop = rememberLayerBackdrop()
+    val headerExtent = CanvasDesign.headerExtent(subtitle)
     val scrollBehavior = com.haooz.nexioui.topappbar.rememberSharedScrollBehavior()
     val noneTier = AppMaterialSettings.isNoneTier()
     val mustRecord = rememberDocumentMustRecord(scrollBehavior, extraMustRecord)
@@ -82,6 +88,7 @@ fun DetailPageBackdrop(
     // 二级页自己的弹层采样层：根部的 LocalOverlayDialogBackdrop 指向主页采样层，
     // 不覆盖的话搜索筛选 / 弹窗会去采被盖住的主页旧帧，玻璃出现残影、错位与透出。
     CompositionLocalProvider(
+        LocalDocumentHeaderExtent provides headerExtent,
         LocalOverlayDialogBackdrop provides contentBackdrop,
         LocalTopBarMaterial provides topBarMaterial,
     ) {
@@ -92,7 +99,7 @@ fun DetailPageBackdrop(
                 modifier = if (noneTier) {
                     Modifier.fillMaxSize()
                 } else {
-                    Modifier.fillMaxSize().layerBackdrop(contentBackdrop, recordKey = recordKey, mustRecord = mustRecord)
+                    Modifier.fillMaxSize().layerBackdrop(contentBackdrop, recordKey = recordKey to headerExtent, mustRecord = mustRecord)
                 },
             ) {
                 Box(modifier = Modifier.fillMaxSize().background(NexioTheme.colorScheme.surface)) {
@@ -116,7 +123,7 @@ fun DetailPageBackdrop(
                             // 没有折叠顶栏的页面（如搜索页）：头部直接顶到状态栏，不参与折叠
                             if (showTopBar) {
                                 Modifier
-                                    .padding(top = statusBar + CanvasDesign.HeaderExtent)
+                                    .padding(top = statusBar + headerExtent)
                                     .collapsibleTopInset(scrollBehavior)
                             } else {
                                 Modifier.padding(top = statusBar)
@@ -172,8 +179,9 @@ fun rememberDocumentMustRecord(
 @Composable
 fun documentTopBarBlurHeight(): Dp {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    return if (statusBar > 0.dp) {
-        CanvasDesign.HeaderExtent + 12.dp + statusBar
+    val headerExtent = LocalDocumentHeaderExtent.current
+    return if (statusBar > 0.dp || headerExtent > CanvasDesign.HeaderExtent) {
+        headerExtent + 12.dp + statusBar
     } else {
         Dp.Unspecified
     }

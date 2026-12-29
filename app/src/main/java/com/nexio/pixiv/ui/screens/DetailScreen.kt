@@ -405,6 +405,7 @@ private fun DetailContent(
     }
 
     DetailPageBackdrop(
+        subtitle = detail.title,
         recordKey = listOf(detail, MuteStore.version),
         extraMustRecord = backdropMustRecord,
         content = { scrollBehavior, _ ->

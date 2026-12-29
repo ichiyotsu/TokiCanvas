@@ -219,6 +219,7 @@ fun NovelScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         DetailPageBackdrop(
+            subtitle = shown.title,
             recordKey = listOf(detail != null, showMore, descExpanded, hint),
             content = { scrollBehavior, _ ->
                 LazyColumn(

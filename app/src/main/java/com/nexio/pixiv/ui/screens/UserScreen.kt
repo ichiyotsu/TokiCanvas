@@ -159,6 +159,7 @@ fun UserScreen(
     }
 
     DetailPageBackdrop(
+        subtitle = profile?.name,
         modifier = modifier,
         headerOverlay = { _, backdrop ->
             if (hasNovels && !selection.editing) {

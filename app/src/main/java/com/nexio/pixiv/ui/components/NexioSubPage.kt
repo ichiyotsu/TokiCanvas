@@ -47,6 +47,7 @@ fun NexioSubPage(
         DetailPageBackdrop(
             modifier = modifier,
             recordKey = recordKey ?: resampleEpoch,
+            subtitle = subtitle,
             headerOverlay = headerOverlay,
             content = { sb, pageBackdrop ->
                 content(sb, pageBackdrop, resampleEpoch)

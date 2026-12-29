@@ -33,6 +33,15 @@ class CodesignMaterialTest {
         assertEquals(1.dp, CanvasDesign.glassElevation(true))
     }
 
+    @Test fun detailSubtitleAddsExactlyOneIndependentRow() {
+        assertEquals(48.dp, CanvasDesign.SubtitleControl)
+        assertEquals(56.dp, CanvasDesign.SubtitleExtent)
+        assertEquals(64.dp, CanvasDesign.headerExtent(null))
+        assertEquals(64.dp, CanvasDesign.headerExtent("   "))
+        assertEquals(120.dp, CanvasDesign.headerExtent("作品名称"))
+        assertEquals(120.dp, CanvasDesign.headerExtent("长标题".repeat(100)))
+    }
+
     @Test fun nearCriticalDockEasingIsFiniteAndMonotonic() {
         val samples = (0..100).map { DockMotionEasing.transform(it / 100f) }
         assertEquals(0f, samples.first(), 0.0001f)

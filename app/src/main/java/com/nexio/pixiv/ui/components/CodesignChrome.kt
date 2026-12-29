@@ -154,54 +154,61 @@ internal fun CodesignPageHeader(
     LaunchedEffect(scrollBehavior) {
         scrollBehavior.state.heightOffsetLimit = -1f
     }
-    Row(
-        modifier = modifier.fillMaxWidth()
-            .statusBarsPadding()
-            .height(CanvasDesign.HeaderExtent)
+    // Both rows are independent surfaces, with one status bar inset for the whole header.
+    Column(
+        modifier = modifier.fillMaxWidth().statusBarsPadding()
             .padding(horizontal = CanvasDesign.HeaderEdge),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(
-            Modifier.weight(1f, fill = false),
+            modifier = Modifier.fillMaxWidth().height(CanvasDesign.HeaderExtent),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CanvasDesign.HeaderGap),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            startAction?.invoke()
-            Box(Modifier.weight(1f, fill = false)
-                .height(CanvasDesign.HeaderControl)
-                .codesignSurface(backdrop)
-                .padding(horizontal = CanvasDesign.HeaderTitleInset),
-                contentAlignment = Alignment.CenterStart) {
-                AnimatedContent(
-                    targetState = title to detailSubtitle,
-                    transitionSpec = {
-                        (fadeIn(tween(180)) + slideInVertically(tween(300)) { it / 4 }) togetherWith
-                            (fadeOut(tween(180)) + slideOutVertically(tween(300)) { -it / 4 })
-                    },
-                    label = "headerTitle",
-                ) { (primary, secondary) ->
-                    Column(verticalArrangement = Arrangement.Center) {
-                        NexioText(primary,
-                            fontSize = ((if (secondary == null) 22f else 19f) * compactScale).sp,
-                            lineHeight = ((if (secondary == null) 26f else 22f) * compactScale).sp,
+            Row(
+                Modifier.weight(1f, fill = false),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CanvasDesign.HeaderGap),
+            ) {
+                startAction?.invoke()
+                Box(Modifier.weight(1f, fill = false)
+                    .height(CanvasDesign.HeaderControl)
+                    .codesignSurface(backdrop)
+                    .padding(horizontal = CanvasDesign.HeaderTitleInset),
+                    contentAlignment = Alignment.CenterStart) {
+                    AnimatedContent(
+                        targetState = title,
+                        transitionSpec = {
+                            (fadeIn(tween(180)) + slideInVertically(tween(300)) { it / 4 }) togetherWith
+                                (fadeOut(tween(180)) + slideOutVertically(tween(300)) { -it / 4 })
+                        },
+                        label = "headerTitle",
+                    ) { primary ->
+                        NexioText(primary, fontSize = (22f * compactScale).sp,
+                            lineHeight = (26f * compactScale).sp,
                             fontWeight = FontWeight.SemiBold, color = NexioTheme.colorScheme.onSurface,
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        if (secondary != null) {
-                            NexioText(secondary, fontSize = (12f * compactScale).sp,
-                                lineHeight = (15f * compactScale).sp, fontWeight = FontWeight.Medium,
-                                color = NexioTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        }
                     }
                 }
             }
+            if (endAction != null) Box(Modifier.padding(start = CanvasDesign.HeaderGap)) { endAction() }
         }
-        if (endAction != null) {
-            Box(Modifier.padding(start = CanvasDesign.HeaderGap)) { endAction() }
+        if (detailSubtitle != null) {
+            Row(Modifier.fillMaxWidth().height(CanvasDesign.SubtitleExtent), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f, fill = false)
+                    .height(CanvasDesign.SubtitleControl).codesignSurface(backdrop)
+                    .padding(horizontal = CanvasDesign.HeaderTitleInset),
+                    contentAlignment = Alignment.CenterStart) {
+                    // Text retains its full string in accessibility semantics even when visually ellipsized.
+                    NexioText(detailSubtitle, fontSize = (16f * compactScale).sp,
+                        lineHeight = (20f * compactScale).sp, fontWeight = FontWeight.Medium,
+                        color = NexioTheme.colorScheme.onSurface,
+                        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }
+
 
 
 /** TokiMusic Explore's separate 48dp glass filter chip geometry and roles,

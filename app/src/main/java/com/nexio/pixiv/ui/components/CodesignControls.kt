@@ -77,6 +77,9 @@ internal object CanvasDesign {
     val HeaderEdge = 24.dp
     val HeaderGap = 12.dp
     val HeaderTitleInset = 16.dp
+    val SubtitleControl = 48.dp
+    val SubtitleExtent = 56.dp
+    fun headerExtent(subtitle: String?): Dp = HeaderExtent + if (subtitle.isNullOrBlank()) 0.dp else SubtitleExtent
     // Compact icon-only dock: 48dp selection + 4dp inset, 56dp outer extent.
     val NavigationItem = 48.dp
     val NavigationInset = 4.dp
