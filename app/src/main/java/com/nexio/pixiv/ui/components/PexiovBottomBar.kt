@@ -106,7 +106,7 @@ fun PexiovBottomBar(
     if (items.isEmpty()) return
     val dark = NexioTheme.isDark
     val ink = NexioTheme.colorScheme.onSurface
-    val active = if (dark) Color(0xFF54545F) else Color(0xFFD9D6E2)
+    val active = NexioTheme.colorScheme.onSurface.copy(alpha = if (dark) 0.16f else 0.12f)
     DisposableEffect(dockBoundsKey) {
         onDispose { if (dockBoundsKey != null) BottomDockBounds.clear(dockBoundsKey) }
     }
@@ -138,7 +138,7 @@ fun PexiovBottomBar(
         ) {
             // Music uses a separate backdrop sibling, allowing the selected
             // indicator to slide without re-recording the entire backdrop.
-            Box(Modifier.matchParentSize().codesignSurface(backdrop))
+            Box(Modifier.matchParentSize().codesignSurface(backdrop, veilOverride = if (dark) Color(0xFF19191D) else Color(0xFFF7F7F8), sampleBackdrop = true))
             Box(
                 Modifier.padding(inset).pointerInput(items.size, rtl, itemWidthPx) {
                     fun slotAt(position: Offset): Float {

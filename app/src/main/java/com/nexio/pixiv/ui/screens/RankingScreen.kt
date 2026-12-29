@@ -26,6 +26,18 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import com.nexio.pixiv.ui.components.codesignSurface
+import com.nexio.pixiv.ui.components.CodesignDialog
+import com.nexio.pixiv.ui.rankingModeShortLabel
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,7 +118,8 @@ fun RankingScreen(
     val chromeBackdrop = rememberLayerBackdrop()
     val inlineBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
-    var filterHeight by remember { mutableStateOf(100.dp) }
+    val filterHeight = 42.dp
+    var optionsOpen by remember { mutableStateOf(false) }
     val filterTop = homePadding(scrollBehavior).calculateTopPadding()
     val r18Modes = RankingMode.entries.filter { it.r18 }
     // 手机横屏（参考 MGAide）：至少 3 列
@@ -129,6 +142,17 @@ fun RankingScreen(
     }
     val loading = viewModel.shownLoading
     val gridState = rememberLazyStaggeredGridState()
+    val collapsePx = with(density) { 48.dp.toPx() }
+    val compactHeader by remember(columns, collapsePx) { derivedStateOf {
+        if (columns <= 1) listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > collapsePx
+        else gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > collapsePx
+    } }
+    SideEffect { viewModel.compactChrome = compactHeader }
+    LaunchedEffect(viewModel.chromePanelRequested) {
+        if (viewModel.chromePanelRequested) { optionsOpen = true; viewModel.consumeChromePanel() }
+    }
+    LaunchedEffect(optionsOpen) { onDateSheetVisibilityChange(optionsOpen) }
+    DisposableEffect(Unit) { onDispose { onDateSheetVisibilityChange(false) } }
     // 多选编辑态（与收藏页同一套编辑底栏）：长按卡片进入，点按切换选中，底栏槽位浮出玻璃胶囊批量操作。
     val selection = rememberIllustMultiSelectState()
     // 切排行模式 / 日期 / 特色榜（列表整体换了一份）时退出编辑，避免选中集混到另一份列表里
@@ -245,7 +269,7 @@ fun RankingScreen(
                         // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                         PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)
                     } else {
-                        homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 24.dp)
+                        homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 16.dp)
                     },
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -282,7 +306,7 @@ fun RankingScreen(
                         // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                         PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)
                     } else {
-                        homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 24.dp)
+                        homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 16.dp)
                     },
                     verticalItemSpacing = 10.dp,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -312,22 +336,79 @@ fun RankingScreen(
             if (!selection.editing) {
                 com.nexio.pixiv.ui.components.CodesignHeaderBackdrop(
                     backdrop = chromeBackdrop,
-                    height = filterTop + 8.dp + filterHeight + com.nexio.pixiv.ui.components.CanvasDesign.HeaderFadeExtent,
+                    height = filterTop + (if (compactHeader) 0.dp else 8.dp + filterHeight) + com.nexio.pixiv.ui.components.CanvasDesign.HeaderFadeExtent,
                     modifier = Modifier.align(Alignment.TopCenter),
                     sampleTrack = { scrollBehavior.edge.scrolledPx + scrollBehavior.edge.overScrollPx },
                 ) {}
-                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = filterTop + 8.dp)
-                    .onSizeChanged { filterHeight = with(density) { it.height.toDp() } }) {
-                    RankingHeader(
-                        viewModel = viewModel, normalModes = MainRankingNormalModes,
-                        selectedIndex = selectedIndex, r18Modes = r18Modes,
-                        backdrop = chromeBackdrop, floating = true,
-                        onDateSheetVisibilityChange = onDateSheetVisibilityChange,
-                        onOpenTag = onOpenTag,
-                    )
+                if (!compactHeader) {
+                    RankingModesDock(viewModel, MainRankingNormalModes, selectedIndex, chromeBackdrop,
+                        Modifier.align(Alignment.TopCenter).padding(top = filterTop + 8.dp).padding(horizontal = 16.dp))
+                }
+            }
+            CodesignDialog(
+                show = optionsOpen,
+                title = "排行筛选",
+                onDismissRequest = { optionsOpen = false },
+                liquidGlassBackdrop = chromeBackdrop,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    RankingModesDock(viewModel, MainRankingNormalModes, selectedIndex, chromeBackdrop,
+                        Modifier.fillMaxWidth(), onModeSelected = {})
+                    if (viewModel.featured == null) {
+                        TopBarDateRow(viewModel.date, chromeBackdrop, viewModel::selectDate)
+                    } else {
+                        FeaturedRankingHeader(viewModel, requireNotNull(viewModel.featured), chromeBackdrop)
+                    }
+                    if (AuthManager.isLoggedIn && AppSettings.r18Enabled && viewModel.featured == null) {
+                        SegmentedControl(options = r18Modes.map { it.label }, selectedIndex = r18Modes.indexOf(viewModel.mode).coerceAtLeast(0),
+                            onSelect = { viewModel.selectMode(r18Modes[it]); optionsOpen = false }, backdrop = chromeBackdrop,
+                            surfaceAlpha = 0f, modifier = Modifier.fillMaxWidth())
+                    }
+                    FlatTextButton(text = "完成", onClick = { optionsOpen = false }, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
+    }
+}
+
+/** Compact single capsule; no date arrows or stacked filters reserve viewport space. */
+@Composable
+private fun RankingModesDock(
+    viewModel: RankingViewModel,
+    modes: List<RankingMode>,
+    selectedIndex: Int,
+    backdrop: GlassBackdrop,
+    modifier: Modifier = Modifier,
+    onModeSelected: (() -> Unit)? = null,
+) {
+    val labels = modes.map(::rankingModeShortLabel) + "特色"
+    val active = if (viewModel.featured != null) modes.size else selectedIndex
+    val ink = NexioTheme.colorScheme.onSurface
+    Row(modifier.fillMaxWidth().height(42.dp).codesignSurface(backdrop, sampleBackdrop = false)
+        .padding(4.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+        labels.forEachIndexed { index, label ->
+            Box(Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(50))
+                .background(if (index == active) ink.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent)
+                .selectable(index == active, role = Role.Tab, onClick = {
+                    if (index == modes.size) {
+                        viewModel.selectFeatured(viewModel.featured ?: FeaturedRanking.CONVERSION)
+                        if (onModeSelected == null) viewModel.openChromePanel()
+                    } else viewModel.selectMode(modes[index])
+                    onModeSelected?.invoke()
+                }), contentAlignment = Alignment.Center) {
+                NexioText(label, style = NexioTheme.textStyles.footnote1, color = ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RankingDateAction(label: String, onClick: () -> Unit, backdrop: GlassBackdrop) {
+    Box(Modifier.height(40.dp).codesignSurface(backdrop, sampleBackdrop = false)
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center) {
+        NexioText(label + "  ›", color = NexioTheme.colorScheme.onSurface, style = NexioTheme.textStyles.footnote1, maxLines = 1)
     }
 }
 
@@ -441,31 +522,7 @@ private fun RankingHeader(
 ) {
     val featured = viewModel.featured
     Column {
-        if (floating) {
-            CodesignFloatingFilterRow(
-                options = normalModes.map { it.label } + "特色榜",
-                selectedIndex = if (featured != null) normalModes.size else selectedIndex,
-                onSelect = { index ->
-                    if (index == normalModes.size) {
-                        viewModel.selectFeatured(viewModel.featured ?: FeaturedRanking.CONVERSION)
-                    } else {
-                        viewModel.selectMode(normalModes[index])
-                    }
-                },
-                backdrop = backdrop,
-            )
-            if (featured == null) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    TopBarDateRow(
-                        date = viewModel.date, backdrop = backdrop,
-                        onSelectDate = viewModel::selectDate,
-                        onSheetVisibilityChange = onDateSheetVisibilityChange,
-                    )
-                }
-            } else {
-                FeaturedRankingHeader(viewModel, featured, backdrop)
-            }
-        } else if (featured == null) {
+        if (!floating && featured == null) {
             HotTagRow(onOpenTag = onOpenTag)
 
             if (AuthManager.isLoggedIn && AppSettings.r18Enabled) {

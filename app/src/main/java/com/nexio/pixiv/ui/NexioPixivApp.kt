@@ -919,7 +919,7 @@ private fun NexioPixivAppContent(
                 }
             }
 
-            val title = t(activeTab.label)
+            val title = if (activeTab == HomeTab.RANKING && rankingViewModel.compactChrome) rankingViewModel.chromeTitle else t(activeTab.label)
             val topBarMaterial = rememberTopBarMaterialState(activeBehavior)
             // 未访问过的标签页也先拿到同一顶栏高度，滑入时内容留白不会先缺一截再跳回来。
             LaunchedEffect(activeBehavior) {
@@ -1215,6 +1215,10 @@ private fun NexioPixivAppContent(
                                         sampleTrack = tabletNavExpandSampleTrack,
                                         onSearch = { push(Page.Search) },
                                         showActions = CanvasHomeNavigation.searchPlacement(navigationSurface, activeTab) == CanvasSearchPlacement.HEADER,
+                                        onTitleClick = if (activeTab == HomeTab.RANKING && rankingViewModel.compactChrome) rankingViewModel::openChromePanel else null,
+                                        extraAction = if (activeTab == HomeTab.RANKING && !rankingViewModel.compactChrome && rankingViewModel.featured == null) {
+                                            { com.nexio.pixiv.ui.screens.RankingDateAction(rankingViewModel.chromeDateLabel, rankingViewModel::openChromePanel, contentBackdrop) }
+                                        } else null,
                                         pageOwnsBlur = activeEditBar?.visible != true && when (activeTab) {
                                             HomeTab.RECOMMEND -> AuthManager.isLoggedIn
                                             HomeTab.RANKING, HomeTab.FAVORITES -> true

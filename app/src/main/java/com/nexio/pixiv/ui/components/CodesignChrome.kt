@@ -84,15 +84,18 @@ internal fun Modifier.codesignSurface(
     veilOverride: Color? = null,
     backdropAlpha: Float = 1f,
     shadowAlpha: Float = 1f,
+    sampleBackdrop: Boolean = !LocalWholeHeaderBackdrop.current,
 ): Modifier {
     val dark = NexioTheme.isDark
     val material = codesignMaterial(AppMaterialSettings.level)
-    val tint = veilOverride ?: if (dark) Color(0xFF54545A) else Color(0xFFF7F7F8)
+    val tint = veilOverride ?: if (dark) Color(0xFF242428) else Color(0xFFF7F7F8)
     val solid = material.blurDp == 0 || !AppMaterialSettings.isFrostedCapable()
     val alpha = backdropAlpha.coerceIn(0f, 1f)
     val rim = NexioTheme.colorScheme.onSurface.copy(alpha = CanvasDesign.glassEdgeAlpha(dark) * alpha)
     val base = if (shadowAlpha > 0f) shadow(CanvasDesign.glassElevation(dark) * shadowAlpha.coerceIn(0f, 1f), shape, clip = false) else this
     if (solid) return base.clip(shape).background(tint.copy(alpha = alpha))
+        .border(CanvasDesign.GlassEdge, rim, shape)
+    if (!sampleBackdrop) return base.clip(shape).background(tint.copy(alpha = material.tintAlpha * alpha))
         .border(CanvasDesign.GlassEdge, rim, shape)
     val shapeBlock: () -> Shape = remember(shape) { { shape } }
     val effects: GlassEffectScope.() -> Unit = remember(material.blurDp) {
@@ -157,6 +160,7 @@ internal fun CodesignPageHeader(
     endAction: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    onTitleClick: (() -> Unit)? = null,
 ) {
     val detailSubtitle = subtitle?.trim()?.takeIf { it.isNotEmpty() }
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -183,6 +187,7 @@ internal fun CodesignPageHeader(
                 Box(Modifier.weight(1f, fill = false)
                     .height(CanvasDesign.HeaderControl)
                     .codesignSurface(backdrop)
+                    .then(if (onTitleClick != null) Modifier.clickable(role = Role.Button, onClick = onTitleClick) else Modifier)
                     .padding(horizontal = CanvasDesign.HeaderTitleInset),
                     contentAlignment = Alignment.CenterStart) {
                     AnimatedContent(
@@ -289,7 +294,7 @@ internal fun CodesignFloatingFilterRow(
             }
             Box(
                 Modifier.heightIn(min = 48.dp)
-                    .codesignSurface(backdrop, CircleShape, veil)
+                    .codesignSurface(backdrop, CircleShape, veil, sampleBackdrop = false)
                     .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
                     .padding(horizontal = 18.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center,

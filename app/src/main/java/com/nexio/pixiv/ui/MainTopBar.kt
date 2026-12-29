@@ -1,6 +1,10 @@
 package com.nexio.pixiv.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Search
@@ -30,10 +34,15 @@ internal fun MainTopBar(
     onSearch: () -> Unit,
     showActions: Boolean,
     pageOwnsBlur: Boolean = false,
+    onTitleClick: (() -> Unit)? = null,
+    extraAction: (@Composable () -> Unit)? = null,
 ) {
     val windowForm = rememberPexiovWindowForm()
-    val trailing: (@Composable () -> Unit)? = if (showActions) {
-        { CodesignIconButton(NexioIcons.Basic.Search, t("搜索"), contentBackdrop, onSearch) }
+    val trailing: (@Composable () -> Unit)? = if (showActions || extraAction != null) {
+        { Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            extraAction?.invoke()
+            if (showActions) CodesignIconButton(NexioIcons.Basic.Search, t("搜索"), contentBackdrop, onSearch)
+        } }
     } else null
     CodesignHeaderBackdrop(
         backdrop = contentBackdrop,
@@ -53,6 +62,7 @@ internal fun MainTopBar(
             scrollBehavior = scrollBehavior,
             modifier = if (isTablet && windowForm.isWideUi) Modifier.then(tabletNavRailStartPadding()) else Modifier,
             endAction = trailing,
+            onTitleClick = onTitleClick,
         )
     }
 }

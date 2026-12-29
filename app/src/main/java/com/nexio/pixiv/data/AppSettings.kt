@@ -76,7 +76,7 @@ object AppSettings {
     /** 点按收藏按钮的快捷动作：见 [BookmarkQuick]。长按仍进编辑弹层。 */
     var bookmarkQuickAction by mutableStateOf(BookmarkQuick.DEFAULT)
     /** 1 = 单列大卡；2 ~ 5 = 非对称瀑布流列数。 */
-    var gridColumns by mutableStateOf(2)
+    var gridColumns by mutableStateOf(3)
     /** 瀑布流格子的行高系数：0 紧凑 / 1 标准 / 2 宽松。 */
     var gridRowScale by mutableStateOf(1)
     /** 动态页自己的列数：1 = 单列，2–4 = 多列（与排列列数分开）。 */
@@ -195,7 +195,7 @@ object AppSettings {
         if (r18gEnabled) r18Enabled = true
         bookmarkQuickAction = BookmarkQuick.normalize(prefs.getInt(PrefsKeys.BOOKMARK_QUICK_ACTION, BookmarkQuick.DEFAULT))
         showAi = prefs.getBoolean(PrefsKeys.SHOW_AI, true)
-        gridColumns = prefs.getInt(PrefsKeys.GRID_COLUMNS, 2)
+        gridColumns = prefs.getInt(PrefsKeys.GRID_COLUMNS, 3)
         gridRowScale = prefs.getInt(PrefsKeys.GRID_ROW_SCALE, 1)
         feedColumns = prefs.getInt(PrefsKeys.FEED_COLUMNS, 1).coerceIn(1, 4)
         feedShowUsers = prefs.getBoolean(PrefsKeys.FEED_SHOW_USERS, true)

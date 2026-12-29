@@ -42,6 +42,14 @@ class RankingViewModel(
     var date by mutableStateOf<String?>(null)
         private set
 
+    internal var compactChrome by mutableStateOf(false)
+    internal var chromePanelRequested by mutableStateOf(false)
+        private set
+    internal fun openChromePanel() { chromePanelRequested = true }
+    internal fun consumeChromePanel() { chromePanelRequested = false }
+    internal val chromeDateLabel: String get() = date?.let { rankingDateLabel(it) } ?: "最新一期"
+    internal val chromeTitle: String get() = featured?.let { "特色 · ${it.label}  ⌄" } ?: "${rankingModeShortLabel(mode)} · $chromeDateLabel  ⌄"
+
     var items by mutableStateOf<List<Illust>>(emptyList())
         private set
     var isLoading by mutableStateOf(false)
@@ -249,3 +257,15 @@ class RankingViewModel(
     private fun List<com.nexio.pixiv.data.PixShaftWork>.toIllusts(base: Int): List<Illust> =
         mapIndexed { index, work -> work.toIllust(work.rank ?: (base + index + 1)) }
 }
+
+internal fun rankingModeShortLabel(mode: RankingMode): String = when (mode.apiValue) {
+    "daily" -> "日榜"
+    "weekly" -> "周榜"
+    "monthly" -> "月榜"
+    "original" -> "原创"
+    else -> mode.label
+}
+internal fun rankingDateLabel(date: String): String = runCatching {
+    java.time.LocalDate.parse(date, java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
+        .format(java.time.format.DateTimeFormatter.ofPattern("M月d日"))
+}.getOrDefault(date)

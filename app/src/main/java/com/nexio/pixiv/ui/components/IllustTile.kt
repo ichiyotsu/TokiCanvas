@@ -21,6 +21,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import android.graphics.drawable.BitmapDrawable
+import androidx.compose.foundation.layout.Spacer
+import coil.request.ImageRequest
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -118,13 +121,15 @@ fun IllustTile(
     // 全局单例由 PexiovApplication 提供（带 Referer），直接取即可；图片交给 Coil AsyncImage 管线
     // （硬件位图 + 统一内存/磁盘缓存），不再自走 CardCache 64px 预览 → 512px 软位图两段流程，
     // 避免列表/详情相关推荐卡在 64px 模糊预览上、或因共享图层双录而花屏。
-    val imageLoader = context.imageLoader
     val master = AppSettings.masterImage
     val url = remember(illust.thumbUrl, master) { if (master) illust.masterUrl else illust.coverUrl }
 
     // 信息栏主色：从同一封面取一次（96px 后台解码），按 URL 缓存；信息栏始终显示，底色平滑过渡。
     // 先满足用户可见的封面。成功后再取色，利用同 URL 的 Coil 磁盘缓存，
     // 不让 96px 辅助请求与冷启动封面的下载争夺带宽。
+    val art = remember(url) { ArtworkReflectionState(url) }
+    val scope = androidx.compose.runtime.key(url) { androidx.compose.runtime.rememberCoroutineScope() }
+    val request = remember(context, url) { ImageRequest.Builder(context).data(url).allowHardware(art.strip != null).build() }
     val ratio = targetRatio
     val isDark = NexioTheme.colorScheme.surface.luminance() < 0.5f
     val placeholderColor = if (isDark) Color(0xFF2B2B30) else Color(0xFFE7E7EC)
@@ -161,17 +166,30 @@ fun IllustTile(
                         .background(placeholderColor),
                 ) {
                     AsyncImage(
-                        model = url,
+                        model = request,
                         contentDescription = illust.title,
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
+                        onSuccess = { state ->
+                            val bitmap = (state.result.drawable as? BitmapDrawable)?.bitmap
+                            if (bitmap != null && art.strip == null) scope.launch {
+                                try { art.prepare(bitmap) }
+                                catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+                                catch (_: Exception) { /* Displayed artwork and readable fallback remain. */ }
+                            }
+                        },
                         filterQuality = FilterQuality.Medium,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
+                Spacer(Modifier.height(bandHeight))
+            }
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(bandHeight + 16.dp)) {
+                ArtworkReflectionLayer(art.strip, Modifier.matchParentSize())
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(bandHeight)
+                        .align(Alignment.BottomCenter)
                         
                         .padding(
                             start = if (dense) 8.dp else 12.dp,
@@ -185,7 +203,7 @@ fun IllustTile(
                         text = illust.title.ifBlank { "PID ${illust.id}" },
                         style = if (dense) NexioTheme.textStyles.footnote1 else NexioTheme.textStyles.body2,
                         fontWeight = FontWeight.SemiBold,
-                        color = NexioTheme.colorScheme.onSurface,
+                        color = Color.White,
                         lineHeight = if (dense) 15.sp else TextUnit.Unspecified,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -194,24 +212,18 @@ fun IllustTile(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (showRank && illust.rank > 0) {
-                            NexioText(
-                                text = "#${illust.rank}",
-                                style = NexioTheme.textStyles.footnote2,
-                                color = NexioTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                                lineHeight = if (dense) 13.sp else TextUnit.Unspecified,
-                                maxLines = 1,
-                            )
-                        }
-                        if (!dense) {
+                        if (illust.userName.isNotBlank()) {
                             NexioText(
                                 text = illust.userName,
                                 style = NexioTheme.textStyles.footnote2,
-                                color = NexioTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                color = Color.White.copy(alpha = 0.88f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
+                        }
+                        illust.pageLabel?.let { label ->
+                            NexioText(label, style = NexioTheme.textStyles.footnote2, color = Color.White.copy(alpha = 0.88f), maxLines = 1)
                         }
                         if (illust.bookmarkCount > 0) {
                             Row(
@@ -221,13 +233,13 @@ fun IllustTile(
                                 Icon(
                                     imageVector = NexioIcons.Favorites,
                                     contentDescription = null,
-                                    tint = NexioTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                    tint = Color.White.copy(alpha = 0.88f),
                                     modifier = Modifier.size(if (dense) 10.dp else 12.dp),
                                 )
                                 NexioText(
                                     text = formatCount(illust.bookmarkCount),
                                     style = NexioTheme.textStyles.footnote2,
-                                    color = NexioTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                    color = Color.White.copy(alpha = 0.88f),
                                     lineHeight = if (dense) 13.sp else TextUnit.Unspecified,
                                     maxLines = 1,
                                 )
@@ -245,7 +257,7 @@ fun IllustTile(
                 val syncing = store.syncing(illust.id)
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopStart)
+                        .align(Alignment.TopEnd)
                         .padding(8.dp)
                         .size(if (dense) 26.dp else 30.dp)
                         .clip(androidx.compose.foundation.shape.CircleShape)
@@ -275,23 +287,19 @@ fun IllustTile(
                 }
             }
 
-            // 多页作品角标（漫画 6P \/ 12P）：画在卡片最上层，加载中也显示
-            illust.pageLabel?.let { label ->
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 8.dp, end = 8.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.Black.copy(alpha = 0.42f))
-                        .padding(horizontal = 7.dp, vertical = 2.dp),
-                ) {
-                    NexioText(
-                        text = label,
-                        style = NexioTheme.textStyles.footnote2,
-                        color = Color.White,
-                        lineHeight = 13.sp,
-                        maxLines = 1,
-                    )
+            if (showRank && illust.rank > 0 && !selectionMode) {
+                val rankTone = when (illust.rank) {
+                    1 -> Color(0xFFF0D585)
+                    2 -> Color(0xFFD8E0EA)
+                    3 -> Color(0xFFF2B998)
+                    else -> Color.Black.copy(alpha = 0.46f)
+                }
+                Box(Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(42))
+                    .background(rankTone).padding(horizontal = 8.dp, vertical = 5.dp), contentAlignment = Alignment.Center) {
+                    NexioText(CanvasReflectionMath.rankLabel(illust.rank),
+                        style = NexioTheme.textStyles.body2, fontWeight = FontWeight.SemiBold,
+                        color = if (illust.rank <= 3) Color(0xFF26272A) else Color.White,
+                        maxLines = 1)
                 }
             }
 

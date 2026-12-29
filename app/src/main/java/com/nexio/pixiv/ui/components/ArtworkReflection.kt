@@ -1,0 +1,124 @@
+package com.nexio.pixiv.ui.components
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.util.LruCache
+import androidx.compose.foundation.Canvas as ComposeCanvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** Bottom reflection follows the source artwork; inspired by Pexiov WorkCover (AGPL-3.0).
+ * One small CPU Gaussian strip, taken from the already loaded Coil drawable.
+ */
+internal object CanvasReflectionMath {
+    const val Width = 160
+    const val Height = 64
+    private val kernel = doubleArrayOf(1.0, 4.0, 6.0, 4.0, 1.0).map { it / 16.0 }
+
+    fun rankLabel(rank: Int): String = rank.toString().padStart(2, '0')
+
+    fun sourceTop(width: Int, height: Int): Int = (height - width / 2).coerceAtLeast(0)
+
+    fun mirrorAndBlur(input: IntArray, width: Int, height: Int): IntArray {
+        require(width > 0 && height > 0 && input.size == width * height)
+        var pixels = IntArray(input.size) { i -> input[(height - 1 - i / width) * width + i % width] }
+        // Two separable Gaussian approximations: bounded scratch memory and no large bitmap copies.
+        repeat(2) {
+            pixels = pass(pass(pixels, width, height, horizontal = true), width, height, horizontal = false)
+        }
+        return pixels
+    }
+
+    private fun pass(input: IntArray, width: Int, height: Int, horizontal: Boolean): IntArray =
+        IntArray(input.size) { index ->
+            val x = index % width
+            val y = index / width
+            var a = 0.0; var r = 0.0; var g = 0.0; var b = 0.0
+            for (i in kernel.indices) {
+                val delta = i - 2
+                val sx = if (horizontal) (x + delta).coerceIn(0, width - 1) else x
+                val sy = if (horizontal) y else (y + delta).coerceIn(0, height - 1)
+                val color = input[sy * width + sx]
+                val w = kernel[i]
+                a += ((color ushr 24) and 255) * w
+                r += ((color ushr 16) and 255) * w
+                g += ((color ushr 8) and 255) * w
+                b += (color and 255) * w
+            }
+            ((a + 0.5).toInt() shl 24) or ((r + 0.5).toInt() shl 16) or
+                ((g + 0.5).toInt() shl 8) or (b + 0.5).toInt()
+        }
+}
+
+private val strips = LruCache<String, ImageBitmap>(128)
+private val stripMutex = Mutex()
+
+internal class ArtworkReflectionState(private val url: String) {
+    var strip by mutableStateOf(strips.get(url))
+        private set
+
+    suspend fun prepare(bitmap: Bitmap) {
+        if (strip != null || url.isBlank() || bitmap.isRecycled || bitmap.config == Bitmap.Config.HARDWARE) return
+        strip = withContext(Dispatchers.Default) {
+            stripMutex.withLock {
+                strips.get(url) ?: run {
+                    val width = CanvasReflectionMath.Width
+                    val height = CanvasReflectionMath.Height
+                    val sample = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    Canvas(sample).drawBitmap(bitmap,
+                        Rect(0, CanvasReflectionMath.sourceTop(bitmap.width, bitmap.height), bitmap.width, bitmap.height),
+                        Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
+                    val pixels = IntArray(width * height)
+                    sample.getPixels(pixels, 0, width, 0, 0, width, height)
+                    sample.setPixels(CanvasReflectionMath.mirrorAndBlur(pixels, width, height), 0, width, 0, 0, width, height)
+                    sample.asImageBitmap().also { strips.put(url, it) }
+                }
+            }
+        }
+    }
+}
+
+/** Text is a separate sibling, never blurred. Only the reflected texture and scrim overlap the image. */
+@Composable
+internal fun ArtworkReflectionLayer(strip: ImageBitmap?, modifier: Modifier = Modifier) {
+    ComposeCanvas(
+        modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val edge = (16.dp.toPx() / size.height.coerceAtLeast(1f)).coerceIn(0.01f, 0.95f)
+                drawRect(Brush.verticalGradient(0f to Color.Transparent, edge to Color.Black, 1f to Color.Black),
+                    blendMode = BlendMode.DstIn)
+            },
+    ) {
+        if (strip != null) {
+            drawImage(strip, dstSize = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)),
+                filterQuality = FilterQuality.Low)
+        } else {
+            drawRect(Color(0xFF3D424D))
+        }
+        drawRect(Brush.verticalGradient(
+            0f to Color.Transparent, 0.24f to Color(0x40131822), 0.62f to Color(0xA8141822),
+            1f to Color(0xDD151820),
+        ))
+    }
+}

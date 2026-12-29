@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -25,6 +27,8 @@ import com.haooz.softglass.backdrop.GlassEffectScope
 import com.haooz.softglass.backdrop.drawBackdrop
 import com.haooz.softglass.backdrop.effects.blur
 import com.nexio.pixiv.ui.glass.AppMaterialSettings
+
+internal val LocalWholeHeaderBackdrop = staticCompositionLocalOf { false }
 
 /**
  * One sampled Gaussian layer at constant strength through the actual last chrome row;
@@ -72,6 +76,6 @@ internal fun CodesignHeaderBackdrop(
                     )),
             )
         }
-        content()
+        CompositionLocalProvider(LocalWholeHeaderBackdrop provides true) { content() }
     }
 }
