@@ -75,7 +75,7 @@ import com.haooz.nexioui.icon.extended.Share
 import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.nexio.pixiv.ui.components.CodesignDialog as OverlayDialog
 import com.haooz.nexioui.overlaydialog.overlayDialogBackdrop
-import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
+import com.nexio.pixiv.ui.components.CodesignHeaderBackdrop
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText
 import com.nexio.pixiv.ui.components.CodesignGlassTextButton as TextButton
@@ -232,7 +232,7 @@ fun NovelScreen(
                         .padding(horizontal = 16.dp),
                     contentPadding = PaddingValues(
                         top = subPageTopPadding(hasSmallTitle = false),
-                        bottom = 112.dp,
+                        bottom = com.nexio.pixiv.ui.components.bottomBarContentPadding(),
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -414,8 +414,8 @@ fun NovelScreen(
             overlay = { scrollBehavior, backdrop ->
                 // One shared Gaussian capsule across artwork and novel details.
                 Row(
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                        .padding(horizontal = CanvasDesign.HeaderEdge, vertical = 8.dp)
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .padding(start = CanvasDesign.HeaderEdge, end = CanvasDesign.HeaderEdge, bottom = com.nexio.pixiv.ui.components.bottomFloatingPadding())
                         .widthIn(max = 560.dp).fillMaxWidth()
                         .height(CanvasDesign.NavigationHeight).codesignSurface(backdrop)
                         .padding(CanvasDesign.NavigationInset),
@@ -425,7 +425,7 @@ fun NovelScreen(
                     CodesignDockAction(NexioIcons.Download, t("导出"), { saveTxt() })
                     CodesignDockAction(NexioIcons.Link, t("在浏览器打开"), { openBrowser() })
                     CodesignDockAction(NexioIcons.Share, t("分享"), { share() })
-                    Box(Modifier.weight(1f).height(48.dp).clip(CircleShape)
+                    Box(Modifier.weight(1f).height(CanvasDesign.NavigationItem).clip(CircleShape)
                         .background(NexioTheme.colorScheme.primary)
                         .clickable(role = Role.Button, onClick = onStartReading)
                         .padding(horizontal = 4.dp),
@@ -435,7 +435,7 @@ fun NovelScreen(
                     }
                 }
 
-                                ProgressiveBlurTopBar(
+                                CodesignHeaderBackdrop(
                     backdrop = backdrop,
                     height = documentTopBarBlurHeight(),
                     tintIntensity = 0.12f,

@@ -1,12 +1,15 @@
 package com.nexio.pixiv.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -44,7 +47,7 @@ val LandscapeBarBottomGap: Dp = 6.dp
 internal val LandscapeBarHorizontalPadding = 16.dp
 
 /** 横屏每个页签的设计宽度（缩放前）：横排「图标+文字」需要更宽，96dp × 0.78 ≈ 75dp 视觉。 */
-internal val LandscapeTabWidth = 48.dp
+internal val LandscapeTabWidth = CanvasDesign.NavigationItemWidth
 
 /** 横屏页签图标（设计值，×0.78 ≈ 23dp 视觉，与 MGAide 横屏 25dp 图标同档）。 */
 private val LandscapeTabIconSize = 24.dp
@@ -89,11 +92,12 @@ fun PexiovLandscapeBar(
             .padding(
                 start = LandscapeBarHorizontalPadding,
                 end = LandscapeBarHorizontalPadding,
-                bottom = navBar + LandscapeBarBottomGap,
+                bottom = bottomFloatingPadding(),
             ),
     ) {
         ScaledByDensity(scale = LandscapeContentScale) {
-            Box(modifier = Modifier.fillMaxWidth()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(CanvasDesign.NavigationHeight)) {
+                val navWidth = minOf(maxWidth - CanvasDesign.NavigationAction - CanvasDesign.NavigationActionGap, LandscapeTabWidth * items.size + CanvasDesign.NavigationInset * 2).coerceAtLeast(1.dp)
                 // 左右两块各自以自身底边中心为锚点缩小 + 模糊 + 淡出（MGAide MgLandscapeBottomBar 同款），
                 // 不是整条往一个锚点收；常态下 dockFadeBlur 直接 drawContent，玻璃材质照常实时采样。
                 Box(
@@ -113,13 +117,13 @@ fun PexiovLandscapeBar(
                         horizontal = true,
                         iconSize = LandscapeTabIconSize,
                         labelFontSize = LandscapeTabLabelSize,
-                        modifier = Modifier.width(LandscapeTabWidth * items.size + CanvasDesign.NavigationInset * 2),
+                        modifier = Modifier.width(navWidth),
                         dockBoundsKey = dockBoundsKey,
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
+                        .align(Alignment.CenterEnd)
                         .dockFadeBlur(dockProgress, dockBlurPx, dockScale, originY = 1f)
                         .dockBoundsObserver(searchBoundsKey, fraction = 1f),
                 ) {
@@ -128,7 +132,7 @@ fun PexiovLandscapeBar(
                         backdrop = backdrop,
                         icon = NexioIcons.Basic.Search,
                         contentDescription = "搜索",
-                        buttonHeight = BottomBarHeight,
+                        buttonHeight = CanvasDesign.NavigationAction,
                     )
                 }
             }

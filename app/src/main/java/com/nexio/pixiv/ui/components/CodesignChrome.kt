@@ -1,6 +1,16 @@
 package com.nexio.pixiv.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.border
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -199,13 +209,44 @@ internal fun CodesignPageHeader(
                     .padding(horizontal = CanvasDesign.HeaderTitleInset),
                     contentAlignment = Alignment.CenterStart) {
                     // Text retains its full string in accessibility semantics even when visually ellipsized.
-                    NexioText(detailSubtitle, fontSize = (16f * compactScale).sp,
-                        lineHeight = (20f * compactScale).sp, fontWeight = FontWeight.Medium,
-                        color = NexioTheme.colorScheme.onSurface,
-                        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    CodesignSubtitleText(detailSubtitle, compactScale)
                 }
             }
         }
+    }
+}
+
+
+/** Only an overflowing subtitle moves. Preserve full text semantics; respect system motion scale. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CodesignSubtitleText(title: String, scale: Float) {
+    val textStyle = NexioTheme.textStyles.body2.copy(
+        fontSize = (16f * scale).sp, lineHeight = (20f * scale).sp, fontWeight = FontWeight.Medium,
+    )
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val motionEnabled = android.animation.ValueAnimator.areAnimatorsEnabled()
+    BoxWithConstraints {
+        val bound = with(density) { maxWidth.toPx() }
+        val measured = remember(title, textStyle, density) {
+            measurer.measure(AnnotatedString(title), style = textStyle, maxLines = 1, softWrap = false).size.width
+        }
+        val overflowed = measured > bound && bound > 0f
+        val motion = if (overflowed && motionEnabled) Modifier.fillMaxWidth()
+            .clipToBounds()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val fade = minOf(12.dp.toPx() / size.width.coerceAtLeast(1f), 0.2f)
+                drawRect(Brush.horizontalGradient(0f to Color.Transparent, fade to Color.Black,
+                    1f - fade to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+            }
+            .basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1300, velocity = 22.dp)
+        else Modifier
+        NexioText(title, modifier = motion, style = textStyle,
+            color = NexioTheme.colorScheme.onSurface, maxLines = 1, softWrap = false,
+            overflow = if (overflowed && motionEnabled) TextOverflow.Clip else TextOverflow.Ellipsis)
     }
 }
 

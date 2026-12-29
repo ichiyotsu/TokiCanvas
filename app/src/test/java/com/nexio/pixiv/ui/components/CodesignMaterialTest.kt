@@ -21,16 +21,25 @@ class CodesignMaterialTest {
     }
 
     @Test fun compactIconOnlyNavigationUsesInsetAroundFixedHeightItem() {
-        assertEquals(48.dp, CanvasDesign.NavigationItem)
-        assertEquals(4.dp, CanvasDesign.NavigationInset)
-        assertEquals(56.dp, CanvasDesign.NavigationHeight)
-        assertEquals(48.dp, CanvasDesign.NavigationItemWidth)
+        assertEquals(56.dp, CanvasDesign.NavigationItem)
+        assertEquals(8.dp, CanvasDesign.NavigationInset)
+        assertEquals(72.dp, CanvasDesign.NavigationHeight)
+        assertEquals(64.dp, CanvasDesign.NavigationItemWidth)
         assertEquals(24.dp, CanvasDesign.NavigationIcon)
         assertEquals(0.5.dp, CanvasDesign.GlassEdge)
         assertEquals(0.06f, CanvasDesign.glassEdgeAlpha(false), 0.0001f)
         assertEquals(0.10f, CanvasDesign.glassEdgeAlpha(true), 0.0001f)
         assertEquals(1.5.dp, CanvasDesign.glassElevation(false))
         assertEquals(1.dp, CanvasDesign.glassElevation(true))
+    }
+
+    @Test fun navWidthAndBlurTailAreIndependentOfDeviceWidth() {
+        assertEquals(64.dp, CanvasDesign.navItemWidth(400.dp, 5))
+        assertEquals(60.8.dp, CanvasDesign.navItemWidth(320.dp, 5))
+        assertEquals(144.dp, CanvasDesign.headerBlurHeight(120.dp))
+        assertEquals(248.dp, CanvasDesign.headerBlurHeight(224.dp))
+        assertEquals(1.10f, CanvasDesign.stretchScaleX(1f), 0.001f)
+        assertEquals(1.08f, CanvasDesign.stretchScaleY(2f), 0.001f)
     }
 
     @Test fun detailSubtitleAddsExactlyOneIndependentRow() {

@@ -68,7 +68,7 @@ import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.icon.extended.Filter
 import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.overlaydialog.NexioPopupHost
-import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
+import com.nexio.pixiv.ui.components.CodesignHeaderBackdrop
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.searchbar.InputField
@@ -1045,9 +1045,9 @@ fun SearchScreen(
             },
             headerBlur = { scrollBehavior, backdrop ->
                 // 顶栏渐进模糊：采搜索页内容层，位于头部玻璃控件之下，只糊穿过的列表内容
-                ProgressiveBlurTopBar(
+                CodesignHeaderBackdrop(
                     backdrop = backdrop,
-                    height = statusBar + headerHeight + 4.dp,
+                    height = statusBar + headerHeight + com.nexio.pixiv.ui.components.CanvasDesign.HeaderFadeExtent,
                     tintIntensity = 0.10f,
                     resampleKey = resampleEpoch.intValue,
                     sampleTrack = {

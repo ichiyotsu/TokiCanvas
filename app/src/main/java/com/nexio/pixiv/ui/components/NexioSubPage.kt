@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.navstack.LocalContentFrozen
-import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
+import com.nexio.pixiv.ui.components.CodesignHeaderBackdrop
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.haooz.softglass.backdrop.LocalGlassInTransit
@@ -53,9 +53,10 @@ fun NexioSubPage(
                 content(sb, pageBackdrop, resampleEpoch)
             },
             overlay = { sb, backdrop ->
-                ProgressiveBlurTopBar(
+                CodesignHeaderBackdrop(
                     backdrop = backdrop,
                     height = documentTopBarBlurHeight(),
+                    drawLayer = headerOverlay == null,
                     tintIntensity = 0.12f,
                     resampleKey = resampleEpoch,
                     sampleTrack = {

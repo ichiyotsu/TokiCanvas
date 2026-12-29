@@ -61,13 +61,13 @@ import com.haooz.softglass.backdrop.GlassBackdrop
 import com.nexio.pixiv.ui.morph.BottomDockBounds
 
 /** 编辑底栏按钮高度。主导航胶囊为 56dp（48dp 内容+双侧4dp）。 */
-val BottomBarHeight: Dp = 56.dp
+val BottomBarHeight: Dp = CanvasDesign.NavigationHeight
 
 /** 底栏与屏幕底边的间隙。 */
 val BottomBarBottomGap: Dp = 8.dp
 
 /** 五项共享按钮宽度与手势坐标。 */
-internal const val PillWidthFraction = 0.84f
+internal const val PillWidthFraction = 1f
 
 /** 当前主界面是否有底栏（平板走侧栏时为 false）；列表底部留白按它算。 */
 val LocalHasBottomBar = staticCompositionLocalOf { true }
@@ -78,7 +78,7 @@ val LocalHasBottomBar = staticCompositionLocalOf { true }
  */
 @Composable
 fun bottomBarContentPadding(): Dp {
-    return maxOf(104.dp, CanvasDesign.NavigationHeight + bottomFloatingPadding() + 16.dp)
+    return CanvasDesign.NavigationHeight + bottomFloatingPadding() + 16.dp
 }
 
 @Composable
@@ -126,10 +126,9 @@ fun PexiovBottomBar(
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // Same sizing rule as FloatingNavBar: 64dp nominal widths, shrink only
         // for narrow devices. Canvas owns five entries rather than Music's three.
-        val available = maxOf(maxWidth * pillWidthFraction, CanvasDesign.NavigationItem * items.size + CanvasDesign.NavigationInset * 2).coerceAtMost(maxWidth).coerceAtLeast(1.dp)
+        val available = (maxWidth * pillWidthFraction).coerceAtMost(maxWidth).coerceAtLeast(1.dp)
         val inset = CanvasDesign.NavigationInset
-        val itemWidth = minOf(CanvasDesign.NavigationItemWidth,
-            ((available - inset * 2) / items.size).coerceAtLeast(1.dp))
+        val itemWidth = CanvasDesign.navItemWidth(available, items.size)
         val itemHeight = (height - inset * 2).coerceAtLeast(1.dp)
         val itemWidthPx = with(LocalDensity.current) { itemWidth.toPx() }
         val width = itemWidth * items.size + inset * 2

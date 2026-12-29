@@ -310,6 +310,12 @@ fun RankingScreen(
             }
             }
             if (!selection.editing) {
+                com.nexio.pixiv.ui.components.CodesignHeaderBackdrop(
+                    backdrop = chromeBackdrop,
+                    height = filterTop + 8.dp + filterHeight + com.nexio.pixiv.ui.components.CanvasDesign.HeaderFadeExtent,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    sampleTrack = { scrollBehavior.edge.scrolledPx + scrollBehavior.edge.overScrollPx },
+                ) {}
                 Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = filterTop + 8.dp)
                     .onSizeChanged { filterHeight = with(density) { it.height.toDp() } }) {
                     RankingHeader(

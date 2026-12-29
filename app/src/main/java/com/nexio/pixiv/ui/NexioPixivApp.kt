@@ -1165,6 +1165,7 @@ private fun NexioPixivAppContent(
                                                     onSelect = ::selectTab,
                                                     backdrop = dockBackdrop,
                                                     dockBoundsKey = HomeDockBoundsKey,
+                                                    modifier = Modifier.padding(horizontal = 16.dp),
                                                 )
                                             }
                                         }
@@ -1214,6 +1215,12 @@ private fun NexioPixivAppContent(
                                         sampleTrack = tabletNavExpandSampleTrack,
                                         onSearch = { push(Page.Search) },
                                         showActions = CanvasHomeNavigation.searchPlacement(navigationSurface, activeTab) == CanvasSearchPlacement.HEADER,
+                                        pageOwnsBlur = activeEditBar?.visible != true && when (activeTab) {
+                                            HomeTab.RECOMMEND -> AuthManager.isLoggedIn
+                                            HomeTab.RANKING, HomeTab.FAVORITES -> true
+                                            HomeTab.FEED -> FollowFeed.owner > 0L && FollowFeed.owner == feedViewModel.owner && feedTabs().size > 1
+                                            HomeTab.PROFILE -> false
+                                        },
                                     )
                                 }
                             },

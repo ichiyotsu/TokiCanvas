@@ -420,6 +420,12 @@ internal fun FeedScreen(
                     }
                 }
                 if (showTabs && !selection.editing) {
+                com.nexio.pixiv.ui.components.CodesignHeaderBackdrop(
+                    backdrop = tabsBackdrop,
+                    height = top + 8.dp + filterHeight + com.nexio.pixiv.ui.components.CanvasDesign.HeaderFadeExtent,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    sampleTrack = { scrollBehavior.edge.scrolledPx + scrollBehavior.edge.overScrollPx },
+                ) {}
                     FeedGlassTabs(
                         viewModel = viewModel, backdrop = tabsBackdrop,
                         modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()

@@ -17,6 +17,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -79,6 +82,8 @@ fun DetailPageBackdrop(
 ) {
     val contentBackdrop = rememberLayerBackdrop()
     val headerExtent = CanvasDesign.headerExtent(subtitle)
+    val density = LocalDensity.current
+    var headerOverlayHeight by remember { mutableStateOf(0.dp) }
     val scrollBehavior = com.haooz.nexioui.topappbar.rememberSharedScrollBehavior()
     val noneTier = AppMaterialSettings.isNoneTier()
     val mustRecord = rememberDocumentMustRecord(scrollBehavior, extraMustRecord)
@@ -116,6 +121,13 @@ fun DetailPageBackdrop(
             if (headerOverlay != null) {
                 val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                 val showTopBar = overlayTopBar
+                if (headerBlur == null) {
+                    CodesignHeaderBackdrop(
+                        backdrop = contentBackdrop,
+                        height = CanvasDesign.headerBlurHeight(statusBar + (if (showTopBar) headerExtent else 0.dp) + headerOverlayHeight),
+                        sampleTrack = { scrollBehavior.edge.scrolledPx + scrollBehavior.edge.overScrollPx },
+                    ) {}
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -128,7 +140,7 @@ fun DetailPageBackdrop(
                             } else {
                                 Modifier.padding(top = statusBar)
                             },
-                        ),
+                        ).onSizeChanged { headerOverlayHeight = with(density) { it.height.toDp() } },
                 ) {
                     headerOverlay(scrollBehavior, contentBackdrop)
                 }
@@ -180,9 +192,5 @@ fun rememberDocumentMustRecord(
 fun documentTopBarBlurHeight(): Dp {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val headerExtent = LocalDocumentHeaderExtent.current
-    return if (statusBar > 0.dp || headerExtent > CanvasDesign.HeaderExtent) {
-        headerExtent + 12.dp + statusBar
-    } else {
-        Dp.Unspecified
-    }
+    return CanvasDesign.headerBlurHeight(statusBar + headerExtent)
 }

@@ -57,7 +57,7 @@ import com.haooz.nexioui.icon.extended.Show
 import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.nativetextfield.NativeTextField
 import com.haooz.nexioui.overlaydialog.NexioPopupHost
-import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
+import com.nexio.pixiv.ui.components.CodesignHeaderBackdrop
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText
@@ -547,7 +547,7 @@ fun AiScreen(
             // 顶栏渐进模糊带（Nexio DocumentPageScaffold 槽位）
             headerBlur = { scrollBehavior, backdrop ->
                                 val baseBlur = documentTopBarBlurHeight()
-                ProgressiveBlurTopBar(
+                CodesignHeaderBackdrop(
                     backdrop = backdrop,
                     height = baseBlur,
                     tintIntensity = 0.12f,

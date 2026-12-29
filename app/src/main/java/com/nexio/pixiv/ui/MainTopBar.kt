@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Search
-import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
+import com.nexio.pixiv.ui.components.CodesignHeaderBackdrop
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.nexioui.topbarmaterial.TopBarMaterialState
 import com.haooz.softglass.backdrop.GlassBackdrop
@@ -29,12 +29,13 @@ internal fun MainTopBar(
     sampleTrack: () -> Float,
     onSearch: () -> Unit,
     showActions: Boolean,
+    pageOwnsBlur: Boolean = false,
 ) {
     val windowForm = rememberPexiovWindowForm()
     val trailing: (@Composable () -> Unit)? = if (showActions) {
         { CodesignIconButton(NexioIcons.Basic.Search, t("搜索"), contentBackdrop, onSearch) }
     } else null
-    ProgressiveBlurTopBar(
+    CodesignHeaderBackdrop(
         backdrop = contentBackdrop,
         height = documentTopBarBlurHeight(),
         tintIntensity = 0.12f,
@@ -44,6 +45,7 @@ internal fun MainTopBar(
                 scrollBehavior.edge.overScrollPx + sampleTrack()
         },
         useFakeProgressiveBlur = true,
+        drawLayer = !pageOwnsBlur,
     ) {
         CodesignPageHeader(
             title = title,

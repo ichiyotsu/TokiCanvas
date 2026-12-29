@@ -22,6 +22,9 @@ import com.haooz.softglass.shape.ContinuousRoundedRectangle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -81,11 +84,18 @@ internal object CanvasDesign {
     val SubtitleExtent = 56.dp
     fun headerExtent(subtitle: String?): Dp = HeaderExtent + if (subtitle.isNullOrBlank()) 0.dp else SubtitleExtent
     // Compact icon-only dock: 48dp selection + 4dp inset, 56dp outer extent.
-    val NavigationItem = 48.dp
-    val NavigationInset = 4.dp
+    val NavigationItem = 56.dp
+    val NavigationInset = 8.dp
     val NavigationHeight = NavigationItem + NavigationInset * 2
-    val NavigationItemWidth = 48.dp
+    val NavigationItemWidth = 64.dp
     val NavigationIcon = 24.dp
+    val NavigationAction = 56.dp
+    val NavigationActionGap = 8.dp
+    val HeaderFadeExtent = 24.dp
+    fun navItemWidth(available: Dp, count: Int): Dp = if (count <= 0) 0.dp else minOf(NavigationItemWidth, ((available - NavigationInset * 2) / count).coerceAtLeast(1.dp))
+    fun headerBlurHeight(boundary: Dp): Dp = boundary + HeaderFadeExtent
+    fun stretchScaleX(progress: Float): Float = 1f + 0.10f * progress.coerceIn(0f, 1f)
+    fun stretchScaleY(progress: Float): Float = 1f + 0.08f * progress.coerceIn(0f, 1f)
     val GlassEdge = 0.5.dp
     fun glassEdgeAlpha(dark: Boolean): Float = if (dark) 0.10f else 0.06f
     fun glassElevation(dark: Boolean): Dp = if (dark) 1.dp else 1.5.dp
@@ -460,6 +470,10 @@ fun CodesignToolbarIcon(
     val haptic = LocalHapticFeedback.current
     val dark = NexioTheme.isDark
     val latestFrozen by rememberUpdatedState(pressFrozen)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val stretch by animateFloatAsState(if (enabled && pressed && !pressFrozen() && android.animation.ValueAnimator.areAnimatorsEnabled()) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.98f, stiffness = 500f), label = "codesignPressStretch")
     val highlight = remember(scope, dark, highlightRadiusScale) {
         InteractiveHighlight(animationScope = scope, isDark = { dark },
             radiusScale = { highlightRadiusScale }, pressFrozen = { latestFrozen() },
@@ -470,9 +484,9 @@ fun CodesignToolbarIcon(
         else (fill as? CustomizeFill)?.color
     Box(modifier.then(exclusion).wrapContentSize().size(buttonHeight)
         .graphicsLayer {
-            val press = if (latestFrozen()) 0f else highlight.pressProgress
-            scaleX = 1f + 0.025f * press
-            scaleY = scaleX
+            val press = if (latestFrozen()) 0f else stretch
+            scaleX = CanvasDesign.stretchScaleX(press)
+            scaleY = CanvasDesign.stretchScaleY(press)
             alpha = contentAlpha.coerceIn(0f, 1f)
         }, contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().codesignSurface(backdrop, CircleShape, customColor,
@@ -481,7 +495,7 @@ fun CodesignToolbarIcon(
             .then(highlight.modifier)
             .then(if (enabled) highlight.gestureModifier else Modifier)
             .clickable(enabled = enabled, role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() }, indication = null,
+                interactionSource = interactionSource, indication = null,
                 onClick = {
                     if (performHapticFeedback) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     onClick()

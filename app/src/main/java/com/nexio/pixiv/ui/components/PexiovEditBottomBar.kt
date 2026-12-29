@@ -81,7 +81,7 @@ import kotlin.math.roundToInt
  */
 
 /** 竖屏胶囊宽度沿用主页底栏的 84%（与 [PexiovBottomBar] 同一视觉宽度）。 */
-private const val EditBarPillWidthFraction = 0.84f
+private const val EditBarPillWidthFraction = 1f
 
 /** 编辑底栏的一个动作条目（纯展示信息，点击由 [EditBarHost.onAction] 按索引实时分发）。 */
 @Immutable
@@ -181,7 +181,8 @@ fun PexiovEditBottomBar(
     val density = LocalDensity.current
     // 上升 / 下降行程：自身视觉高度 + 下沿间隙 + 导航条，从完全在屏幕外升到位。
     val visualHeight = if (landscape) BottomBarHeight * LandscapeContentScale else BottomBarHeight
-    val risePx = with(density) { (visualHeight + gap + navBar).toPx() }
+    val floatingBottom = bottomFloatingPadding()
+    val risePx = with(density) { (visualHeight + floatingBottom).toPx() }
 
     Box(
         modifier = modifier
@@ -195,7 +196,7 @@ fun PexiovEditBottomBar(
                 scale = { 1f - (1f - DockExitScale) * exit },
                 originY = 1f,
             )
-            .padding(bottom = navBar + gap),
+            .padding(bottom = floatingBottom),
         contentAlignment = Alignment.Center,
     ) {
         if (landscape) {
@@ -212,7 +213,7 @@ fun PexiovEditBottomBar(
                         onAction = onAction,
                         landscape = true,
                         modifier = Modifier
-                            .width(LandscapeTabWidth * actions.size)
+                            .width(LandscapeTabWidth * actions.size + CanvasDesign.NavigationInset * 2)
                             .height(BottomBarHeight),
                     )
                 }
@@ -226,7 +227,7 @@ fun PexiovEditBottomBar(
                     onAction = onAction,
                     landscape = false,
                     modifier = Modifier
-                        .width(maxWidth * EditBarPillWidthFraction)
+                        .width(minOf(maxWidth, CanvasDesign.NavigationItemWidth * actions.size + CanvasDesign.NavigationInset * 2))
                         .height(BottomBarHeight),
                 )
             }
@@ -250,7 +251,7 @@ private fun EditBarPill(
 ) {
     Box(modifier = modifier.codesignSurface(backdrop)) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxSize().padding(CanvasDesign.NavigationInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             actions.forEachIndexed { index, action ->

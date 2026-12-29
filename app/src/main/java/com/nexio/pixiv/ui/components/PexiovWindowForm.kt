@@ -72,7 +72,7 @@ fun rememberIsWideWindow(): Boolean = rememberPexiovWindowForm().isWideWindow
 @Composable
 fun landscapeContentBottomPadding(): Dp {
     val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return LandscapeBarHeight + LandscapeBarBottomGap + navBar + 12.dp
+    return bottomBarContentPadding()
 }
 
 /** 供页面按「当前是否手机横屏」取不同列数时使用：手机横屏至少给 [min] 列，否则沿用用户设置。 */

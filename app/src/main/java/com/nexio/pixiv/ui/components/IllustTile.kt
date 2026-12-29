@@ -123,23 +123,11 @@ fun IllustTile(
     val url = remember(illust.thumbUrl, master) { if (master) illust.masterUrl else illust.coverUrl }
 
     // 信息栏主色：从同一封面取一次（96px 后台解码），按 URL 缓存；信息栏始终显示，底色平滑过渡。
-    var infoColor by remember(url) { mutableStateOf(TileColors.peek(url)) }
     // 先满足用户可见的封面。成功后再取色，利用同 URL 的 Coil 磁盘缓存，
     // 不让 96px 辅助请求与冷启动封面的下载争夺带宽。
-    var coverReady by remember(url) { mutableStateOf(false) }
-    LaunchedEffect(url, coverReady) {
-        if (infoColor == null) {
-            infoColor = TileColors.load(context.applicationContext, imageLoader, url, coverReady)
-        }
-    }
     val ratio = targetRatio
     val isDark = NexioTheme.colorScheme.surface.luminance() < 0.5f
     val placeholderColor = if (isDark) Color(0xFF2B2B30) else Color(0xFFE7E7EC)
-    val bandColor = animateColorAsState(
-        targetValue = infoColor ?: if (isDark) Color(0xFF3F3F46) else Color(0xFF6B7280),
-        animationSpec = tween(durationMillis = 280),
-        label = "tileBandColor",
-    )
     val accent = NexioTheme.colorScheme.primary
     // 一镜到底源只挂一个稳定节点：图片槽外层 Box 或整张卡片，不再同时挂在预览图和正式图两层上。
     val morphBounds = rememberMorphSourceBounds(if (morphFromImage) 14f else 20f)
@@ -175,7 +163,6 @@ fun IllustTile(
                     AsyncImage(
                         model = url,
                         contentDescription = illust.title,
-                        onSuccess = { coverReady = true },
                         contentScale = ContentScale.Crop,
                         filterQuality = FilterQuality.Medium,
                         modifier = Modifier.fillMaxSize(),
@@ -185,7 +172,7 @@ fun IllustTile(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(bandHeight)
-                        .background(bandColor.value)
+                        
                         .padding(
                             start = if (dense) 8.dp else 12.dp,
                             end = if (dense) 8.dp else 12.dp,
@@ -195,10 +182,10 @@ fun IllustTile(
                     verticalArrangement = if (dense) Arrangement.Top else Arrangement.Center,
                 ) {
                     NexioText(
-                        text = illust.title,
+                        text = illust.title.ifBlank { "PID ${illust.id}" },
                         style = if (dense) NexioTheme.textStyles.footnote1 else NexioTheme.textStyles.body2,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        color = NexioTheme.colorScheme.onSurface,
                         lineHeight = if (dense) 15.sp else TextUnit.Unspecified,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -211,7 +198,7 @@ fun IllustTile(
                             NexioText(
                                 text = "#${illust.rank}",
                                 style = NexioTheme.textStyles.footnote2,
-                                color = Color.White.copy(alpha = 0.72f),
+                                color = NexioTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                 lineHeight = if (dense) 13.sp else TextUnit.Unspecified,
                                 maxLines = 1,
                             )
@@ -220,7 +207,7 @@ fun IllustTile(
                             NexioText(
                                 text = illust.userName,
                                 style = NexioTheme.textStyles.footnote2,
-                                color = Color.White.copy(alpha = 0.72f),
+                                color = NexioTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
@@ -234,13 +221,13 @@ fun IllustTile(
                                 Icon(
                                     imageVector = NexioIcons.Favorites,
                                     contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.72f),
+                                    tint = NexioTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                     modifier = Modifier.size(if (dense) 10.dp else 12.dp),
                                 )
                                 NexioText(
                                     text = formatCount(illust.bookmarkCount),
                                     style = NexioTheme.textStyles.footnote2,
-                                    color = Color.White.copy(alpha = 0.72f),
+                                    color = NexioTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                     lineHeight = if (dense) 13.sp else TextUnit.Unspecified,
                                     maxLines = 1,
                                 )

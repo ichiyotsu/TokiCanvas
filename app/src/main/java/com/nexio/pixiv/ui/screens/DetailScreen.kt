@@ -109,7 +109,7 @@ import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.navstack.LocalContentFrozen
 import com.haooz.nexioui.navstack.LocalPageVisible
 import com.haooz.nexioui.overlaydialog.NexioPopupHost
-import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
+import com.nexio.pixiv.ui.components.CodesignHeaderBackdrop
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.nexio.pixiv.ui.components.CodesignSectionTitle as SmallTitle
@@ -418,7 +418,7 @@ private fun DetailContent(
                     .collapsibleTopInset(scrollBehavior)
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(top = subPageTopPadding(hasSmallTitle = false), bottom = 200.dp),
+                contentPadding = PaddingValues(top = subPageTopPadding(hasSmallTitle = false), bottom = com.nexio.pixiv.ui.components.bottomBarContentPadding()),
                 verticalItemSpacing = 10.dp,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -481,12 +481,12 @@ private fun DetailContent(
 
                 // ── 标题 · 作者 · 标签 · PID · 简介 ─────────────────────────
                 item(span = StaggeredGridItemSpan.FullLine) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
+                    Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            NexioText(text = detail.title, style = NexioTheme.textStyles.headline1)
+                            NexioText(text = detail.title.ifBlank { "PID ${detail.id}" }, style = NexioTheme.textStyles.title3,
+                                maxLines = if (infoExpanded) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
                             AuthorRow(
                                 userName = detail.userName,
                                 userId = detail.userId,
@@ -554,7 +554,6 @@ private fun DetailContent(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                    }
                 }
 
                 if (series != null) {
@@ -670,7 +669,7 @@ private fun DetailContent(
             }
         },
         overlay = { scrollBehavior, backdrop ->
-                        ProgressiveBlurTopBar(
+                        CodesignHeaderBackdrop(
                 backdrop = backdrop,
                 height = documentTopBarBlurHeight(),
                 tintIntensity = 0.12f,
@@ -1104,8 +1103,7 @@ private fun DetailBottomBar(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = CanvasDesign.HeaderEdge, vertical = 8.dp)
+                .padding(start = CanvasDesign.HeaderEdge, end = CanvasDesign.HeaderEdge, bottom = com.nexio.pixiv.ui.components.bottomFloatingPadding())
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
                 .height(CanvasDesign.NavigationHeight)
@@ -1147,7 +1145,7 @@ private fun DetailBottomBar(
                     label = t("漫画翻译"),
                 )
             }
-            Box(modifier = Modifier.weight(1f).height(48.dp)
+            Box(modifier = Modifier.weight(1f).height(CanvasDesign.NavigationItem)
                 .clip(CircleShape)
                 .background(NexioTheme.colorScheme.primary)
                 .clickable(role = Role.Button) {
