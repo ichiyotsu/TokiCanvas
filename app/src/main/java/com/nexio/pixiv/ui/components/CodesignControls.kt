@@ -16,6 +16,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import com.haooz.softglass.shape.ContinuousRoundedRectangle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -74,11 +77,15 @@ internal object CanvasDesign {
     val HeaderEdge = 24.dp
     val HeaderGap = 12.dp
     val HeaderTitleInset = 16.dp
-    // Compact labeled dock: 48dp selection + 4dp inset, 56dp outer extent.
+    // Compact icon-only dock: 48dp selection + 4dp inset, 56dp outer extent.
     val NavigationItem = 48.dp
     val NavigationInset = 4.dp
     val NavigationHeight = NavigationItem + NavigationInset * 2
-    val NavigationItemWidth = 64.dp
+    val NavigationItemWidth = 48.dp
+    val NavigationIcon = 24.dp
+    val GlassEdge = 0.5.dp
+    fun glassEdgeAlpha(dark: Boolean): Float = if (dark) 0.10f else 0.06f
+    fun glassElevation(dark: Boolean): Dp = if (dark) 1.dp else 1.5.dp
     val GroupGap = 8.dp
     val GroupRadius = 20.dp
     val InnerRadius = 8.dp
@@ -318,7 +325,9 @@ fun CodesignDialog(
     renderInRootScaffold: Boolean = true,
     content: @Composable () -> Unit,
 ) = RenderDialog(
-    show, modifier, title, titleColor, summary, summaryColor, backgroundColor,
+    show, modifier.shadow(CanvasDesign.glassElevation(NexioTheme.isDark), ContinuousRoundedRectangle(DialogDefaults.CornerRadius), clip = false)
+        .border(CanvasDesign.GlassEdge, NexioTheme.colorScheme.onSurface.copy(alpha = CanvasDesign.glassEdgeAlpha(NexioTheme.isDark)), ContinuousRoundedRectangle(DialogDefaults.CornerRadius)),
+    title, titleColor, summary, summaryColor, backgroundColor,
     liquidGlassBackdrop, enableWindowDim, onDismissRequest, onDismissFinished,
     enablePredictiveBackGesture, outsideMargin, insideMargin, defaultWindowInsetsPadding,
     renderInRootScaffold, content,

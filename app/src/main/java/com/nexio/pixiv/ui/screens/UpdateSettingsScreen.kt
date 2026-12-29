@@ -50,7 +50,7 @@ internal fun UpdateSettingsScreen(onBack: () -> Unit) {
                     modifier = Modifier.preferenceClip(RowPosition.Last),
                 )
             }
-            Hint(t("更新只从 GitHub 正式版 Release 获取，下载前会校验 SHA-256 和签名喵。"))
+            Hint("只检查 TokiCanvas GitHub Test 预览版，安装前校验 SHA-256、包名、版本和签名。")
         }
     }
 }

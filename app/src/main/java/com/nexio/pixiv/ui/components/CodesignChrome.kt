@@ -80,17 +80,10 @@ internal fun Modifier.codesignSurface(
     val tint = veilOverride ?: if (dark) Color(0xFF54545A) else Color(0xFFF7F7F8)
     val solid = material.blurDp == 0 || !AppMaterialSettings.isFrostedCapable()
     val alpha = backdropAlpha.coerceIn(0f, 1f)
-    val rim = remember(dark, alpha) {
-        Brush.linearGradient(
-            if (dark) listOf(Color.White.copy(alpha = 0.42f * alpha),
-                Color.White.copy(alpha = 0.10f * alpha), Color.White.copy(alpha = 0.28f * alpha))
-            else listOf(Color.White.copy(alpha = 0.90f * alpha),
-                Color(0xFFB9B9C1).copy(alpha = 0.30f * alpha), Color.White.copy(alpha = 0.68f * alpha)),
-        )
-    }
-    val base = if (shadowAlpha > 0f) shadow((if (dark) 2.25.dp else 3.dp) * shadowAlpha.coerceIn(0f, 1f), shape, clip = false) else this
+    val rim = NexioTheme.colorScheme.onSurface.copy(alpha = CanvasDesign.glassEdgeAlpha(dark) * alpha)
+    val base = if (shadowAlpha > 0f) shadow(CanvasDesign.glassElevation(dark) * shadowAlpha.coerceIn(0f, 1f), shape, clip = false) else this
     if (solid) return base.clip(shape).background(tint.copy(alpha = alpha))
-        .border(0.5.dp, rim, shape)
+        .border(CanvasDesign.GlassEdge, rim, shape)
     val shapeBlock: () -> Shape = remember(shape) { { shape } }
     val effects: GlassEffectScope.() -> Unit = remember(material.blurDp) {
         { blur(material.blurDp.dp.toPx()) }
@@ -107,7 +100,7 @@ internal fun Modifier.codesignSurface(
         layerBlock = { this.alpha = alpha },
         melt = false,
         pressLight = null,
-    ).clip(shape).border(0.8.dp, rim, shape)
+    ).clip(shape).border(CanvasDesign.GlassEdge, rim, shape)
 }
 
 @Composable

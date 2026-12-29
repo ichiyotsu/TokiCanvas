@@ -117,7 +117,9 @@ object AppMaterialSettings {
         isDark = isDark,
         fill = fill,
         tone = tone,
-    ).copy(refractionScale = 0f, liquidRefraction = false)
+    ).copy(refractionScale = 0f, liquidRefraction = false, edgeHighlight = false,
+        lightIntensity = 0f, lightOppositeIntensity = 0f, reflectionStrength = 0f,
+        reflectionLighten = 0f, pressLightCenterStrength = 0f)
 
     /** Floating controls use the shared high Gaussian radius. */
     fun glassBlurDp(): Float = when (level) {

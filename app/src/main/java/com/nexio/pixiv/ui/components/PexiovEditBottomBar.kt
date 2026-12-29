@@ -248,72 +248,7 @@ private fun EditBarPill(
     landscape: Boolean,
     modifier: Modifier,
 ) {
-    if (AppMaterialSettings.isLiquidTier()) {
-        LiquidGlassBottomBar(
-            selectedTabIndex = { 0 },
-            onTabSelected = {},
-            backdrop = backdrop,
-            tabsCount = actions.size,
-            modifier = modifier,
-            barHeight = BottomBarHeight,
-            sliderHeight = BottomBarHeight - 8.dp,
-            showSlider = false,
-        ) {
-            actions.forEachIndexed { index, action ->
-                EditBarActionItem(
-                    action = action,
-                    index = index,
-                    onAction = onAction,
-                    landscape = landscape,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        return
-    }
-    val isLight = !NexioTheme.isDark
-    val glassOn = AppMaterialSettings.glassEffectsEnabled()
-    val glassBlur = AppMaterialSettings.glassBlurDp()
-    val staticStyle = remember(isLight) {
-        AppMaterialSettings.chromeGlassStyle(
-            base = NexioGlassStyle,
-            isDark = !isLight,
-            fill = BarFill,
-            tone = BrightLargeTone,
-        )
-    }
-    val effects: GlassEffectScope.() -> Unit = remember(glassBlur, glassOn, staticStyle) {
-        {
-            if (glassOn) {
-                blur(glassBlur.dp.toPx(), TileMode.Mirror)
-                padding = 0f
-                runtimeShaderEffect(
-                    key = "PexiovEditBarGlass",
-                    shaderString = SOFT_GLASS_LIVE_SHADER,
-                    uniformShaderName = "content",
-                ) {
-                    applySoftGlass(style = staticStyle, width = size.width, height = size.height)
-                }
-            }
-        }
-    }
-    val capsuleColor = if (isLight) {
-        Color(0xFFFAFAFA).copy(alpha = AppMaterialSettings.solidSurfaceAlpha(0.5f))
-    } else {
-        Color(0xFF242424).copy(alpha = AppMaterialSettings.solidSurfaceAlpha(0.6f))
-    }
-    val surface: DrawScope.() -> Unit = remember(capsuleColor) { { drawRect(capsuleColor) } }
-    val capsuleShape: () -> Shape = remember { { ContinuousCapsule() } }
-    Box(
-        modifier = modifier.drawBackdrop(
-            backdrop = backdrop,
-            shape = capsuleShape,
-            effects = effects,
-            onDrawSurface = if (glassOn) null else surface,
-            // 与 NexioUI BottomBar 一致：底栏控件参与玻璃融球
-            melt = glassOn,
-        ),
-    ) {
+    Box(modifier = modifier.codesignSurface(backdrop)) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -367,24 +302,8 @@ private fun EditBarActionItem(
             scaleY = scale
             translationY = (1f - scale) * 10.dp.toPx()
         }
-        if (landscape) {
-            Row(
-                modifier = pressGraphics,
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                EditBarActionIcon(action)
-                EditBarActionLabel(action)
-            }
-        } else {
-            Column(
-                modifier = pressGraphics,
-                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                EditBarActionIcon(action)
-                EditBarActionLabel(action)
-            }
+        Box(modifier = pressGraphics, contentAlignment = Alignment.Center) {
+            EditBarActionIcon(action)
         }
     }
 }

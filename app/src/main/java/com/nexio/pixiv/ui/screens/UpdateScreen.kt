@@ -15,6 +15,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import com.nexio.pixiv.ui.components.CanvasDesign
+import com.nexio.pixiv.ui.components.codesignSurface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -63,6 +65,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -172,7 +175,6 @@ import com.nexio.pixiv.ui.components.AppIcon
 import com.nexio.pixiv.ui.components.DetailPageBackdrop
 import com.nexio.pixiv.ui.components.documentTopBarBlurHeight
 import com.nexio.pixiv.ui.data.ChangelogEntry
-import com.nexio.pixiv.ui.data.changelogData
 import com.nexio.pixiv.ui.glass.AppMaterialSettings
 import android.content.Intent
 import android.net.Uri
@@ -242,25 +244,21 @@ private fun versionCore(version: String): String? {
 }
 
 /** 当前版本对应的更新日志：先按完整版本号匹配，再退回前两位，最后取最新一条。 */
-private fun changelogFor(version: String): ChangelogEntry? {
-    val core = versionCore(version)
-    if (core != null) {
-        changelogData.firstOrNull { versionCore(it.version) == core }?.let { return it }
-    }
-    val parts = (core ?: return changelogData.firstOrNull()).split('.')
-    if (parts.size >= 2) {
-        val key = "${parts[0]}.${parts[1]}"
-        changelogData.firstOrNull { entry ->
-            val c = versionCore(entry.version) ?: return@firstOrNull false
-            c == key || c.startsWith("$key.")
-        }?.let { return it }
-    }
-    return changelogData.firstOrNull()
-}
+private val canvasChangelog = listOf(
+    ChangelogEntry("Test.6", "", listOf(
+        "主导航采用图标胶囊，保留辅助功能标签；统一柔和玻璃轮廓。",
+        "搜索范围与排行筛选改进，完善预览版检查、下载校验及安装交接。",
+        "优化阅读和独立产品导航结构。",
+    )),
+    ChangelogEntry("Test.5", "", listOf("悬浮分类栏、详情动作胶囊与高斯材质统一。")),
+)
+
+private fun changelogFor(version: String): ChangelogEntry? =
+    canvasChangelog.firstOrNull { it.version == version.removePrefix("preview-") }
 
 /** 带 `v` 前缀的版本号；非数字版本原样返回。 */
 private fun displayVersion(version: String): String {
-    val raw = version.trim().substringBefore('T').trim()
+    val raw = version.trim().removePrefix("preview-")
     val first = raw.firstOrNull() ?: return raw
     return if (first.isDigit()) "v$raw" else raw
 }
@@ -464,32 +462,7 @@ internal fun UpdateScreen(
         updates.error?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
     }
 
-    // ── 安装交接：权限申请 + 拉起系统安装器（与 UpdateHost 同一套流程，页面内直接走）──
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val lifecycleState by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
-    val foreground = lifecycleState == Lifecycle.State.RESUMED
-    fun canInstall() = runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        updates.permissionResult(canInstall())
-    }
-    LaunchedEffect(updates.installRequested, foreground) {
-        if (!foreground || !updates.installRequested) return@LaunchedEffect
-        try {
-            val file = checkNotNull(updates.apk)
-            if (canInstall()) {
-                updates.handOff(permission = false)
-                context.startActivity(UpdateInstaller.intent(context, file))
-            } else {
-                updates.handOff(permission = true)
-                permission.launch(
-                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")),
-                )
-            }
-        } catch (_: Exception) {
-            updates.installerFailed()
-        }
-    }
-
+    // The app-level UpdateHost owns permission and installer result handling for both entry points.
     val haptics = LocalHapticFeedback.current
     fun onActionClick() {
         when (stage) {
@@ -499,9 +472,12 @@ internal fun UpdateScreen(
             }
             UpdateActionStage.UpdateAvailable, UpdateActionStage.Install -> {
                 haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                updates.downloadOrInstall(context)
+                if (info?.asset == null && info != null) {
+                    com.nexio.pixiv.data.ExternalOpen.open(context, info.pageUrl)
+                } else updates.downloadOrInstall(context)
             }
-            UpdateActionStage.Checking, UpdateActionStage.Downloading -> Unit
+            UpdateActionStage.Downloading -> updates.dismiss()
+            UpdateActionStage.Checking -> Unit
         }
     }
 
@@ -738,12 +714,12 @@ private fun UpdateActionButton(
         UpdateActionStage.Check -> t("检查更新")
         UpdateActionStage.Checking -> t("检查中…")
         UpdateActionStage.UpdateAvailable -> t("立即更新")
-        UpdateActionStage.Downloading -> if (fading) t("立即更新") else "${t("下载中")} $percent%"
+        UpdateActionStage.Downloading -> if (fading) t("取消下载") else "$percent% · ${t("取消下载")}"
         UpdateActionStage.Install -> t("立即安装")
     }
     val enabled = stage == UpdateActionStage.Check ||
         stage == UpdateActionStage.UpdateAvailable ||
-        stage == UpdateActionStage.Install
+        stage == UpdateActionStage.Install || stage == UpdateActionStage.Downloading
     val interactionSource = remember { MutableInteractionSource() }
     val animationScope = rememberCoroutineScope()
     val effectsOn = AppMaterialSettings.glassEffectsEnabled()
@@ -751,7 +727,7 @@ private fun UpdateActionButton(
         InteractiveHighlight(
             animationScope = animationScope,
             isDark = { isDark },
-            useGlassLight = { AppMaterialSettings.glassEffectsEnabled() && backdrop != null },
+            useGlassLight = { false },
         )
     }
     val glassBlurDp = AppMaterialSettings.glassBlurDp()
@@ -794,14 +770,16 @@ private fun UpdateActionButton(
         }
     }
     val glassModifier = if (backdrop != null) {
-        Modifier.drawBackdrop(
+        Modifier.shadow(CanvasDesign.glassElevation(isDark), shape, clip = false).drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = glassEffects,
             layerBlock = {},
             onDrawSurface = surface,
-            melt = effectsOn,
-        )
+            melt = false,
+            pressLight = null,
+            shadow = null,
+        ).border(CanvasDesign.GlassEdge, NexioTheme.colorScheme.onSurface.copy(alpha = CanvasDesign.glassEdgeAlpha(isDark)), shape)
     } else {
         Modifier.clip(shape).drawBehind { surface() }
     }
@@ -954,9 +932,9 @@ private fun changelogCardContent(
     val notes = notesItems(release?.notes.orEmpty())
     if (release != null && notes.isNotEmpty()) {
         val local = changelogFor(release.tag)
-        val date = local?.date.takeIf { versionCore(local?.version.orEmpty()) == versionCore(release.tag) }.orEmpty()
+        val date = local?.date.orEmpty()
         return ChangelogCardContent(
-            version = release.tag,
+            version = release.version,
             date = date,
             items = notes,
         )
@@ -1306,7 +1284,7 @@ private fun ChangelogPage(onClose: () -> Unit) {
 /** 更新日志列表：一条一张可展开的行（版本 + 日期 + 旋转箭头 + CardExpand 条目）。 */
 @Composable
 private fun ChangelogList() {
-    val entries = changelogData
+    val entries = canvasChangelog
     val expandedStates = remember {
         mutableStateListOf<Boolean>().apply {
             repeat(entries.size) { index -> add(index < 3) }
@@ -1614,7 +1592,7 @@ private fun HeroCardFront(
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 NexioText(
-                    text = "Pexiov",
+                    text = "TokiCanvas",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.1).sp,
@@ -1741,16 +1719,12 @@ private fun AnimatedHeroVersion(heroNumber: String, color: Color, animateIn: Boo
 private fun HeroMonogram() {
     val shape = remember { ContinuousRoundedRectangle(11.dp) }
     val isDark = NexioTheme.isDark
-    val outline = if (isDark) {
-        Color.White.copy(alpha = 0.16f)
-    } else {
-        NexioTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-    }
+    val outline = NexioTheme.colorScheme.onSurface.copy(alpha = CanvasDesign.glassEdgeAlpha(isDark))
     Box(
         modifier = Modifier
             .size(38.dp)
             .clip(shape)
-            .border(width = 0.8.dp, color = outline, shape = shape),
+            .border(width = CanvasDesign.GlassEdge, color = outline, shape = shape),
     ) {
         AppIcon(size = 38.dp, modifier = Modifier.fillMaxSize())
     }
@@ -1814,19 +1788,8 @@ private fun UpdateStatusAction(
         }
     }
     val surfaceModifier = if (glass != null) {
-        Modifier.drawBackdrop(
-            backdrop = glass,
-            shape = { capsule },
-            effects = effects,
-            layerBlock = {},
-            // 开 shader 时表面交给 fill，避免底色盖住折射；无材质档必须保留容器色。
-            onDrawSurface = if (effectsOn) null else solidSurface,
-        )
-    } else {
-        Modifier
-            .clip(capsule)
-            .background(containerColor)
-    }
+        Modifier.codesignSurface(glass, capsule, containerColor.copy(alpha = 1f))
+    } else Modifier.clip(capsule).background(containerColor)
     Row(
         modifier = surfaceModifier.padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -126,13 +126,12 @@ fun PexiovBottomBar(
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // Same sizing rule as FloatingNavBar: 64dp nominal widths, shrink only
         // for narrow devices. Canvas owns five entries rather than Music's three.
-        val available = (maxWidth * pillWidthFraction).coerceAtLeast(1.dp)
+        val available = maxOf(maxWidth * pillWidthFraction, CanvasDesign.NavigationItem * items.size + CanvasDesign.NavigationInset * 2).coerceAtMost(maxWidth).coerceAtLeast(1.dp)
         val inset = CanvasDesign.NavigationInset
-        val itemWidth = minOf(if (horizontal) 96.dp else CanvasDesign.NavigationItemWidth + 8.dp,
+        val itemWidth = minOf(CanvasDesign.NavigationItemWidth,
             ((available - inset * 2) / items.size).coerceAtLeast(1.dp))
         val itemHeight = (height - inset * 2).coerceAtLeast(1.dp)
         val itemWidthPx = with(LocalDensity.current) { itemWidth.toPx() }
-        val labelScale = (1.4f / LocalDensity.current.fontScale.coerceAtLeast(1f)).coerceAtMost(1f)
         val width = itemWidth * items.size + inset * 2
         Box(
             Modifier.width(width).height(height).dockBoundsObserver(dockBoundsKey, fraction = 1f),
@@ -184,26 +183,8 @@ fun PexiovBottomBar(
                             contentAlignment = Alignment.Center,
                         ) {
                             val itemInk = if (index == selectedIndex) ink else ink.copy(alpha = 0.72f)
-                            val label: @Composable () -> Unit = {
-                                NexioText(item.label, fontSize = labelFontSize * labelScale, lineHeight = (13f * labelScale).sp,
-                                    color = itemInk, fontWeight = if (index == selectedIndex) FontWeight.SemiBold else FontWeight.Medium,
-                                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                            }
-                            if (horizontal) {
-                                Row(verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.padding(horizontal = 5.dp)) {
-                                    Icon(item.icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = itemInk)
-                                    label()
-                                }
-                            } else {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                    modifier = Modifier.padding(horizontal = 3.dp)) {
-                                    Icon(item.icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = itemInk)
-                                    label()
-                                }
-                            }
+                            Icon(item.icon, contentDescription = null,
+                                modifier = Modifier.size(CanvasDesign.NavigationIcon), tint = itemInk)
                         }
                     }
                 }

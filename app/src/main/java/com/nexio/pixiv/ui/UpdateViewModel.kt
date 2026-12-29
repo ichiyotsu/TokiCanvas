@@ -30,6 +30,9 @@ internal class UpdateViewModel : ViewModel() {
     private var manualRequest = false
     private var promptOnFound = true
     private var task: Job? = null
+    private var lastAutomaticCheck = 0L
+    var installing by mutableStateOf(false)
+        private set
     private val percent = MutableStateFlow(0)
     val progress = percent.asStateFlow()
     var info by mutableStateOf<UpdateInfo?>(null)
@@ -68,7 +71,7 @@ internal class UpdateViewModel : ViewModel() {
         private set
 
     val summary: String
-        get() = if (PreviewPolicy.enabled) "预览版 · 更新渠道暂未开放" else when (status) {
+        get() = when (status) {
             CheckStatus.Idle -> "v${BuildConfig.VERSION_NAME}"
             CheckStatus.Checking -> t("正在检查更新…")
             CheckStatus.Latest -> t("已是最新版本")
@@ -83,12 +86,13 @@ internal class UpdateViewModel : ViewModel() {
      * @param prompt 发现新版本时是否弹出更新弹窗；更新页自己展示结果时传 false
      */
     fun check(manual: Boolean, prompt: Boolean = true) {
-        if (PreviewPolicy.enabled) return
-        if ((prompt && visible) || downloading || waitingForPermission || (!manual && !AppSettings.autoUpdateCheck)) return
+        if ((prompt && visible) || downloading || waitingForPermission || installing || installRequested || (!manual && !AppSettings.autoUpdateCheck)) return
+        if (!manual && android.os.SystemClock.elapsedRealtime() - lastAutomaticCheck < 300_000L && lastAutomaticCheck != 0L) return
         if (status == CheckStatus.Checking) {
             if (manual) manualRequest = true
             return
         }
+        if (!manual) lastAutomaticCheck = android.os.SystemClock.elapsedRealtime()
         manualRequest = manual
         promptOnFound = prompt
         status = CheckStatus.Checking
@@ -110,7 +114,12 @@ internal class UpdateViewModel : ViewModel() {
                     }
                     CheckStatus.Failed
                 }
-                !UpdateChecker.isNewer(latest.tag, BuildConfig.VERSION_NAME) -> CheckStatus.Latest
+                !UpdateChecker.isNewer(latest.tag, BuildConfig.VERSION_NAME) -> {
+                    info = null
+                    apk = null
+                    visible = false
+                    CheckStatus.Latest
+                }
                 else -> {
                     if (info?.asset != latest.asset || apk?.isFile != true) apk = null
                     error = null
@@ -134,9 +143,8 @@ internal class UpdateViewModel : ViewModel() {
     }
 
     fun downloadOrInstall(context: Context) {
-        if (PreviewPolicy.enabled) return
         val release = info ?: return
-        if (release.asset == null || downloading || waitingForPermission || installRequested) return
+        if (release.asset == null || downloading || waitingForPermission || installRequested || installing) return
         error = null
         if (apk?.isFile == true) {
             installRequested = true
@@ -169,15 +177,23 @@ internal class UpdateViewModel : ViewModel() {
     fun handOff(permission: Boolean) {
         installRequested = false
         waitingForPermission = permission
+        installing = !permission
     }
 
     fun permissionResult(granted: Boolean) {
         if (!waitingForPermission) return
         waitingForPermission = false
-        if (granted && visible) installRequested = true else error = "未允许安装，安装包已保留"
+        if (granted) installRequested = true else error = "未允许安装，安装包已保留"
+    }
+
+    fun installerResult(success: Boolean) {
+        if (!installing) return
+        installing = false
+        if (!success) error = "安装未完成，安装包已保留，可重试"
     }
 
     fun installerFailed() {
+        installing = false
         waitingForPermission = false
         installRequested = false
         if (apk?.isFile != true) apk = null

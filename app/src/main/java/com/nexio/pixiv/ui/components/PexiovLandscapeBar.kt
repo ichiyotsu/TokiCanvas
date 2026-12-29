@@ -32,7 +32,7 @@ import com.nexio.pixiv.ui.morph.BottomDockBounds
  * 外层套一层缩小后的 Density 整体按 0.78 绘制（竖屏 56dp 的底栏在横屏视觉约 44dp，
  * 与 MGAide 横屏胶囊 54dp×0.78≈42dp 基本一致）。这样转屏时尺寸关系恒定、不靠逐项改常数。
  */
-const val LandscapeContentScale = 0.78f
+const val LandscapeContentScale = 1f
 
 /** 手机横屏底栏的**视觉**高度（缩放后）。布局尺寸 = 视觉尺寸，见 [ScaledByDensity]。 */
 val LandscapeBarHeight: Dp = CanvasDesign.NavigationHeight * LandscapeContentScale
@@ -44,7 +44,7 @@ val LandscapeBarBottomGap: Dp = 6.dp
 internal val LandscapeBarHorizontalPadding = 16.dp
 
 /** 横屏每个页签的设计宽度（缩放前）：横排「图标+文字」需要更宽，96dp × 0.78 ≈ 75dp 视觉。 */
-internal val LandscapeTabWidth = 96.dp
+internal val LandscapeTabWidth = 48.dp
 
 /** 横屏页签图标（设计值，×0.78 ≈ 23dp 视觉，与 MGAide 横屏 25dp 图标同档）。 */
 private val LandscapeTabIconSize = 24.dp
@@ -113,7 +113,7 @@ fun PexiovLandscapeBar(
                         horizontal = true,
                         iconSize = LandscapeTabIconSize,
                         labelFontSize = LandscapeTabLabelSize,
-                        modifier = Modifier.width(LandscapeTabWidth * items.size),
+                        modifier = Modifier.width(LandscapeTabWidth * items.size + CanvasDesign.NavigationInset * 2),
                         dockBoundsKey = dockBoundsKey,
                     )
                 }

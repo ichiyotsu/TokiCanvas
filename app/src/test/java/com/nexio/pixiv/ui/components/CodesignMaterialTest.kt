@@ -20,11 +20,17 @@ class CodesignMaterialTest {
         assertEquals(16.dp, CanvasDesign.HeaderTitleInset)
     }
 
-    @Test fun compactLabeledNavigationUsesInsetAroundFixedHeightItem() {
+    @Test fun compactIconOnlyNavigationUsesInsetAroundFixedHeightItem() {
         assertEquals(48.dp, CanvasDesign.NavigationItem)
         assertEquals(4.dp, CanvasDesign.NavigationInset)
         assertEquals(56.dp, CanvasDesign.NavigationHeight)
-        assertEquals(64.dp, CanvasDesign.NavigationItemWidth)
+        assertEquals(48.dp, CanvasDesign.NavigationItemWidth)
+        assertEquals(24.dp, CanvasDesign.NavigationIcon)
+        assertEquals(0.5.dp, CanvasDesign.GlassEdge)
+        assertEquals(0.06f, CanvasDesign.glassEdgeAlpha(false), 0.0001f)
+        assertEquals(0.10f, CanvasDesign.glassEdgeAlpha(true), 0.0001f)
+        assertEquals(1.5.dp, CanvasDesign.glassElevation(false))
+        assertEquals(1.dp, CanvasDesign.glassElevation(true))
     }
 
     @Test fun nearCriticalDockEasingIsFiniteAndMonotonic() {

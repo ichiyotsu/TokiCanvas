@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
+import okhttp3.OkHttpClient
 import okhttp3.Request
 
 class UpdateFileProvider : FileProvider()
@@ -31,8 +32,8 @@ internal class InvalidUpdate : IOException()
 internal object UpdateInstaller {
     private val lock = Mutex()
     private val client by lazy {
-        AppHttp.base.newBuilder()
-            .followRedirects(false)
+        OkHttpClient.Builder()
+            .followRedirects(false).followSslRedirects(false)
             .callTimeout(3, TimeUnit.MINUTES)
             .build()
     }
@@ -55,15 +56,13 @@ internal object UpdateInstaller {
             progress(received)
         }
         if (received != asset.size) throw InvalidUpdate()
-        if (asset.sha256 != null) {
-            val actual = digest.digest().joinToString("") { "%02x".format(it) }
-            if (actual != asset.sha256) throw InvalidUpdate()
-        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        if (asset.sha256 == null || actual != asset.sha256) throw InvalidUpdate()
     }
 
     private suspend fun transfer(asset: UpdateAsset, temp: File, progress: (Int) -> Unit) {
         var request = Request.Builder().url(asset.url)
-            .header("User-Agent", "Pexiov").header("Accept-Encoding", "identity").build()
+            .header("User-Agent", "TokiCanvas").header("Accept-Encoding", "identity").build()
         repeat(5) {
             currentCoroutineContext().ensureActive()
             if (!allowed(request.url)) throw InvalidUpdate()
@@ -116,7 +115,7 @@ internal object UpdateInstaller {
         val expected = installed.signingInfo?.apkContentsSigners?.toSet().orEmpty()
         val actual = archive.signingInfo?.apkContentsSigners?.toSet().orEmpty()
         if (archive.packageName != context.packageName || archive.versionName != info.version ||
-            archive.longVersionCode <= installed.longVersionCode || expected.isEmpty() || actual != expected ||
+            archive.longVersionCode != info.versionCode.toLong() || archive.longVersionCode <= installed.longVersionCode || expected.isEmpty() || actual != expected ||
             !UpdateChecker.isNewer(info.tag, BuildConfig.VERSION_NAME)
         ) throw InvalidUpdate()
     }
@@ -124,11 +123,13 @@ internal object UpdateInstaller {
     /** 下载时不对外提供 URI。文件、版本及签名全部核验通过后才移入只读共享目录。 */
     suspend fun download(context: Context, info: UpdateInfo, progress: (Int) -> Unit): File = withContext(Dispatchers.IO) {
         val asset = requireNotNull(info.asset)
+        if (asset.url != "${ReleasePage.BASE}/download/${info.tag}/TokiCanvasTest.${info.versionCode}.apk" ||
+            info.versionCode <= 0 || asset.sha256 == null) throw InvalidUpdate()
         lock.withLock {
             val folder = File(context.cacheDir, "verified-updates")
             check(folder.isDirectory || folder.mkdirs())
-            val target = File(folder, "Pexiov-${info.version}.apk")
-            val temp = File(context.cacheDir, "pexiov-download.part.apk")
+            val target = File(folder, "TokiCanvas${info.version}.apk")
+            val temp = File(context.cacheDir, "tokicanvas-download.part.apk")
             try {
                 transfer(asset, temp, progress)
                 ensureActive()
@@ -144,9 +145,10 @@ internal object UpdateInstaller {
     }
 
     fun intent(context: Context, file: File): Intent {
-        check(file.isFile)
+        check(file.isFile && file.canonicalFile.parentFile == File(context.cacheDir, "verified-updates").canonicalFile)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
-        return Intent(Intent.ACTION_VIEW)
+        return Intent(Intent.ACTION_INSTALL_PACKAGE)
+            .putExtra(Intent.EXTRA_RETURN_RESULT, true)
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

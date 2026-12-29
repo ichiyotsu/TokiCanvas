@@ -62,16 +62,19 @@ internal fun UpdateHost(updates: UpdateViewModel, allowPrompt: Boolean) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         updates.permissionResult(canInstall())
     }
+    val installer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        updates.installerResult(result.resultCode == android.app.Activity.RESULT_OK)
+    }
     val info = updates.info ?: return
     val state by lifecycle.currentStateFlow.collectAsState()
     val foreground = state == Lifecycle.State.RESUMED
     LaunchedEffect(updates.installRequested, foreground, allowPrompt) {
-        if (!foreground || !allowPrompt || !updates.installRequested || !updates.visible) return@LaunchedEffect
+        if (!foreground || !updates.installRequested) return@LaunchedEffect
         try {
             val file = checkNotNull(updates.apk)
             if (canInstall()) {
                 updates.handOff(permission = false)
-                context.startActivity(UpdateInstaller.intent(context, file))
+                installer.launch(UpdateInstaller.intent(context, file))
             } else {
                 updates.handOff(permission = true)
                 permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
@@ -129,7 +132,7 @@ private fun UpdateContent(info: UpdateInfo, updates: UpdateViewModel, dismiss: (
         ) {
             val size = asset?.let { " · ${Formatter.formatFileSize(context, it.size)}" }.orEmpty()
             NexioText(
-                text = "v${BuildConfig.VERSION_NAME} → v${info.version}$size",
+                text = "${BuildConfig.VERSION_NAME} → ${info.version}$size",
                 color = NexioTheme.colorScheme.primary,
                 style = NexioTheme.textStyles.body2,
             )
@@ -170,7 +173,7 @@ private fun UpdateContent(info: UpdateInfo, updates: UpdateViewModel, dismiss: (
                             else -> "下载并安装"
                         },
                     ),
-                    enabled = !updates.installRequested && !updates.waitingForPermission,
+                    enabled = !updates.installRequested && !updates.waitingForPermission && !updates.installing,
                     onClick = { if (asset == null) openPage() else updates.downloadOrInstall(context) },
                     colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.weight(1f),
