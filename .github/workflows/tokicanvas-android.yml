@@ -1,7 +1,7 @@
 name: TokiCanvas Android candidate
 on:
   push:
-    branches: [main, codesign-v3-candidate]
+    branches: [main, codesign-v3-candidate, canvas-reflection-ranking-candidate]
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,5 +45,7 @@ jobs:
         if: always()
         with:
           name: tokicanvas-test-reports
-          path: app/build/test-results/testDebugUnitTest/
+          path: |
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/canvas-fixtures/
           if-no-files-found: warn
