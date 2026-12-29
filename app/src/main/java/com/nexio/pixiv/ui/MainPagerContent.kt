@@ -9,6 +9,7 @@ import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.nexio.pixiv.data.FavoritesStore
 import com.nexio.pixiv.data.HomeTab
+import com.nexio.pixiv.ui.navigation.CanvasHomeNavigation
 import com.nexio.pixiv.ui.components.EditBarHost
 import com.nexio.pixiv.ui.screens.FavoritesScreen
 import com.nexio.pixiv.ui.screens.FeedScreen
@@ -54,12 +55,12 @@ internal fun MainPagerContent(
 ) {
     HorizontalPageSwitch(
         state = pageState,
-        pageCount = HomeTab.entries.size,
+        pageCount = CanvasHomeNavigation.destinations.size,
         modifier = Modifier.fillMaxSize(),
         onGestureStart = onUserDragStart,
         onGestureEnd = onUserDragEnd,
     ) { current ->
-        when (HomeTab.entries[current]) {
+        when (CanvasHomeNavigation.destinations[current]) {
             HomeTab.RECOMMEND -> RecommendScreen(
                 viewModel = recommendViewModel,
                 listState = recommendScroll,

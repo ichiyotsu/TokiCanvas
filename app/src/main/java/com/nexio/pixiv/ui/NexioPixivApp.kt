@@ -46,13 +46,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.haooz.nexioui.bottombar.BottomBarItem
-import com.haooz.nexioui.icon.NexioIcons
-import com.haooz.nexioui.icon.extended.Community
-import com.haooz.nexioui.icon.extended.ContactsCircle
-import com.haooz.nexioui.icon.extended.FavoritesFill
-import com.haooz.nexioui.icon.extended.Promotions
-import com.haooz.nexioui.icon.extended.Sort
 import com.haooz.nexioui.navigationback.LocalNexioPredictiveBackEnabled
 import com.haooz.nexioui.navstack.LocalContentFrozen
 import com.haooz.nexioui.navstack.MainLayerTransition
@@ -100,6 +93,9 @@ import com.nexio.pixiv.ui.components.rememberMainContentMustRecord
 import com.nexio.pixiv.ui.components.rememberPexiovWindowForm
 import com.nexio.pixiv.ui.components.tabletNavExpandSampleTrack
 import com.nexio.pixiv.ui.components.tabletNavRailStartPadding
+import com.nexio.pixiv.ui.navigation.CanvasHomeNavigation
+import com.nexio.pixiv.ui.navigation.CanvasNavigationSurface
+import com.nexio.pixiv.ui.navigation.CanvasSearchPlacement
 import com.nexio.pixiv.ui.glass.AppMaterialSettings
 import com.nexio.pixiv.ui.morph.DetailHeroRegistry
 import com.nexio.pixiv.ui.morph.DetailMorphHostState
@@ -168,17 +164,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-internal fun HomeTab.navigationItem(): BottomBarItem {
-    val icon = when (this) {
-        HomeTab.RECOMMEND -> NexioIcons.Promotions
-        HomeTab.RANKING -> NexioIcons.Sort
-        HomeTab.FEED -> NexioIcons.Community
-        HomeTab.FAVORITES -> NexioIcons.FavoritesFill
-        HomeTab.PROFILE -> NexioIcons.ContactsCircle
-    }
-    return BottomBarItem(icon = icon, label = t(label))
-}
 
 /** 主界面底栏在 [com.nexio.pixiv.ui.morph.BottomDockBounds] 里的登记 key（一镜到底检测卡片是否压到底栏）。 */
 private const val HomeDockBoundsKey = "home_dock"
@@ -603,14 +588,16 @@ private fun NexioPixivAppContent(
             // 手机横屏（短边 < 600dp 且宽 > 高）不再被 isTabletWidth() 误判成平板，
             // 而是走独立的手机横屏底栏（左下导航胶囊 + 右下搜索圆钮）。
             val windowForm = rememberPexiovWindowForm()
-            val isTablet = windowForm.isWideUi
-            val isPhoneLandscape = windowForm.isPhoneLandscape
-            val initialTab = remember { AppSettings.startTab.ordinal }
+            val navigationSurface = windowForm.navigationSurface
+            val isTablet = navigationSurface == CanvasNavigationSurface.SIDE_RAIL
+            val isPhoneLandscape = navigationSurface == CanvasNavigationSurface.LANDSCAPE_DOCK
+            val navigationItems = rememberCanvasNavigationItems()
+            val initialTab = remember { CanvasHomeNavigation.indexOf(AppSettings.startTab) }
             val pagerState = rememberPageSwitchState(initialPage = initialTab)
             // 直接用启动页初始化底栏 / 标题：pagerState 的页数还没写入时 currentPage 会被夹成 0，
             // 拿它当初值会先亮「推荐」再跳到启动页（底栏还会播一遍切换动画）。
-            var tab by remember { mutableIntStateOf(initialTab.coerceIn(HomeTab.entries.indices)) }
-            val activeTab = HomeTab.entries[tab.coerceIn(0, HomeTab.entries.lastIndex)]
+            var tab by remember { mutableIntStateOf(initialTab.coerceIn(CanvasHomeNavigation.indices)) }
+            val activeTab = CanvasHomeNavigation.destinationAt(tab)
             val activeBehavior = homeBehaviors.getValue(activeTab)
             val activeListState = when (activeTab) {
                 HomeTab.RECOMMEND -> recommendScroll
@@ -628,17 +615,17 @@ private fun NexioPixivAppContent(
             // 手指滑动时跟随 currentPage，底栏和标题读同一份 tab；点按后才主动滚到目标页。
             LaunchedEffect(pagerState) {
                 snapshotFlow { pagerState.currentPage }.collect { page ->
-                    if (requestedTab == null && page in HomeTab.entries.indices) tab = page
+                    if (requestedTab == null && page in CanvasHomeNavigation.indices) tab = page
                 }
             }
             LaunchedEffect(pagerState) {
                 snapshotFlow { pagerState.settledPage }.collect { page ->
                     requestedTab = null
-                    if (page in HomeTab.entries.indices) tab = page
+                    if (page in CanvasHomeNavigation.indices) tab = page
                 }
             }
             fun selectTab(index: Int) {
-                if (index !in HomeTab.entries.indices) return
+                if (index !in CanvasHomeNavigation.indices) return
                 if (index == tab && !pagerState.isAnimating) return
                 com.nexio.pixiv.data.FeatureLog.trace("主页", "tab", index.toString())
                 requestedTab = index
@@ -657,7 +644,7 @@ private fun NexioPixivAppContent(
                     tabJob = null
                 }
                 requestedTab = null
-                if (pagerState.currentPage in HomeTab.entries.indices) tab = pagerState.currentPage
+                if (pagerState.currentPage in CanvasHomeNavigation.indices) tab = pagerState.currentPage
             }
 
             // 页面栈（NexioUI 契约：稳定 routeKey + 方向 + lastPopped）
@@ -1149,7 +1136,7 @@ private fun NexioPixivAppContent(
                                         if (isPhoneLandscape) {
                                             // 手机横屏：左下导航胶囊 + 右下搜索圆钮（参考 MGAide MgLandscapeBottomBar）
                                             PexiovLandscapeBar(
-                                                items = HomeTab.entries.map { it.navigationItem() },
+                                                items = navigationItems,
                                                 selectedIndex = tab,
                                                 onSelect = ::selectTab,
                                                 onSearch = { push(Page.Search) },
@@ -1173,7 +1160,7 @@ private fun NexioPixivAppContent(
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 PexiovBottomBar(
-                                                    items = HomeTab.entries.map { it.navigationItem() },
+                                                    items = navigationItems,
                                                     selectedIndex = tab,
                                                     onSelect = ::selectTab,
                                                     backdrop = dockBackdrop,
@@ -1226,10 +1213,7 @@ private fun NexioPixivAppContent(
                                         resampleEpoch = topBarResampleEpoch.intValue,
                                         sampleTrack = tabletNavExpandSampleTrack,
                                         onSearch = { push(Page.Search) },
-                                        showActions = activeTab != HomeTab.FAVORITES && activeTab != HomeTab.PROFILE,
-                                        // 手机横屏：搜索移到右下角圆钮（MGAide 口径：右上角搜索只在平板出现），
-                                        // 同时标题区不再按「宽窗口」让位侧栏（避让由 MainTopBar 内部按 isTablet 决定）
-                                        hideSearchAction = isPhoneLandscape,
+                                        showActions = CanvasHomeNavigation.searchPlacement(navigationSurface, activeTab) == CanvasSearchPlacement.HEADER,
                                     )
                                 }
                             },
@@ -1269,7 +1253,7 @@ private fun NexioPixivAppContent(
                                     ) {
                                         CompositionLocalProvider(
                                             // 手机横屏也有底栏（[PexiovLandscapeBar]），列表底部留白按有底栏算
-                                            com.nexio.pixiv.ui.components.LocalHasBottomBar provides (!isTablet || isPhoneLandscape),
+                                            com.nexio.pixiv.ui.components.LocalHasBottomBar provides navigationSurface.hasBottomDock,
                                         ) {
                                             MainPagerContent(
                                                 pageState = pagerState,
@@ -1297,7 +1281,7 @@ private fun NexioPixivAppContent(
                                                 },
                                                 onUserDragStart = ::interruptTabSwitchForDrag,
                                                 onUserDragEnd = { page ->
-                                                    if (page in HomeTab.entries.indices) tab = page
+                                                    if (page in CanvasHomeNavigation.indices) tab = page
                                                 },
                                                 favoritesEditBar = favoritesEditBar,
                                                 rankingEditBar = rankingEditBar,

@@ -29,12 +29,11 @@ import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
-import com.nexio.pixiv.data.HomeTab
 import com.nexio.pixiv.data.I18n.t
 import com.nexio.pixiv.ui.components.PexiovBottomBar
 import com.nexio.pixiv.ui.components.SettingsGroup
 import com.nexio.pixiv.ui.glass.AppMaterialSettings
-import com.nexio.pixiv.ui.navigationItem
+import com.nexio.pixiv.ui.rememberCanvasNavigationItems
 
 /**
  * 材质设置页：顶部放一份主页底栏的副本（可拖动滑块、可点页签，背景纯蓝），
@@ -110,7 +109,7 @@ internal fun MaterialSettingsScreen(onBack: () -> Unit) {
 @Composable
 private fun MaterialPreviewCard() {
     val previewBackdrop = rememberLayerBackdrop()
-    val items = remember { HomeTab.entries.map { it.navigationItem() } }
+    val items = rememberCanvasNavigationItems()
     var selected by remember { mutableIntStateOf(0) }
     Card(
         modifier = Modifier.fillMaxWidth(),

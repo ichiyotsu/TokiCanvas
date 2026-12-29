@@ -106,6 +106,7 @@ import com.nexio.pixiv.data.AppSettings
 import com.nexio.pixiv.data.BookmarkVisibility
 import com.nexio.pixiv.data.ExternalOpen
 import com.nexio.pixiv.data.HomeTab
+import com.nexio.pixiv.ui.navigation.CanvasHomeNavigation
 import com.nexio.pixiv.data.I18n
 import com.nexio.pixiv.data.LangSettings
 import com.nexio.pixiv.data.ThemeMode
@@ -589,7 +590,7 @@ private fun NoticeParagraph(title: String?, text: String) {
 @Composable
 private fun StartPageChoices(tab: HomeTab, choose: (HomeTab) -> Unit) {
     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HomeTab.entries.forEach { page ->
+        CanvasHomeNavigation.destinations.forEach { page ->
             val item = page.navigationItem()
             val selected = page == tab
             val color = if (!selected) ink else if (NexioTheme.isDark) Color(0xFF092C34) else Color.White

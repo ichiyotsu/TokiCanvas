@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haooz.nexioui.window.isTabletWidth
+import com.nexio.pixiv.ui.navigation.CanvasNavigationSurface
 
 /**
  * 窗口形态判定（口径与 MGAide 的 HomeNavigation.kt 对齐）。
@@ -31,7 +32,14 @@ data class PexiovWindowForm(
     val isPhoneLandscape: Boolean,
     /** 窗口宽 ≥ 600dp（NexioUI isTabletWidth 的原口径，保留给需要「宽窗口」语义的调用点）。 */
     val isWideWindow: Boolean,
-)
+) {
+    internal val navigationSurface: CanvasNavigationSurface
+        get() = when {
+            isWideUi -> CanvasNavigationSurface.SIDE_RAIL
+            isPhoneLandscape -> CanvasNavigationSurface.LANDSCAPE_DOCK
+            else -> CanvasNavigationSurface.PORTRAIT_DOCK
+        }
+}
 
 @Composable
 fun rememberPexiovWindowForm(): PexiovWindowForm {
@@ -39,13 +47,11 @@ fun rememberPexiovWindowForm(): PexiovWindowForm {
     val density = LocalDensity.current
     val widthDp = with(density) { containerSize.width.toDp() }
     val heightDp = with(density) { containerSize.height.toDp() }
-    val shortSide = minOf(widthDp, heightDp)
-    val isWideUi = shortSide >= 600.dp
-    val isPhoneLandscape = containerSize.width > 0 && containerSize.height > 0 && widthDp > heightDp && shortSide < 600.dp
+    val surface = CanvasNavigationSurface.fromWindow(widthDp.value, heightDp.value)
     return remember(widthDp, heightDp) {
         PexiovWindowForm(
-            isWideUi = isWideUi,
-            isPhoneLandscape = isPhoneLandscape,
+            isWideUi = surface == CanvasNavigationSurface.SIDE_RAIL,
+            isPhoneLandscape = surface == CanvasNavigationSurface.LANDSCAPE_DOCK,
             isWideWindow = widthDp >= 600.dp,
         )
     }

@@ -29,11 +29,9 @@ internal fun MainTopBar(
     sampleTrack: () -> Float,
     onSearch: () -> Unit,
     showActions: Boolean,
-    /** 手机横屏：右上角不再放搜索按钮（搜索改由底栏右下角圆钮承担，参考 MGAide 口径）。 */
-    hideSearchAction: Boolean = false,
 ) {
     val windowForm = rememberPexiovWindowForm()
-    val trailing: (@Composable () -> Unit)? = if (showActions && !hideSearchAction) {
+    val trailing: (@Composable () -> Unit)? = if (showActions) {
         { CodesignIconButton(NexioIcons.Basic.Search, t("搜索"), contentBackdrop, onSearch) }
     } else null
     ProgressiveBlurTopBar(

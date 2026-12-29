@@ -33,7 +33,7 @@ import com.haooz.nexioui.tabletnav.TabletNavigation
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.nexio.pixiv.data.AppSettings
-import com.nexio.pixiv.data.HomeTab
+import com.nexio.pixiv.ui.navigation.CanvasHomeNavigation
 import com.nexio.pixiv.data.PrefsKeys
 import com.nexio.pixiv.ui.navigationItem
 import kotlin.math.roundToInt
@@ -280,7 +280,7 @@ fun PexiovNavigationRail(
     onTabSelected: (Int) -> Unit,
     backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
-    items: List<TabletNavItem> = HomeTab.entries.map { tab ->
+    items: List<TabletNavItem> = CanvasHomeNavigation.destinations.map { tab ->
         val item = tab.navigationItem()
         TabletNavItem(icon = item.icon, label = item.label, inTopBar = true)
     },

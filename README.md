@@ -14,6 +14,8 @@ Toki 系列的非官方 Android pixiv 客户端。基于 [Rinrroy/Pexiov](https:
 
 Test.5 在 Codesign 几何基础上统一高斯材质与渐进高斯顶栏，类别栏悬浮，详情底部合并操作胶囊，并同步 Pexiov v1.7.0 / v1.7.0.1 的精选性能优化。功能仍在逐项验证，详细迁移范围与已知限制见 [Test.2 迁移说明](docs/CODESIGN_MIGRATION.md)，初版记录见 [Test.1 候选说明](TOKICANVAS.md)。
 
+候选源码开始将产品导航、窗口适配与 Codesign 展示从上游页面组织中独立出来，Pixiv 业务和渲染核心仍复用上游。见 [产品架构与后续开发原则](docs/PRODUCT_ARCHITECTURE.md)。
+
 ## 构建
 
 Android 13+。Kotlin / Jetpack Compose，Gradle 构建 JDK 25，Android SDK 37.2；安装 Build Tools 36.0.0/37.0.0。

@@ -32,6 +32,7 @@ import com.nexio.pixiv.data.BookmarkQuick
 import com.nexio.pixiv.data.CacheStore
 import com.nexio.pixiv.data.ExternalOpen
 import com.nexio.pixiv.data.HomeTab
+import com.nexio.pixiv.ui.navigation.CanvasHomeNavigation
 import com.nexio.pixiv.data.I18n.t
 import com.nexio.pixiv.data.LangSettings
 import com.nexio.pixiv.data.SystemSettings
@@ -240,7 +241,7 @@ internal fun AppearanceSettingsScreen(
             OptionDropdownMenu(
                 entries = listOf(
                     DropdownEntry(
-                        items = HomeTab.entries.map { page ->
+                        items = CanvasHomeNavigation.destinations.map { page ->
                             DropdownItem(
                                 text = t(page.label),
                                 selected = page == AppSettings.startTab,
