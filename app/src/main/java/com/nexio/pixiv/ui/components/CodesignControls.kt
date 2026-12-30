@@ -338,6 +338,7 @@ fun CodesignDialog(
     renderInRootScaffold: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val modalPresence = LocalCodesignModalPresence.current
     // Deliberately leave Nexio's built-in centered title/summary empty.
     // One start-aligned content column supplies all Codesign dialog text.
     RenderDialog(
@@ -360,6 +361,7 @@ fun CodesignDialog(
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
         renderInRootScaffold = codesignDialogAtRoot(LocalCodesignAppModalHost.current, renderInRootScaffold),
         content = {
+            TrackCodesignModalPresence(modalPresence)
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
                 title?.takeIf { it.isNotBlank() }?.let {
                     NexioText(

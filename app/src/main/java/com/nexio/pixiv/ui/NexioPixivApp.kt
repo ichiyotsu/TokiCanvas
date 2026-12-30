@@ -89,6 +89,13 @@ import com.nexio.pixiv.data.themeModeFromPrefs
 import com.nexio.pixiv.ui.components.DockBlurRadiusPx
 import com.nexio.pixiv.ui.components.DockExitScale
 import com.nexio.pixiv.ui.components.DockMotionEasing
+import com.nexio.pixiv.ui.components.LocalCodesignModalPresence
+import com.nexio.pixiv.ui.components.blockDockInteraction
+import com.nexio.pixiv.ui.components.homeDockShouldYield
+import com.nexio.pixiv.ui.components.dockShouldDrawLayer
+import com.nexio.pixiv.ui.components.DockHomeHideMillis
+import com.nexio.pixiv.ui.components.DockHomeShowMillis
+import com.nexio.pixiv.ui.components.DockHomeBlurHideMillis
 import com.nexio.pixiv.ui.components.PexiovEditBottomBar
 import com.nexio.pixiv.ui.components.PexiovLandscapeBar
 import com.nexio.pixiv.ui.components.PexiovNavigationRail
@@ -1107,18 +1114,21 @@ private fun NexioPixivAppContent(
                         topBarResampleEpoch,
                         { activeEditBar?.visible == true },
                     )
-                    val homeDockTarget = activeEditBar?.visible == true || dateSheetOpen
+                    val modalPresence = LocalCodesignModalPresence.current
+                    val modalActive = dateSheetOpen || modalPresence?.hasVisibleModal == true
+                    // Pexiov v1.7.0.1: all actual root modal bodies keep navigation
+                    // hidden through dismissal, using the ranking panel's dock animation.
+                    val homeDockTarget = homeDockShouldYield(activeEditBar?.visible == true, dateSheetOpen, modalPresence?.hasVisibleModal == true)
                     val homeDockTransition = updateTransition(homeDockTarget, label = "homeDock")
                     val homeDockProgress by homeDockTransition.animateFloat(
-                        transitionSpec = { tween(durationMillis = if (targetState) 560 else 260, easing = DockMotionEasing) },
+                        transitionSpec = { tween(durationMillis = if (targetState) DockHomeHideMillis else DockHomeShowMillis, easing = DockMotionEasing) },
                         label = "homeDockProgress",
                     ) { if (it) 1f else 0f }
                     val homeDockBlur by homeDockTransition.animateFloat(
                         transitionSpec = {
                             tween(
-                                durationMillis = if (targetState) 240 else 160,
-                                // 退场立即起糊；恢复先落位再清糊。
-                                delayMillis = if (targetState) 0 else 100,
+                                durationMillis = if (targetState) DockHomeBlurHideMillis else DockHomeShowMillis,
+                                delayMillis = 0,
                                 easing = LinearEasing,
                             )
                         },
@@ -1126,6 +1136,10 @@ private fun NexioPixivAppContent(
                     ) { if (it) 1f else 0f }
                     // 编辑底栏的过渡真正跑完才撤下原底栏（之前只透明、不再拦截触摸）
                     val homeDockAway by remember { derivedStateOf { homeDockProgress >= 0.999f } }
+                    val homeDockRestored by remember {
+                        derivedStateOf { homeDockProgress <= 0.001f && homeDockBlur <= 0.001f }
+                    }
+                    val dockInteractionBlocked = homeDockTarget || !homeDockRestored
                     // 底栏让位进度 / 缩放 / 模糊：编辑底栏走 400ms dock 过渡，一镜到底走进入 400 / 100ms + 退场跟随缩放，取较大值
                     val dockProgress: () -> Float = { maxOf(homeDockProgress, morphDockAway()).coerceIn(0f, 1f) }
                     val dockBlurFactor: () -> Float = { maxOf(homeDockBlur, morphDockBlur()).coerceIn(0f, 1f) }
@@ -1143,7 +1157,7 @@ private fun NexioPixivAppContent(
                         // 只有带玻璃效果的材质档才需要 overlayBackdrop（无材质档底栏是实色，不采样底图）
                         recordOverlayBackdrop = AppMaterialSettings.glassEffectsEnabled(),
                         // 底栏让位完成（morphDockHidden）后不再逐帧录整屏底图；返回时（有退场会话）自动恢复录制
-                        overlayRecordWhile = { !morphDockHidden },
+                        overlayRecordWhile = { activeEditBar?.visible == true || dockShouldDrawLayer(dockProgress()) },
                         overlay = { overlayBackdrop, morphActive ->
                             // 形变期间（morphActive）底栏改采样 overlayBackdrop（实时背景 + 形变浮层），
                             // 否则会因主内容采样层停更而丢材质；空闲时仍采样 contentBackdrop。
@@ -1163,8 +1177,9 @@ private fun NexioPixivAppContent(
                                         PexiovLandscapeBar(
                                             items = navigationItems,
                                             selectedIndex = dockSelected,
-                                            onSelect = ::selectDock,
-                                            onSearch = { push(Page.Search) },
+                                            onSelect = { if (!dockInteractionBlocked) selectDock(it) },
+                                            onSearch = { if (!dockInteractionBlocked) push(Page.Search) },
+                                            modifier = Modifier.blockDockInteraction(dockInteractionBlocked),
                                             backdrop = dockBackdrop,
                                             dockProgress = dockProgress,
                                             dockBlurPx = { DockBlurRadiusPx * dockBlurFactor() },
@@ -1172,13 +1187,13 @@ private fun NexioPixivAppContent(
                                             dockBoundsKey = HomeDockBoundsKey,
                                         )
                                     }
-                                    if (activeEditBar != null && !dateSheetOpen) {
+                                    if (activeEditBar != null) {
                                         PexiovEditBottomBar(
-                                            visible = activeEditBar.visible,
+                                            visible = activeEditBar.visible && !modalActive,
                                             actions = activeEditBar.actions,
-                                            onAction = { index -> activeEditBar.onAction(index) },
+                                            onAction = { index -> if (!modalActive) activeEditBar.onAction(index) },
                                             backdrop = dockBackdrop,
-                                            modifier = Modifier.align(Alignment.BottomCenter),
+                                            modifier = Modifier.align(Alignment.BottomCenter).blockDockInteraction(modalActive),
                                         )
                                     }
                                 }
@@ -1187,10 +1202,11 @@ private fun NexioPixivAppContent(
                                 Box(
                                     modifier = Modifier.align(Alignment.BottomEnd)
                                         .padding(end = 16.dp, bottom = bottomFloatingPadding())
+                                        .blockDockInteraction(dockInteractionBlocked)
                                         .dockFadeBlur(dockProgress, { DockBlurRadiusPx * dockBlurFactor() }, dockScale, originY = 1f),
                                 ) {
                                     CodesignIconButton(NexioIcons.Basic.Search, t("搜索"), dockBackdrop,
-                                        onClick = { push(Page.Search) }, controlSize = CanvasDesign.NavigationAction)
+                                        onClick = { if (!dockInteractionBlocked) push(Page.Search) }, controlSize = CanvasDesign.NavigationAction)
                                 }
                             }
                         },
@@ -1208,7 +1224,7 @@ private fun NexioPixivAppContent(
                                 if (hasMainNavigation && isTablet && !mainMorphHost.coordinator.hasSessions) {
                                     PexiovNavigationRail(
                                         selectedTab = dockSelected,
-                                        onTabSelected = ::selectDock,
+                                        onTabSelected = { if (!modalActive) selectDock(it) },
                                         backdrop = contentBackdrop,
                                     )
                                 }
