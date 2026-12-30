@@ -139,12 +139,11 @@ import com.nexio.pixiv.ui.components.CardCache
 import com.nexio.pixiv.ui.components.DetailPageBackdrop
 import com.nexio.pixiv.ui.components.ExpandToggle
 import com.nexio.pixiv.ui.components.IllustTile
-import com.nexio.pixiv.ui.components.StatPill
+import com.nexio.pixiv.ui.components.ArtworkDetailStatistics
 import com.nexio.pixiv.ui.components.TagFlow
 import com.nexio.pixiv.ui.components.TranslatePill
 import com.nexio.pixiv.ui.components.UgoiraPlayer
 import com.nexio.pixiv.ui.components.documentTopBarBlurHeight
-import com.nexio.pixiv.ui.components.formatCount
 import com.nexio.pixiv.ui.components.rememberTranslatedText
 import com.nexio.pixiv.ui.morph.hiddenWhileMorphSource
 import com.nexio.pixiv.ui.morph.morphSourceBounds
@@ -446,53 +445,28 @@ private fun DetailContent(
                     }
                 }
 
-                // ── 数据卡：浏览 / 收藏 / 点赞 + 类型 · 比例 · 时间 ─────────
+                // ── 无底色统计：数值在上、说明在下，四组左对齐 ──
                 item(span = StaggeredGridItemSpan.FullLine) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                            ) {
-                                StatPill(value = formatCount(detail.viewCount), label = "浏览")
-                                StatPill(value = formatCount(detail.bookmarkCount), label = "收藏")
-                                if (detail.likeCount > 0) {
-                                    StatPill(value = formatCount(detail.likeCount), label = "点赞")
-                                }
-                            }
-                            val meta = buildList {
-                                add(detail.typeLabel)
-                                add("${detail.width}×${detail.height}")
-                                detail.createDateLabel.takeIf { it.isNotEmpty() }?.let { add(it) }
-                                detail.ratingLabel?.let { add(it) }
-                                if (detail.aiType == 2) add("AI 生成")
-                            }.joinToString(" · ")
-                            NexioText(
-                                text = meta,
-                                style = NexioTheme.textStyles.footnote2,
-                                color = NexioTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    ArtworkDetailStatistics(detail)
                 }
 
-                // ── 标题 · 作者 · 标签 · PID · 简介 ─────────────────────────
+                // ── 作者卡 · 标签 · PID · 简介；作品标题由独立副标题显示 ──
                 item(span = StaggeredGridItemSpan.FullLine) {
                     Column(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            NexioText(text = detail.title.ifBlank { "PID ${detail.id}" }, style = NexioTheme.textStyles.title3,
-                                maxLines = if (infoExpanded) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
-                            AuthorRow(
-                                userName = detail.userName,
-                                userId = detail.userId,
-                                meta = if (detail.userId > 0) "" else "UID 未知",
-                                onOpenUser = onOpenUser,
-                            )
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                            ) {
+                                AuthorRow(
+                                    userName = detail.userName,
+                                    userId = detail.userId,
+                                    meta = if (detail.userId > 0) "" else "UID 未知",
+                                    onOpenUser = onOpenUser,
+                                )
+                            }
                             if (infoExpanded) {
                                 TagFlow(
                                     tags = detail.tags,
@@ -547,7 +521,7 @@ private fun DetailContent(
                                     TranslatePill(state = introText)
                                 }
                             }
-                            // 只有标题 + 作者行露在外面，其余收起来；蓝字切换（整行都能点，不用瞄准字）
+                            // 只有作者行露在外面，其余收起来；蓝字切换（整行都能点，不用瞄准字）
                             ExpandToggle(
                                 expanded = infoExpanded,
                                 onToggle = { infoExpanded = !infoExpanded },

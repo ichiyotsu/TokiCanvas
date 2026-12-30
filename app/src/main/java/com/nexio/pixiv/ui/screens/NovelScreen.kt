@@ -268,12 +268,13 @@ fun NovelScreen(
 
                     // 作者行
                     item(key = "author") {
-                        AuthorRow(
-                            userName = shown.userName,
-                            userId = shown.userId,
-                            onOpenUser = onOpenUser,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
+                        Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(12.dp)) {
+                            AuthorRow(
+                                userName = shown.userName,
+                                userId = shown.userId,
+                                onOpenUser = onOpenUser,
+                            )
+                        }
                     }
 
                     // 统计：字数 / 分钟
@@ -297,16 +298,15 @@ fun NovelScreen(
                         }
                     }
 
-                    // 统计：收藏 / 浏览
+                    // 统计：浏览 / 收藏；同插画详情的无底色左对齐数据。
                     item(key = "stats-eng") {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                NovelStat(value = shown.bookmarkCount.toString(), label = t("收藏"), modifier = Modifier.weight(1f))
-                                NovelStat(value = shown.viewCount.toString(), label = t("浏览"), modifier = Modifier.weight(1f))
-                            }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            com.nexio.pixiv.ui.components.StatPill(shown.viewCount.toString(), t("浏览"), Modifier.weight(1f))
+                            com.nexio.pixiv.ui.components.StatPill(shown.bookmarkCount.toString(), t("收藏"), Modifier.weight(1f))
                         }
                     }
 

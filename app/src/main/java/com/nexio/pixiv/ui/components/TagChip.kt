@@ -147,20 +147,24 @@ fun StatPill(
 ) {
     Column(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         NexioText(
             text = value,
-            style = NexioTheme.textStyles.body1,
+            style = NexioTheme.textStyles.title4,
+            fontWeight = FontWeight.Bold,
             color = NexioTheme.colorScheme.onSurface,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         NexioText(
             text = label,
-            style = NexioTheme.textStyles.footnote2,
+            style = NexioTheme.textStyles.footnote1,
+            fontWeight = FontWeight.Medium,
             color = NexioTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
