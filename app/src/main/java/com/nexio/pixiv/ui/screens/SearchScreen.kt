@@ -2,6 +2,7 @@ package com.nexio.pixiv.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,15 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -40,13 +49,22 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ceui.pixiv.nana7mi.session.AcquireResult
 import ceui.pixiv.nana7mi.session.BorrowTelemetryFlow
@@ -60,19 +78,17 @@ import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
 import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.dropdown.DropdownEntry
 import com.haooz.nexioui.dropdown.DropdownItem
-import com.haooz.nexioui.dropdown.OverlayDropdownPopup
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Close
+import com.haooz.nexioui.icon.basic.Search
 import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.icon.extended.Filter
+import com.haooz.nexioui.icon.extended.ExpandMore
 import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.overlaydialog.NexioPopupHost
 import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.scrolledge.scrollEdge
-import com.haooz.nexioui.searchbar.InputField
-import com.haooz.nexioui.searchbar.SearchBar
-import com.nexio.pixiv.ui.components.CodesignFilterBar as SegmentedControl
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.haooz.softglass.backdrop.GlassBackdrop
@@ -103,7 +119,12 @@ import com.nexio.pixiv.data.UserPreviewThumb
 import com.nexio.pixiv.ui.components.DetailPageBackdrop
 import com.nexio.pixiv.ui.components.CanvasDesign
 import com.nexio.pixiv.ui.components.CodesignPageHeader
-import com.nexio.pixiv.ui.components.codesignDropdownColors
+import com.nexio.pixiv.ui.components.codesignSurface
+import com.nexio.pixiv.ui.components.rememberCodesignPressLabel
+import com.nexio.pixiv.ui.components.trackCodesignPressLabel
+import com.nexio.pixiv.ui.components.CodesignPressLabel
+import com.nexio.pixiv.ui.components.CodesignChoiceDropdown
+import com.nexio.pixiv.ui.components.CodesignAnchoredDropdown
 import com.nexio.pixiv.ui.components.IllustCard
 import com.nexio.pixiv.ui.components.IllustEditBottomBar
 import com.nexio.pixiv.ui.components.IllustEditHeader
@@ -282,6 +303,7 @@ fun SearchScreen(
     val history = remember { SearchHistory(context.applicationContext) }
     val tagFavorites = remember { com.nexio.pixiv.data.TagFavorites(context.applicationContext) }
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
 
     var editing by remember { mutableStateOf(false) }
@@ -299,6 +321,7 @@ fun SearchScreen(
     /** 当前搜索词的标签信息（pixpedia 词条），没有词条为 null。 */
     var tagInfo by remember { mutableStateOf<com.nexio.pixiv.data.TagInfo?>(null) }
     var headerHeightPx by remember { mutableIntStateOf(0) }
+    var searchDockHeightPx by remember { mutableIntStateOf(0) }
     // 「用户」分类还没搜过时展示官方同款「推荐用户」（按账号口味，v1/user/recommended）
     var recUsers by remember { mutableStateOf<List<PixivUser>>(emptyList()) }
     var recUsersLoading by remember { mutableStateOf(false) }
@@ -421,6 +444,7 @@ fun SearchScreen(
             loading = false
             loadingMore = false
             focus.clearFocus()
+            keyboard?.hide()
             SearchSession.error = "请输入关键词，或用 #标签 搜索"
             SearchSession.searched = true
             SearchSession.results = emptyList()
@@ -435,6 +459,7 @@ fun SearchScreen(
         loadingMore = false
         loadMoreFailed = false
         focus.clearFocus()
+        keyboard?.hide()
         SearchSession.query = word
         SearchSession.error = null
         // 新搜索一律重建借号会话；降级与收尾提示也清掉
@@ -720,6 +745,7 @@ fun SearchScreen(
         loadMoreFailed = false
         tagInfo = null
         focus.clearFocus()
+        keyboard?.hide()
         if (SearchSession.query.isNotEmpty()) SearchSession.query = ""
         SearchSession.resetResults()
     }
@@ -940,8 +966,36 @@ fun SearchScreen(
     }
 
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val headerHeight = with(density) { headerHeightPx.toDp() }
+    val headerHeight = if (headerHeightPx > 0) with(density) { headerHeightPx.toDp() } else CanvasDesign.HeaderExtent
     val topInset = statusBar + headerHeight
+    // The full-screen page uses no Scaffold content insets. Consume the union once
+    // on the floating dock; for the unpadded scrolling sibling reserve that same
+    // maximum (never nav + IME, since the IME already includes the bottom bars).
+    val keyboardInset = WindowInsets.ime.getBottom(density)
+    val navigationInset = WindowInsets.navigationBars.getBottom(density)
+    val keyboardVisible = keyboardInset > 0
+    val dockHeight = with(density) { searchDockHeightPx.toDp() }.coerceAtLeast(CanvasDesign.HeaderControl)
+    val dockSafeBottom = with(density) { searchDockSafeBottom(navigationInset.toDp(), keyboardInset.toDp()) }
+    val searchContentBottom = searchDockContentInset(dockSafeBottom, dockHeight)
+    val dockRecordTracker = remember { SearchDockRecordTracker() }
+    var keyboardWasVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(keyboardVisible) {
+        if (!keyboardVisible && keyboardWasVisible) {
+            // Closing the keyboard exits suggestions and restores the dock without
+            // submitting, clearing the existing search, or stealing back focus.
+            editing = false
+            expanded = false
+            focus.clearFocus()
+        }
+        keyboardWasVisible = keyboardVisible
+    }
+    LaunchedEffect(selection.editing) {
+        if (selection.editing) {
+            editing = false
+            expanded = false
+            focus.clearFocus()
+        }
+    }
 
     // 采样层结构指纹：搜索态 / 结果 / 标签 / 登录态 / 搜索类型变化时补录一帧
     val recordKey = remember(
@@ -1009,7 +1063,8 @@ fun SearchScreen(
     ) {
         DetailPageBackdrop(
             modifier = Modifier.fillMaxSize(),
-            recordKey = recordKey,
+            recordKey = Triple(recordKey, keyboardVisible, searchDockHeightPx),
+            extraMustRecord = { dockRecordTracker.recordIfMoved(keyboardInset, navigationInset) },
             overlayTopBar = false,
             // 联想层在采样层外，位置独立于头部实测高度，不挤动筛选锚点和结果列表。
             overlay = { _, backdrop ->
@@ -1021,7 +1076,7 @@ fun SearchScreen(
                             query = query,
                             word = word,
                             localTags = tagFavorites.items + wallTags.map { it.tag } + FallbackTags,
-                            modifier = Modifier.fillMaxSize().padding(top = topInset).imePadding(),
+                            modifier = Modifier.fillMaxSize().padding(top = topInset, bottom = searchContentBottom),
                             onDismiss = { editing = false },
                             onPick = { name, submit ->
                                 if (query == SearchSession.query && !MuteStore.hiddenTag(name)) {
@@ -1032,6 +1087,50 @@ fun SearchScreen(
                             },
                         )
                     }
+                }
+                if (!selection.editing) {
+                    // Floating above whichever occupies the bottom edge. With insets consumed
+                    // on this dock only, art/results continue to draw behind its Gaussian surface.
+                    SearchInputDock(
+                        query = SearchSession.query,
+                        backdrop = backdrop,
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                            .padding(horizontal = CanvasDesign.HeaderEdge, vertical = SearchDockEdgeGap)
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth()
+                            .onSizeChanged { searchDockHeightPx = it.height },
+                        onQueryChange = { text ->
+                            editing = text.isNotBlank()
+                            SearchSession.query = text
+                            if (text.isBlank()) {
+                                jobs.cancel()
+                                loading = false
+                                loadingMore = false
+                                tagInfo = null
+                                SearchSession.resetResults()
+                            }
+                        },
+                        onFocusChanged = { focused ->
+                            expanded = focused
+                            if (focused) showFilter = false
+                            editing = focused && SearchSession.query.isNotBlank()
+                        },
+                        onSearch = { doSearch(SearchSession.query) },
+                        onClear = { cancelSearchInput() },
+                        selectedType = SearchSession.searchType,
+                        onTypeMenuOpening = { editing = false; showFilter = false },
+                        onTypeSelect = { type ->
+                            editing = false
+                            showFilter = false
+                            if (type != SearchSession.searchType) {
+                                SearchSession.searchType = type
+                                if (SearchSession.searched && SearchSession.lastQuery.isNotBlank()) {
+                                    doSearch(SearchSession.lastQuery)
+                                }
+                            }
+                        },
+                    )
                 }
                 // 多选编辑底栏：画在内容采样层之外，采页面内容层；返回键由 IllustEditBottomBar 接管先退出编辑
                 IllustEditBottomBar(
@@ -1058,12 +1157,12 @@ fun SearchScreen(
             content = { scrollBehavior, _ ->
                 when {
                     loading -> Box(
-                        modifier = Modifier.fillMaxSize().padding(top = topInset),
+                        modifier = Modifier.fillMaxSize().padding(top = topInset, bottom = searchContentBottom),
                         contentAlignment = Alignment.Center,
                     ) { LoadingNote() }
 
                     SearchSession.error != null -> Box(
-                        modifier = Modifier.fillMaxSize().padding(top = topInset).padding(24.dp),
+                        modifier = Modifier.fillMaxSize().padding(top = topInset, bottom = searchContentBottom).padding(24.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
@@ -1096,7 +1195,7 @@ fun SearchScreen(
                                 start = 16.dp,
                                 end = 16.dp,
                                 top = topInset + 8.dp,
-                                bottom = 24.dp,
+                                bottom = searchContentBottom,
                             ),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -1180,7 +1279,7 @@ fun SearchScreen(
                             start = 12.dp,
                             end = 12.dp,
                             top = topInset + 8.dp,
-                            bottom = 24.dp,
+                            bottom = searchContentBottom,
                         ),
                     )
 
@@ -1189,7 +1288,7 @@ fun SearchScreen(
                             SearchSession.topicArtists.filterNot { MuteStore.hiddenUser(it.id) }
                         }
                         if (users.isEmpty() && topicArtists.isEmpty()) {
-                            Box(modifier = Modifier.fillMaxSize().padding(top = topInset).padding(16.dp)) {
+                            Box(modifier = Modifier.fillMaxSize().padding(top = topInset, bottom = searchContentBottom).padding(16.dp)) {
                                 StateCard(text = "没有找到相关画师")
                             }
                         } else {
@@ -1203,7 +1302,7 @@ fun SearchScreen(
                                     start = 16.dp,
                                     end = 16.dp,
                                     top = topInset + 8.dp,
-                                    bottom = 24.dp,
+                                    bottom = searchContentBottom,
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
@@ -1275,7 +1374,7 @@ fun SearchScreen(
                         }
                         if (novels.isEmpty()) {
                             Column(
-                                modifier = Modifier.fillMaxSize().padding(top = topInset).padding(16.dp),
+                                modifier = Modifier.fillMaxSize().padding(top = topInset, bottom = searchContentBottom).padding(16.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 StateCard(
@@ -1310,7 +1409,7 @@ fun SearchScreen(
                                     start = 16.dp,
                                     end = 16.dp,
                                     top = topInset + 8.dp,
-                                    bottom = 24.dp,
+                                    bottom = searchContentBottom,
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
@@ -1337,7 +1436,7 @@ fun SearchScreen(
                     }
 
                     shown.isEmpty() -> Column(
-                        modifier = Modifier.fillMaxSize().padding(top = topInset).padding(16.dp),
+                        modifier = Modifier.fillMaxSize().padding(top = topInset, bottom = searchContentBottom).padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         StateCard(
@@ -1385,7 +1484,7 @@ fun SearchScreen(
                                     end = 16.dp,
                                     top = topInset + 8.dp,
                                     // 编辑态底部给编辑底栏让位，避免压住最后一排
-                                    bottom = if (selection.editing) bottomBarContentPadding() else 24.dp,
+                                    bottom = if (selection.editing) bottomBarContentPadding() else searchContentBottom,
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
@@ -1446,7 +1545,7 @@ fun SearchScreen(
                                     end = 16.dp,
                                     top = topInset + 8.dp,
                                     // 编辑态底部给编辑底栏让位，避免压住最后一排
-                                    bottom = if (selection.editing) bottomBarContentPadding() else 24.dp,
+                                    bottom = if (selection.editing) bottomBarContentPadding() else searchContentBottom,
                                 ),
                                 verticalItemSpacing = 10.dp,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1535,7 +1634,7 @@ fun SearchScreen(
                             endAction = {
                                 Box(contentAlignment = Alignment.Center) {
                                     IconButton(
-                                        onClick = { editing = false; showFilter = true },
+                                        onClick = { editing = false; expanded = false; focus.clearFocus(); keyboard?.hide(); showFilter = true },
                                         backdrop = backdrop,
                                         icon = NexioIcons.Filter,
                                         contentDescription = I18n.t("筛选"),
@@ -1581,87 +1680,146 @@ fun SearchScreen(
                                 }
                             },
                         )
-                        // Query is the independent secondary capsule; do not duplicate a static query subtitle.
-                        Box(Modifier.fillMaxWidth().padding(horizontal = CanvasDesign.HeaderEdge)) {
-                            SearchBar(
-                                inputField = {
-                                    InputField(
-                                        query = SearchSession.query,
-                                        onQueryChange = { text ->
-                                            // SearchBar 收起时会主动清空输入，别让它把保存的词也抹掉
-                                            if (!(text.isEmpty() && !expanded)) {
-                                                editing = text.isNotBlank()
-                                                SearchSession.query = text
-                                                // 点输入框里的清除叉＝回到标签墙
-                                                if (text.isBlank()) {
-                                                    jobs.cancel()
-                                                    loading = false
-                                                    loadingMore = false
-                                                    tagInfo = null
-                                                    SearchSession.resetResults()
-                                                }
-                                            }
-                                        },
-                                        onSearch = { doSearch(it) },
-                                        expanded = expanded,
-                                        onExpandedChange = {
-                                            expanded = it
-                                            showFilter = false
-                                        },
-                                        label = "关键词 / #标签 / PID",
-                                        // 输入框自带的清除叉已经由右侧水滴取消键代替，这里不再重复显示
-                                        trailingIcon = {},
-                                        backdrop = backdrop,
-                                        backdropAlpha = 1f,
-                                        shadowAlpha = 1f,
-                                    )
-                                },
-                                onExpandedChange = {
-                                    expanded = it
-                                    showFilter = false
-                                },
-                                expanded = expanded,
-                                actionIcon = NexioIcons.Basic.Close,
-                                onActionClick = { cancelSearchInput() },
-                                backdrop = backdrop,
-                                // 与输入框同一份材质透明度，玻璃水滴与投影随材质一起生效
-                                backdropAlpha = 1f,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        SegmentedControl(
-                            options = listOf("插画·漫画", "小说", "用户"),
-                            selectedIndex = when (SearchSession.searchType) {
-                                2 -> 1
-                                1 -> 2
-                                else -> 0
-                            },
-                            selectOnPress = true,
-                            onSelect = { index ->
-                                val type = when (index) {
-                                    0 -> 0
-                                    1 -> 2
-                                    else -> 1
-                                }
-                                showFilter = false
-                                editing = false
-                                if (type != SearchSession.searchType) {
-                                    SearchSession.searchType = type
-                                    if (SearchSession.searched && SearchSession.lastQuery.isNotBlank()) {
-                                        doSearch(SearchSession.lastQuery)
-                                    }
-                                }
-                            },
-                            backdrop = backdrop,
-                            containerHeight = CanvasDesign.SubtitleControl,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = CanvasDesign.HeaderEdge, vertical = 4.dp),
-                        )
 
                     }
                 }
             },
+        )
+    }
+}
+
+
+internal val SearchDockEdgeGap = 8.dp
+
+internal fun searchDockSafeBottom(navigation: Dp, keyboard: Dp): Dp = maxOf(navigation, keyboard)
+
+internal class SearchDockRecordTracker {
+    private var ime = Int.MIN_VALUE
+    private var navigation = Int.MIN_VALUE
+    fun recordIfMoved(imeInset: Int, navigationInset: Int): Boolean {
+        val changed = ime != imeInset || navigation != navigationInset
+        ime = imeInset
+        navigation = navigationInset
+        return changed
+    }
+}
+
+internal fun searchDockContentInset(safeBottom: Dp, measuredDockHeight: Dp): Dp =
+    safeBottom + measuredDockHeight.coerceAtLeast(CanvasDesign.HeaderControl) + SearchDockEdgeGap + 12.dp
+
+/** Bottom query glass pill with inline 48dp clear action; its type selector is a separate capsule. */
+@Composable
+private fun SearchInputDock(
+    query: String,
+    backdrop: GlassBackdrop,
+    modifier: Modifier = Modifier,
+    onQueryChange: (String) -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+    onSearch: () -> Unit,
+    onClear: () -> Unit,
+    selectedType: Int,
+    onTypeMenuOpening: () -> Unit,
+    onTypeSelect: (Int) -> Unit,
+) {
+    val ink = NexioTheme.colorScheme.onSurface
+    val placeholder = NexioTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(CanvasDesign.HeaderGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.weight(1f)
+                .heightIn(min = CanvasDesign.HeaderControl)
+                .codesignSurface(backdrop)
+                .onFocusChanged { onFocusChanged(it.isFocused) }
+                .semantics { contentDescription = I18n.t("搜索") },
+            textStyle = NexioTheme.textStyles.main.copy(color = ink, fontSize = 16.sp),
+            singleLine = true,
+            cursorBrush = SolidColor(ink),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+            decorationBox = { inner ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = CanvasDesign.HeaderTitleInset, end = 8.dp)
+                        .heightIn(min = CanvasDesign.HeaderControl),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (query.isEmpty()) Icon(NexioIcons.Basic.Search, contentDescription = null,
+                        modifier = Modifier.size(20.dp), tint = placeholder)
+                    Box(Modifier.weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) NexioText("关键词 / #标签 / PID", fontSize = 16.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, color = placeholder)
+                        inner()
+                    }
+                    if (query.isNotEmpty()) {
+                        val label = I18n.t("清除")
+                        val pressLabel = rememberCodesignPressLabel()
+                        Box(
+                            Modifier.size(48.dp)
+                                .trackCodesignPressLabel(pressLabel)
+                                .combinedClickable(role = Role.Button, onClick = onClear, onLongClick = pressLabel::show)
+                                .semantics { contentDescription = label },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(NexioIcons.Basic.Close, contentDescription = null,
+                                modifier = Modifier.size(20.dp), tint = placeholder)
+                            CodesignPressLabel(label, pressLabel)
+                        }
+                    }
+                }
+            },
+        )
+        SearchTypeDockChoice(
+            selectedType = selectedType,
+            backdrop = backdrop,
+            onOpening = onTypeMenuOpening,
+            onPick = onTypeSelect,
+        )
+    }
+}
+
+/** The anchor lives on the safe-bottom row; the shared upstream dropdown
+ * automatically flips upward past the navigation/IME boundary. */
+@Composable
+private fun SearchTypeDockChoice(
+    selectedType: Int,
+    backdrop: GlassBackdrop,
+    onOpening: () -> Unit,
+    onPick: (Int) -> Unit,
+) {
+    val options = listOf("插画", "小说", "用户")
+    val selectedIndex = when (selectedType) { 2 -> 1; 1 -> 2; else -> 0 }
+    val ink = NexioTheme.colorScheme.onSurface
+    var show by remember { mutableStateOf(false) }
+    var measuredSize by remember { mutableStateOf<IntSize?>(null) }
+    Box(contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.widthIn(min = 84.dp, max = 120.dp).onSizeChanged { measuredSize = it }
+                .heightIn(min = CanvasDesign.HeaderControl)
+                .codesignSurface(backdrop)
+                .clickable(role = Role.Button) { onOpening(); show = true }
+                .semantics { contentDescription = "搜索类型：${options[selectedIndex]}" }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NexioText(options[selectedIndex], fontSize = 14.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, color = ink)
+            Icon(NexioIcons.ExpandMore, contentDescription = null,
+                modifier = Modifier.size(18.dp), tint = ink)
+        }
+        CodesignChoiceDropdown(
+            options = options,
+            selectedIndex = selectedIndex,
+            show = show,
+            onDismiss = { show = false },
+            onSelect = { index -> onPick(when (index) { 1 -> 2; 2 -> 1; else -> 0 }); show = false },
+            backdrop = backdrop,
+            anchorSize = measuredSize,
         )
     }
 }
@@ -1775,16 +1933,13 @@ private fun SearchFilterMenu(
             add(DropdownItem(text = "刷新当前结果", onClick = onRefresh))
         },
     )
-    OverlayDropdownPopup(
-        entry = entry,
+    CodesignAnchoredDropdown(
+        entries = listOf(entry),
         show = show,
         onDismiss = { onShowChange(false) },
-        onDismissFinished = {},
         maxHeight = 460.dp,
-        dropdownColors = codesignDropdownColors(),
-        renderInRootScaffold = false,
-        liquidGlassBackdrop = backdrop,
-        collapseSize = IntSize(triggerPx, triggerPx),
+        backdrop = backdrop,
+        anchorSize = IntSize(triggerPx, triggerPx),
     )
 }
 
@@ -1959,7 +2114,7 @@ private fun TagSuggestions(
                         onClick = onDismiss,
                     ),
                 )
-                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), insideMargin = PaddingValues(0.dp)) {
+                Card(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp), insideMargin = PaddingValues(0.dp)) {
                     LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
                         if (remote == null) {
                             item {
