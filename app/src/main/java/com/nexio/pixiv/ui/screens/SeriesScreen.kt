@@ -107,11 +107,11 @@ internal fun SeriesScreen(
         val latest = data?.latest
         val followed = entry?.followed == true
         val title = if (ref.novel) "小说系列" else "漫画系列"
-        SeriesList(t(title), onBack, listOf(rows.size, loading, problem, entry)) {
+        val seriesTitle = (data?.ref ?: ref).title.ifBlank { "#${ref.id}" }
+        SeriesList(t(title), onBack, listOf(rows.size, loading, problem, entry), subtitle = seriesTitle) {
             if (owner <= 0) return@SeriesList
             item(key = "intro") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NexioText(text = (data?.ref ?: ref).title.ifBlank { "${t(title)} #${ref.id}" })
                     if (data != null) {
                         val count = if (data.total > 0) "${rows.size} / ${data.total}" else rows.size.toString()
                         SeriesCaption("${t("已显示")} $count  ·  ${t("未读")} ${rows.count { it.summary.id !in read }}  ·  ${t("仅本机追更")}")
@@ -272,12 +272,12 @@ private fun SeriesCaption(text: String, highlight: Boolean = false) {
 }
 
 @Composable
-private fun SeriesList(title: String, onBack: () -> Unit, record: Any, content: LazyListScope.() -> Unit) {
+private fun SeriesList(title: String, onBack: () -> Unit, record: Any, subtitle: String? = null, content: LazyListScope.() -> Unit) {
     val context = LocalContext.current.applicationContext
     val diskError by SeriesStore.storageFailed.collectAsState()
     val list = rememberLazyListState()
     val loggedIn = SeriesApi.owner > 0
-    NexioSubPage(title = title, onBack = onBack, recordKey = record) { behavior, _, _ ->
+    NexioSubPage(title = title, subtitle = subtitle, onBack = onBack, recordKey = record) { behavior, _, _ ->
         LazyColumn(
             state = list,
             modifier = Modifier.fillMaxSize().navigationBarsPadding().scrollEdge(list, behavior)
