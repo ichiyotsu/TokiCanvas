@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -67,24 +68,36 @@ import com.nexio.pixiv.ui.morph.rememberMorphSourceBounds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * 网格卡片：照搬 MGAide「近期上新」卡片的倒影玻璃口径，并按瀑布流改成「完整封面 + 下方倒影带」：
- *
- * · 封面按作品自身比例完整铺满上方，不裁切；
- * · 封面 2/3 高度处起柔化淡入倒影（封面镜像 + mesh 扭曲 + 模糊），接缝处不硬切；
- * · 信息区底色 = 封面主色压暗 48%，倒影淡出后露出底色衬托文字；
- * · 文字（标题 / 名次 / 作者 / 收藏数）全部编排在倒影带内，不压在封面图上。
- *
- * 加载渐进（像戴眼镜一样从模糊到清晰）：
- * 1. 占位：直接按作品自身比例占位，加载完成前为灰卡 + 脉冲；
- * 2. 预览：64px 极小图先回来 → 淡入一层模糊色块，信息带底色渐染成主色；
- * 3. 完整：512px 封面 + 倒影 + 主色全部就绪后，整卡淡入清晰样式。
- */
+/** Shared compact illustration/manga card caption. Count 0 is ambiguous in the stored model: APIs
+ * and history both use it when the field is absent, so show an explicit unknown marker rather than
+ * claim a zero. Keep single-page works free of a redundant page suffix. */
+internal data class ArtworkTileCaption(
+    val count: String,
+    val title: String,
+    val author: String,
+    val pageLabel: String?,
+)
+
+internal fun artworkTileCaption(
+    id: Long,
+    title: String,
+    author: String,
+    bookmarkCount: Int,
+    pageLabel: String?,
+): ArtworkTileCaption = ArtworkTileCaption(
+    count = if (bookmarkCount > 0) formatCount(bookmarkCount) else "—",
+    title = title.ifBlank { "PID $id" },
+    author = author.ifBlank { "—" },
+    pageLabel = pageLabel?.takeIf { it.isNotBlank() },
+)
+
+/** Shared waterfall tile: complete artwork and its reflected Gaussian metadata band.
+ * Metadata is always three left-aligned lines, never blurred with the artwork itself. */
 @Composable
 fun IllustTile(
     illust: Illust,
     modifier: Modifier = Modifier,
-    /** 传了才显示左上角收藏按钮（详情页已有星标，列表页要能就地收藏）。 */
+    /** 传了才显示右上角收藏按钮（详情页已有星标，列表页要能就地收藏）。 */
     favorites: com.nexio.pixiv.data.FavoritesStore? = null,
     showRank: Boolean = true,
     /** 传了才让一镜到底从封面图片起手（详情页相关推荐用），否则从整张卡片起手。 */
@@ -115,7 +128,17 @@ fun IllustTile(
         else -> 1.0f
     }
     val dense = AppSettings.gridColumns >= 4
-    val bandHeight = (if (dense) 42.dp else 54.dp) * scale
+    // Text has its own minimum measured line heights. Compact density scales spacing, not the
+    // three text lines; large system font sizes grow the band rather than clipping metadata.
+    val smallFont = if (dense) 10.sp else 12.sp
+    val smallLine = if (dense) 14.sp else 16.sp
+    val titleFont = if (dense) 15.sp else 18.sp
+    val titleLine = if (dense) 20.sp else 24.sp
+    val rowGap = (if (dense) 1.dp else 2.dp) * scale
+    val verticalInset = (if (dense) 4.dp else 6.dp) * scale
+    val bandHeight = with(LocalDensity.current) { smallLine.toDp() * 2 + titleLine.toDp() } +
+        verticalInset * 2 + rowGap * 2 + 2.dp
+    val caption = artworkTileCaption(illust.id, illust.title, illust.userName, illust.bookmarkCount, illust.pageLabel)
 
     val context = LocalContext.current
     // 全局单例由 PexiovApplication 提供（带 Referer），直接取即可；图片交给 Coil AsyncImage 管线
@@ -190,66 +213,82 @@ fun IllustTile(
                         .fillMaxWidth()
                         .height(bandHeight)
                         .align(Alignment.BottomCenter)
-                        
                         .padding(
-                            start = if (dense) 8.dp else 12.dp,
-                            end = if (dense) 8.dp else 12.dp,
-                            top = if (dense) 2.dp else 4.dp,
-                            bottom = if (dense) 0.dp else 8.dp,
+                            horizontal = if (dense) 8.dp else 12.dp,
+                            vertical = verticalInset,
                         ),
-                    verticalArrangement = if (dense) Arrangement.Top else Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(rowGap),
+                    horizontalAlignment = Alignment.Start,
                 ) {
+                    // Row 1: numeric bookmark statistic, not the independently clickable
+                    // top-right favorite button. The source only provides zero as an ambiguous
+                    // default, so the caption remains structurally stable with an unknown marker.
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            imageVector = NexioIcons.FavoritesFill,
+                            contentDescription = com.nexio.pixiv.data.I18n.t("收藏数"),
+                            tint = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.size(if (dense) 10.dp else 12.dp),
+                        )
+                        NexioText(
+                            text = caption.count,
+                            fontSize = smallFont,
+                            lineHeight = smallLine,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White.copy(alpha = 0.9f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                    // Row 2: artwork title is the primary hierarchy; ellipsis only if needed.
                     NexioText(
-                        text = illust.title.ifBlank { "PID ${illust.id}" },
-                        style = if (dense) NexioTheme.textStyles.footnote1 else NexioTheme.textStyles.body2,
-                        fontWeight = FontWeight.SemiBold,
+                        text = caption.title,
+                        fontSize = titleFont,
+                        lineHeight = titleLine,
+                        fontWeight = FontWeight.Bold,
                         color = Color.White,
-                        lineHeight = if (dense) 15.sp else TextUnit.Unspecified,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
                     )
+                    // Row 3: author and page count stay neighboring, reserving room for pages
+                    // before truncating a long author name. Single-page works omit the suffix.
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (illust.userName.isNotBlank()) {
+                        NexioText(
+                            text = caption.author,
+                            fontSize = smallFont,
+                            lineHeight = smallLine,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White.copy(alpha = 0.88f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        caption.pageLabel?.let { label ->
                             NexioText(
-                                text = illust.userName,
-                                style = NexioTheme.textStyles.footnote2,
+                                text = label,
+                                fontSize = smallFont,
+                                lineHeight = smallLine,
+                                fontWeight = FontWeight.Bold,
                                 color = Color.White.copy(alpha = 0.88f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
                             )
-                        }
-                        illust.pageLabel?.let { label ->
-                            NexioText(label, style = NexioTheme.textStyles.footnote2, color = Color.White.copy(alpha = 0.88f), maxLines = 1)
-                        }
-                        if (illust.bookmarkCount > 0) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Icon(
-                                    imageVector = NexioIcons.Favorites,
-                                    contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.88f),
-                                    modifier = Modifier.size(if (dense) 10.dp else 12.dp),
-                                )
-                                NexioText(
-                                    text = formatCount(illust.bookmarkCount),
-                                    style = NexioTheme.textStyles.footnote2,
-                                    color = Color.White.copy(alpha = 0.88f),
-                                    lineHeight = if (dense) 13.sp else TextUnit.Unspecified,
-                                    maxLines = 1,
-                                )
-                            }
                         }
                     }
                 }
             }
 
-            // 左上角收藏：就地加星，不用进详情页。没有按压高亮，点一下只切状态。
+            // 右上角收藏：就地加星，不用进详情页。没有按压高亮，点一下只切状态。
             // 多选编辑态让位给勾选圈（否则点星标会误触收藏），不渲染收藏钮。
             favorites?.takeIf { !selectionMode }?.let { store ->
                 val starred = store.contains(illust.id)
