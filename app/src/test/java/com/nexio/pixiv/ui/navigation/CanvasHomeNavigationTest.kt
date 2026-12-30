@@ -53,10 +53,21 @@ class CanvasHomeNavigationTest {
         assertEquals(0, CanvasHomeNavigation.profileReturnPage(-1))
     }
 
+    @Test fun profileHidesMainNavigationAndRapidTapRejectsStaleSettlement() {
+        assertFalse(CanvasHomeNavigation.hasMainNavigation(HomeTab.PROFILE))
+        CanvasHomeNavigation.dockDestinations.forEach { assertTrue(CanvasHomeNavigation.hasMainNavigation(it)) }
+        assertFalse(CanvasHomeNavigation.acceptsSettledPage(3, 1))
+        assertFalse(CanvasHomeNavigation.acceptsSettledPage(3, 2))
+        assertTrue(CanvasHomeNavigation.acceptsSettledPage(3, 3))
+        assertTrue(CanvasHomeNavigation.acceptsSettledPage(null, 1))
+        assertFalse(CanvasHomeNavigation.acceptsSettledPage(null, -1))
+    }
+
     @Test fun searchPlacementIsConsistentAcrossAllDestinations() {
         CanvasHomeNavigation.destinations.forEach { tab ->
             CanvasNavigationSurface.entries.forEach { surface ->
-                assertEquals(CanvasSearchPlacement.DOCK, CanvasHomeNavigation.searchPlacement(surface, tab))
+                val expected = if (tab == HomeTab.PROFILE) CanvasSearchPlacement.NONE else CanvasSearchPlacement.DOCK
+                assertEquals(expected, CanvasHomeNavigation.searchPlacement(surface, tab))
             }
         }
     }

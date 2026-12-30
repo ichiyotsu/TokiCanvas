@@ -43,7 +43,9 @@ import com.haooz.softglass.backdrop.GlassBackdrop
 import com.nexio.pixiv.data.AuthManager
 import com.nexio.pixiv.data.I18n.t
 import com.nexio.pixiv.ui.components.CanvasDesign
-import com.nexio.pixiv.ui.components.bottomBarContentPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 
 /**
  * 我的：账号信息与登录入口；设备偏好都挪到二级页 [SettingsPage]。
@@ -90,7 +92,7 @@ fun SettingsScreen(
     // 资料请求失败时退回登录时存下的头像，别让卡片空着
     val avatarUrl = profile?.avatarUrl?.takeIf { it.isNotEmpty() } ?: AuthManager.userAvatar
     val scrollState = rememberScrollState()
-    val bottomPadding = bottomBarContentPadding()
+    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
 
     Column(
         modifier = modifier

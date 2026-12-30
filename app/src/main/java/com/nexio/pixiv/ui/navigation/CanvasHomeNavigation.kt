@@ -25,9 +25,16 @@ internal object CanvasHomeNavigation {
 
     fun destinationAt(index: Int): HomeTab = destinations[index.coerceIn(indices)]
 
+    /** Profile/settings is separate top-level chrome, without the shared dock or rail. */
+    fun hasMainNavigation(tab: HomeTab): Boolean = tab != HomeTab.PROFILE
+
+    /** Ignore stale pager settlements while a newer explicit tap is still animating. */
+    fun acceptsSettledPage(requested: Int?, settled: Int): Boolean =
+        settled in indices && (requested == null || requested == settled)
+
     @Suppress("UNUSED_PARAMETER")
     fun searchPlacement(surface: CanvasNavigationSurface, tab: HomeTab): CanvasSearchPlacement =
-        CanvasSearchPlacement.DOCK
+        if (hasMainNavigation(tab)) CanvasSearchPlacement.DOCK else CanvasSearchPlacement.NONE
 
 }
 

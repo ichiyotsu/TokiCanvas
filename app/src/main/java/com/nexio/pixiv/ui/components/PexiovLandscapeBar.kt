@@ -1,6 +1,8 @@
 package com.nexio.pixiv.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -56,7 +58,7 @@ private val LandscapeTabIconSize = 24.dp
 private val LandscapeTabLabelSize = 13.sp
 
 /**
- * 手机横屏底栏（布局参考 MGAide 的 MgLandscapeBottomBar：左下导航胶囊、右下圆钮）。
+ * 手机横竖屏底栏：主胶囊与独立搜索按钮相邻，整体居中。
  *
  * 材质完全复用本程序自己的控件，不自绘：
  * - 左下导航胶囊直接是竖屏同款 [PexiovBottomBar]（液态档 LiquidGlassBottomBar 透镜滑块、
@@ -96,13 +98,14 @@ fun PexiovLandscapeBar(
             ),
     ) {
         ScaledByDensity(scale = LandscapeContentScale) {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(CanvasDesign.NavigationHeight)) {
-                val navWidth = minOf(maxWidth - CanvasDesign.NavigationAction - CanvasDesign.NavigationActionGap, LandscapeTabWidth * items.size + CanvasDesign.NavigationInset * 2).coerceAtLeast(1.dp)
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(CanvasDesign.NavigationHeight), contentAlignment = Alignment.Center) {
+                val navWidth = dockCapsuleWidth(maxWidth, items.size)
+                Row(horizontalArrangement = Arrangement.spacedBy(CanvasDesign.NavigationActionGap),
+                    verticalAlignment = Alignment.CenterVertically) {
                 // 左右两块各自以自身底边中心为锚点缩小 + 模糊 + 淡出（MGAide MgLandscapeBottomBar 同款），
                 // 不是整条往一个锚点收；常态下 dockFadeBlur 直接 drawContent，玻璃材质照常实时采样。
                 Box(
                     modifier = Modifier
-                        .align(Alignment.BottomStart)
                         .dockFadeBlur(dockProgress, dockBlurPx, dockScale, originY = 1f),
                 ) {
                     PexiovBottomBar(
@@ -123,7 +126,6 @@ fun PexiovLandscapeBar(
                 }
                 Box(
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
                         .dockFadeBlur(dockProgress, dockBlurPx, dockScale, originY = 1f)
                         .dockBoundsObserver(searchBoundsKey, fraction = 1f),
                 ) {
@@ -135,10 +137,16 @@ fun PexiovLandscapeBar(
                         buttonHeight = CanvasDesign.NavigationAction,
                     )
                 }
+                }
             }
         }
     }
 }
+
+/** Width after reserving one adjacent action and fixed gap. */
+internal fun dockCapsuleWidth(available: Dp, itemCount: Int): Dp =
+    minOf(available - CanvasDesign.NavigationAction - CanvasDesign.NavigationActionGap,
+        LandscapeTabWidth * itemCount + CanvasDesign.NavigationInset * 2).coerceAtLeast(1.dp)
 
 /**
  * 按比例缩放一块内容，**布局尺寸就是最终视觉尺寸**（对齐 MGAide 的 ScaledByDensity）。
