@@ -40,14 +40,24 @@ class CanvasHomeNavigationTest {
         assertFalse(rail.hasBottomDock)
     }
 
+    @Test fun headerProfileIsNotPartOfTheSharedDock() {
+        assertEquals(listOf(HomeTab.RECOMMEND, HomeTab.RANKING, HomeTab.FEED, HomeTab.FAVORITES),
+            CanvasHomeNavigation.dockDestinations)
+        assertEquals(-1, CanvasHomeNavigation.dockIndexOf(HomeTab.PROFILE))
+        CanvasHomeNavigation.dockDestinations.forEachIndexed { index, tab ->
+            assertEquals(index, CanvasHomeNavigation.dockIndexOf(tab))
+            assertEquals(CanvasHomeNavigation.indexOf(tab), CanvasHomeNavigation.dockSelectionToPage(index))
+        }
+        assertEquals(2, CanvasHomeNavigation.profileReturnPage(2))
+        assertEquals(0, CanvasHomeNavigation.profileReturnPage(CanvasHomeNavigation.indexOf(HomeTab.PROFILE)))
+        assertEquals(0, CanvasHomeNavigation.profileReturnPage(-1))
+    }
+
     @Test fun searchPlacementIsConsistentAcrossAllDestinations() {
         CanvasHomeNavigation.destinations.forEach { tab ->
-            val header = if (tab == HomeTab.FAVORITES || tab == HomeTab.PROFILE) {
-                CanvasSearchPlacement.NONE
-            } else CanvasSearchPlacement.HEADER
-            assertEquals(header, CanvasHomeNavigation.searchPlacement(CanvasNavigationSurface.PORTRAIT_DOCK, tab))
-            assertEquals(header, CanvasHomeNavigation.searchPlacement(CanvasNavigationSurface.SIDE_RAIL, tab))
-            assertEquals(CanvasSearchPlacement.DOCK, CanvasHomeNavigation.searchPlacement(CanvasNavigationSurface.LANDSCAPE_DOCK, tab))
+            CanvasNavigationSurface.entries.forEach { surface ->
+                assertEquals(CanvasSearchPlacement.DOCK, CanvasHomeNavigation.searchPlacement(surface, tab))
+            }
         }
     }
 }

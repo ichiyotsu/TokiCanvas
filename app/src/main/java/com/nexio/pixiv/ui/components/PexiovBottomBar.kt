@@ -120,7 +120,7 @@ fun PexiovBottomBar(
             pendingReleaseSlot?.let { centerAnim.snapTo(it) }
             pendingReleaseSlot = null
             // Cirro 300ms / 0.15 bounce, exactly TokiMotion.lensLeadingEdge.
-            centerAnim.animateTo(selectedIndex.coerceIn(0, items.lastIndex) + 0.5f, spring(dampingRatio = 0.85f, stiffness = 438.64908f))
+            if (selectedIndex in items.indices) centerAnim.animateTo(selectedIndex + 0.5f, spring(dampingRatio = 0.85f, stiffness = 438.64908f))
         }
     }
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -163,7 +163,7 @@ fun PexiovBottomBar(
                     )
                 },
             ) {
-                Box(
+                if (selectedIndex in items.indices || dragSlot != null || pendingReleaseSlot != null) Box(
                     Modifier.size(itemWidth, itemHeight)
                         .align(Alignment.CenterStart)
                         .graphicsLayer {

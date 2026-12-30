@@ -12,18 +12,23 @@ internal object CanvasHomeNavigation {
         HomeTab.PROFILE,
     )
 
+    /** The account remains a stable pager route/start-page ID, accessed by the header. */
+    val dockDestinations: List<HomeTab> = destinations.filterNot { it == HomeTab.PROFILE }
+    fun dockIndexOf(tab: HomeTab): Int = dockDestinations.indexOf(tab)
+    fun dockSelectionToPage(index: Int): Int = indexOf(dockDestinations[index])
+    fun profileReturnPage(previous: Int): Int =
+        previous.takeIf { it in indices && destinationAt(it) != HomeTab.PROFILE } ?: indexOf(HomeTab.RECOMMEND)
+
     val indices: IntRange get() = destinations.indices
 
     fun indexOf(tab: HomeTab): Int = destinations.indexOf(tab).also { check(it >= 0) }
 
     fun destinationAt(index: Int): HomeTab = destinations[index.coerceIn(indices)]
 
+    @Suppress("UNUSED_PARAMETER")
     fun searchPlacement(surface: CanvasNavigationSurface, tab: HomeTab): CanvasSearchPlacement =
-        when {
-            surface == CanvasNavigationSurface.LANDSCAPE_DOCK -> CanvasSearchPlacement.DOCK
-            tab == HomeTab.FAVORITES || tab == HomeTab.PROFILE -> CanvasSearchPlacement.NONE
-            else -> CanvasSearchPlacement.HEADER
-        }
+        CanvasSearchPlacement.DOCK
+
 }
 
 internal enum class CanvasNavigationSurface {
