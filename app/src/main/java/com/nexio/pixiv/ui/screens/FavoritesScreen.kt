@@ -1,5 +1,6 @@
 package com.nexio.pixiv.ui.screens
 
+import com.nexio.pixiv.ui.components.rememberCodesignFilterVisible
 import androidx.compose.foundation.background
 
 import androidx.compose.ui.layout.onSizeChanged
@@ -166,6 +167,7 @@ fun FavoritesScreen(
         val version = if (visibility != null) favorites.accountRevision else 0L
         val scope = rememberCoroutineScope()
         val grid = rememberLazyStaggeredGridState()
+        val novelList = rememberLazyListState()
         val context = LocalContext.current
         // 多选编辑态（移植 MGAide 编辑底栏）：长按作品进入，点按切换选中，底栏槽位浮出玻璃胶囊批量操作。
         var editing by remember { mutableStateOf(false) }
@@ -341,6 +343,7 @@ fun FavoritesScreen(
             ) { current ->
                 if (current == 1) {
                     FavoritesNovelPane(
+                        list = novelList,
                         owner = owner,
                         visibility = visibility,
                         scrollBehavior = scrollBehavior,
@@ -477,7 +480,8 @@ fun FavoritesScreen(
             if (!editing) {
                 Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = filterTop + 8.dp)
                     .onSizeChanged { filterHeight = with(density) { it.height.toDp() } }) {
-                    FavoritesSwitchRows(selected, onSelectVisibility, kind, onKindChange, rowsBackdrop)
+                    FavoritesSwitchRows(selected, onSelectVisibility, kind, onKindChange, rowsBackdrop,
+                        if (kind == 1) rememberCodesignFilterVisible(novelList, selected) else rememberCodesignFilterVisible(grid, selected))
                 }
             }
             }
@@ -501,17 +505,19 @@ private fun FavoritesSwitchRows(
     kind: Int,
     onKindChange: (Int) -> Unit,
     backdrop: GlassBackdrop,
+    visible: Boolean,
 ) {
     val options = favoritesVisibilityOptions()
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        CodesignFloatingFilterRow(options, selected.coerceIn(0, options.lastIndex), onSelectVisibility, backdrop)
-        CodesignFloatingFilterRow(favoritesKindOptions(), kind, onKindChange, backdrop)
+        CodesignFloatingFilterRow(options, selected.coerceIn(0, options.lastIndex), onSelectVisibility, backdrop, visible = visible)
+        CodesignFloatingFilterRow(favoritesKindOptions(), kind, onKindChange, backdrop, visible = visible)
     }
 }
 
 /** 星标页的小说收藏：本地 = 喜欢的小说；公开/私密 = 登录后的 pixiv 小说收藏。 */
 @Composable
 private fun FavoritesNovelPane(
+    list: androidx.compose.foundation.lazy.LazyListState,
     owner: Long,
     visibility: BookmarkVisibility?,
     scrollBehavior: SharedScrollBehavior,
@@ -520,7 +526,6 @@ private fun FavoritesNovelPane(
     onOpenNovel: (Novel) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val list = rememberLazyListState()
     val padding = contentPadding
     if (visibility == null) {
         val liked = NovelFavorites.items

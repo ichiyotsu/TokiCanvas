@@ -1,5 +1,6 @@
 package com.nexio.pixiv.ui.screens
 
+import com.nexio.pixiv.ui.components.rememberCodesignFilterVisible
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.setValue
@@ -166,6 +167,7 @@ fun UserScreen(
                 CodesignFloatingFilterRow(
                     options = listOf("插画", "小说"), selectedIndex = tab.coerceIn(0, 1),
                     onSelect = viewModel::selectTab, backdrop = backdrop,
+                    visible = rememberCodesignFilterVisible(gridState, tab),
                     modifier = Modifier.padding(top = 8.dp)
                         .onSizeChanged { filterHeight = with(density) { it.height.toDp() } },
                 )

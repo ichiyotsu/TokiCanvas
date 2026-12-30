@@ -1,5 +1,6 @@
 package com.nexio.pixiv.ui.screens
 
+import com.nexio.pixiv.ui.components.rememberCodesignFilterVisible
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -424,6 +425,7 @@ internal fun FeedScreen(
                 if (showTabs && !selection.editing) {
                     FeedGlassTabs(
                         viewModel = viewModel, backdrop = tabsBackdrop,
+                        visible = if (columns <= 1) rememberCodesignFilterVisible(listState, tab) else rememberCodesignFilterVisible(gridState, tab),
                         modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
                             .padding(top = top + 8.dp)
                             .onSizeChanged { filterHeight = with(density) { it.height.toDp() } },
@@ -442,6 +444,7 @@ internal fun FeedScreen(
 private fun FeedGlassTabs(
     viewModel: FeedViewModel,
     backdrop: GlassBackdrop,
+    visible: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val tabs = feedTabs()
@@ -450,7 +453,7 @@ private fun FeedGlassTabs(
         CodesignFloatingFilterRow(
             options = tabs.map { it.second }, selectedIndex = mainIndex,
             onSelect = { index -> viewModel.selectTab(tabs.getOrNull(index)?.first ?: 0) },
-            backdrop = backdrop,
+            backdrop = backdrop, visible = visible,
         )
         val subSelected = when (viewModel.tab) {
             2 -> viewModel.mypixivTab
@@ -462,7 +465,7 @@ private fun FeedGlassTabs(
                 options = listOf("插画·漫画", "小说"), selectedIndex = subSelected,
                 onSelect = { index ->
                     if (viewModel.tab == 2) viewModel.selectMypixivTab(index) else viewModel.selectNewTab(index)
-                }, backdrop = backdrop,
+                }, backdrop = backdrop, visible = visible,
             )
         }
     }
