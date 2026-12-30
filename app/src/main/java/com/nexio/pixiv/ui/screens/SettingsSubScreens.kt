@@ -241,7 +241,7 @@ internal fun AppearanceSettingsScreen(
             OptionDropdownMenu(
                 entries = listOf(
                     DropdownEntry(
-                        items = CanvasHomeNavigation.destinations.map { page ->
+                        items = CanvasHomeNavigation.startupDestinations.map { page ->
                             DropdownItem(
                                 text = t(page.label),
                                 selected = page == AppSettings.startTab,

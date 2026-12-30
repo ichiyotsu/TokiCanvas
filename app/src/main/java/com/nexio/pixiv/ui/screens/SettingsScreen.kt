@@ -1,6 +1,14 @@
 package com.nexio.pixiv.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,6 +62,10 @@ import com.nexio.pixiv.ui.components.SettingsGroup
 fun SettingsScreen(
     backdrop: GlassBackdrop,
     scrollBehavior: SharedScrollBehavior,
+    favorites: com.nexio.pixiv.data.FavoritesStore,
+    visible: Boolean,
+    onOpenFavorites: () -> Unit,
+    onOpenProfile: (Long) -> Unit,
     onLogin: () -> Unit,
     onTokenLogin: () -> Unit,
     onAccount: () -> Unit,
@@ -64,7 +76,6 @@ fun SettingsScreen(
     onOpenDownloads: () -> Unit,
     onOpenMutes: () -> Unit,
     onSyncFavorites: () -> Unit,
-    onOpenSettings: () -> Unit = {},
     onOpenFeedback: () -> Unit = {},
     onOpenDonate: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
@@ -77,22 +88,21 @@ fun SettingsScreen(
     var confirmLogout by remember { mutableStateOf(false) }
     // 自己的主页内容：资料卡 + 最近作品
     val repository = remember { com.nexio.pixiv.data.PixivRepository() }
-    var profile by remember { mutableStateOf<com.nexio.pixiv.data.MyProfile?>(null) }
-    var loadedWorks by remember { mutableStateOf<List<com.nexio.pixiv.data.Illust>>(emptyList()) }
+    val owner = AuthManager.userId.takeIf { AuthManager.isLoggedIn }
+    var profile by remember(owner) { mutableStateOf<com.nexio.pixiv.data.MyProfile?>(null) }
+    var loadedWorks by remember(owner) { mutableStateOf<List<com.nexio.pixiv.data.Illust>>(emptyList()) }
+    var requested by remember(owner) { mutableStateOf(false) }
     val myWorks = com.nexio.pixiv.data.ContentFilter.visible(loadedWorks)
-    LaunchedEffect(AuthManager.isLoggedIn, AuthManager.userId) {
-        profile = null
-        loadedWorks = emptyList()
-        if (!AuthManager.isLoggedIn) return@LaunchedEffect
-        profile = runCatching { repository.myProfile() }.getOrNull()
-        loadedWorks = runCatching {
-            repository.userWorks(AuthManager.userId, limit = 8)
-        }.getOrDefault(emptyList())
+    LaunchedEffect(owner, visible) {
+        if (owner == null || !visible || requested) return@LaunchedEffect
+        profile = loadMinePart { repository.myProfile() }?.takeIf { it.userId == owner }
+        loadedWorks = loadMinePart { repository.userWorks(owner, limit = 8) }.orEmpty()
+        requested = true
     }
     // 资料请求失败时退回登录时存下的头像，别让卡片空着
     val avatarUrl = profile?.avatarUrl?.takeIf { it.isNotEmpty() } ?: AuthManager.userAvatar
     val scrollState = rememberScrollState()
-    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
+    val bottomPadding = com.nexio.pixiv.ui.components.bottomBarContentPadding()
 
     Column(
         modifier = modifier
@@ -103,14 +113,14 @@ fun SettingsScreen(
             .padding(horizontal = CanvasDesign.PageEdge)
             .padding(homePadding(scrollBehavior, bottom = bottomPadding)),
         // Same content grouping and neutral rows as the nested settings screens.
-        verticalArrangement = Arrangement.spacedBy(CanvasDesign.GroupGap),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CanvasDesign.GroupGap)) {
         val signedIn = AuthManager.isLoggedIn
         // Always show the account card; a missing avatar is not an empty layout.
-        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = CanvasDesign.GroupRadius,
-            onClick = if (signedIn) onAccount else onLogin) {
+        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = CanvasDesign.GroupRadius) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = if (signedIn) onAccount else onLogin).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -148,7 +158,20 @@ fun SettingsScreen(
                 Icon(NexioIcons.ChevronForward, contentDescription = null,
                     tint = NexioTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
             }
+            MineShortcuts(listOf(
+                MineEntry(t("珍藏册"), NexioIcons.Favorites, onOpenCollections),
+                MineEntry(t("浏览历史"), NexioIcons.ListView, onOpenHistory),
+                MineEntry(t("系列追更"), NexioIcons.Notes, onOpenSeriesShelf),
+                MineEntry(t("下载队列"), NexioIcons.Download, onOpenDownloads),
+            ))
         }
+        // Like the upstream Mine gallery, preview only safe local works, never private bookmarks.
+        val previewLikes = remember(favorites.items, com.nexio.pixiv.data.MuteStore.version, com.nexio.pixiv.data.AppSettings.showAi) {
+            favorites.items.asSequence()
+                .filter { com.nexio.pixiv.data.ContentFilter.ratingOf(it) == 0 && com.nexio.pixiv.data.ContentFilter.visible(it) }
+                .take(8).toList()
+        }
+        MineGallery(t("喜欢"), NexioIcons.Favorites, previewLikes, onOpenFavorites, onOpenDetail)
         if (signedIn) {
             if (!profile?.comment.isNullOrBlank() || myWorks.isNotEmpty()) {
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -157,7 +180,10 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         val total = profile?.totalIllusts ?: 0
-                        if (total > 0) NexioText(text = "${t("作品")} $total", style = NexioTheme.textStyles.body1)
+                        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenProfile(AuthManager.userId) }, verticalAlignment = Alignment.CenterVertically) {
+                            NexioText(text = t("作品") + if (total > 0) " · $total" else "", style = NexioTheme.textStyles.body1, modifier = Modifier.weight(1f))
+                            Icon(NexioIcons.ChevronForward, null, Modifier.size(20.dp))
+                        }
                         if (!profile?.comment.isNullOrBlank()) {
                             com.nexio.pixiv.ui.components.BioText(text = profile?.comment.orEmpty(), maxLines = 4)
                         }
@@ -192,23 +218,19 @@ fun SettingsScreen(
         }
         // Match the actual settings subgroup shell and row geometry.
         MineEntries(t("功能与设置"), listOf(
-            MineEntry(t("珍藏册"), NexioIcons.Favorites, onOpenCollections),
-            MineEntry(t("浏览历史"), NexioIcons.ListView, onOpenHistory),
-            MineEntry(t("系列追更"), NexioIcons.Notes, onOpenSeriesShelf),
-            MineEntry(t("下载队列"), NexioIcons.Download, onOpenDownloads),
             MineEntry(t("屏蔽管理"), NexioIcons.Hide, onOpenMutes),
             MineEntry(t("打开 FANBOX"), NexioIcons.Community, onOpenFanbox),
-            MineEntry(t("设置"), NexioIcons.Settings, onOpenSettings),
             MineEntry(t("问题反馈"), NexioIcons.Notes, onOpenFeedback),
             MineEntry(t("捐赠支持"), NexioIcons.Favorites, onOpenDonate),
             MineEntry("关于 TokiCanvas", NexioIcons.ContactsCircle, onOpenAbout, "v${com.nexio.pixiv.BuildConfig.VERSION_NAME}"),
         ))
+        }
     }
 
     OverlayDialog(
         show = confirmLogout,
         title = com.nexio.pixiv.data.I18n.t("退出登录？"),
-        summary = com.nexio.pixiv.data.I18n.t("本地星标会保留，账号同步与 R18 排行将不可用"),
+        summary = com.nexio.pixiv.data.I18n.t("本地喜欢会保留，账号同步与 R18 排行将不可用"),
         liquidGlassBackdrop = overlayDialogBackdrop(backdrop),
         onDismissRequest = { confirmLogout = false },
     ) {
@@ -238,6 +260,70 @@ fun SettingsScreen(
 
 
 /** Account and navigation rows reuse the same group shell as the settings pages. */
+private suspend fun <T> loadMinePart(load: suspend () -> T): T? = try {
+    load()
+} catch (cancelled: kotlinx.coroutines.CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    null
+}
+
+@Composable
+private fun MineShortcuts(entries: List<MineEntry>) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
+        val columns = if (maxWidth < 300.dp * LocalDensity.current.fontScale) 2 else 4
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            entries.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { item ->
+                        Column(Modifier.weight(1f).preferenceClip(RowPosition.Single)
+                            .clickable(role = Role.Button, onClick = item.onClick).padding(vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(item.icon, null, Modifier.size(24.dp), tint = NexioTheme.colorScheme.primary)
+                            NexioText(item.title, style = NexioTheme.textStyles.footnote1, textAlign = TextAlign.Center, maxLines = 2)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MineGallery(
+    title: String,
+    icon: ImageVector,
+    works: List<com.nexio.pixiv.data.Illust>,
+    onViewAll: () -> Unit,
+    onOpenDetail: (com.nexio.pixiv.data.Illust) -> Unit,
+) {
+    Card(Modifier.fillMaxWidth(), cornerRadius = CanvasDesign.GroupRadius) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onViewAll)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon, null, Modifier.size(24.dp), tint = NexioTheme.colorScheme.primary)
+            NexioText(title, style = NexioTheme.textStyles.body1, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            if (works.isNotEmpty()) NexioText(t("查看全部"), style = NexioTheme.textStyles.footnote1, color = NexioTheme.colorScheme.onSurfaceVariant)
+            Icon(NexioIcons.ChevronForward, null, Modifier.size(20.dp), tint = NexioTheme.colorScheme.onSurfaceVariant)
+        }
+        if (works.isNotEmpty()) {
+            androidx.compose.foundation.lazy.LazyRow(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(works.size) { index ->
+                    val work = works[index]
+                    com.nexio.pixiv.ui.components.IllustTile(
+                        illust = work, modifier = Modifier.width(112.dp), onClick = { onOpenDetail(work) },
+                    )
+                }
+            }
+        }
+    }
+}
+
 private data class MineEntry(
     val title: String,
     val icon: ImageVector,

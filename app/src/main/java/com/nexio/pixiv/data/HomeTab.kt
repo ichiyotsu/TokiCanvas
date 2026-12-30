@@ -5,7 +5,7 @@ enum class HomeTab(val id: String, val label: String) {
     RECOMMEND("recommend", "推荐"),
     RANKING("ranking", "排行"),
     FEED("feed", "动态"),
-    FAVORITES("favorites", "星标"),
+    FAVORITES("favorites", "喜欢"),
     PROFILE("profile", "我的"),
     ;
 

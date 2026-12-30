@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Search
+import com.haooz.nexioui.icon.extended.Settings
 import com.nexio.pixiv.ui.components.CodesignIconButton
 import com.nexio.pixiv.ui.components.CanvasDesign
 import com.nexio.pixiv.ui.components.bottomFloatingPadding
@@ -202,6 +203,10 @@ private fun previewIllust(id: Long): Illust = Illust(
 /** 二级页面栈条目。 */
 sealed interface Page {
     val key: String
+
+    data object Favorites : Page {
+        override val key = "favorites"
+    }
 
     data object Downloads : Page {
         override val key = "downloads"
@@ -581,14 +586,12 @@ private fun NexioPixivAppContent(
         val recommendBehavior = rememberSharedScrollBehavior()
         val rankingBehavior = rememberSharedScrollBehavior()
         val feedBehavior = rememberSharedScrollBehavior()
-        val favoritesBehavior = rememberSharedScrollBehavior()
         val profileBehavior = rememberSharedScrollBehavior()
-        val homeBehaviors = remember(recommendBehavior, rankingBehavior, feedBehavior, favoritesBehavior, profileBehavior) {
+        val homeBehaviors = remember(recommendBehavior, rankingBehavior, feedBehavior, profileBehavior) {
             mapOf(
                 HomeTab.RECOMMEND to recommendBehavior,
                 HomeTab.RANKING to rankingBehavior,
                 HomeTab.FEED to feedBehavior,
-                HomeTab.FAVORITES to favoritesBehavior,
                 HomeTab.PROFILE to profileBehavior,
             )
         }
@@ -604,7 +607,8 @@ private fun NexioPixivAppContent(
             val navigationSurface = windowForm.navigationSurface
             val isTablet = navigationSurface == CanvasNavigationSurface.SIDE_RAIL
             val navigationItems = rememberCanvasNavigationItems()
-            val initialTab = remember { CanvasHomeNavigation.indexOf(AppSettings.startTab) }
+            val initialPreference = remember { AppSettings.startTab }
+            val initialTab = remember { CanvasHomeNavigation.indexOf(initialPreference) }
             val pagerState = rememberPageSwitchState(initialPage = initialTab)
             // 直接用启动页初始化底栏 / 标题：pagerState 的页数还没写入时 currentPage 会被夹成 0，
             // 拿它当初值会先亮「推荐」再跳到启动页（底栏还会播一遍切换动画）。
@@ -612,10 +616,6 @@ private fun NexioPixivAppContent(
             val activeTab = CanvasHomeNavigation.destinationAt(tab)
             val dockSelected = CanvasHomeNavigation.dockIndexOf(activeTab)
             val hasMainNavigation = CanvasHomeNavigation.hasMainNavigation(activeTab)
-            var returnFromProfile by remember { mutableIntStateOf(CanvasHomeNavigation.profileReturnPage(tab)) }
-            LaunchedEffect(tab) {
-                if (activeTab != HomeTab.PROFILE) returnFromProfile = tab
-            }
             val activeBehavior = homeBehaviors.getValue(activeTab)
             val activeListState = when (activeTab) {
                 HomeTab.RECOMMEND -> recommendScroll
@@ -659,13 +659,6 @@ private fun NexioPixivAppContent(
             fun selectDock(index: Int) {
                 if (index in CanvasHomeNavigation.dockDestinations.indices) selectTab(CanvasHomeNavigation.dockSelectionToPage(index))
             }
-            fun toggleProfile() {
-                if (activeTab == HomeTab.PROFILE) selectTab(CanvasHomeNavigation.profileReturnPage(returnFromProfile))
-                else {
-                    returnFromProfile = tab
-                    selectTab(CanvasHomeNavigation.indexOf(HomeTab.PROFILE))
-                }
-            }
             // 点选切页动画还没播完时手指横向拖页：先停掉点选动画并交还跟手位置，
             // 否则滑动会被仍在进行的 animateScrollToPage 抢占/等它结束（参考 NexioSchedule 导入导出页）。
             fun interruptTabSwitchForDrag() {
@@ -678,13 +671,14 @@ private fun NexioPixivAppContent(
             }
 
             // 页面栈（NexioUI 契约：稳定 routeKey + 方向 + lastPopped）
-            val stack = remember { mutableStateListOf<Page>() }
-            BackHandler(enabled = stack.isEmpty() && activeTab == HomeTab.PROFILE) {
-                selectTab(CanvasHomeNavigation.profileReturnPage(returnFromProfile))
+            val stack = remember {
+                mutableStateListOf<Page>().apply {
+                    if (CanvasHomeNavigation.startsInLikes(initialPreference)) add(Page.Favorites)
+                }
             }
             var direction by remember { mutableStateOf(NavStackDirection.Push) }
             var lastPopped by remember { mutableStateOf<Page?>(null) }
-            val mainTransition = rememberNavTransitionState()
+            val mainTransition = rememberNavTransitionState(initialValue = if (CanvasHomeNavigation.startsInLikes(initialPreference)) 1f else 0f)
             // 二级页转场的实时进度：玻璃降采样和详情页的延迟加载都读它
             val pageTransition = rememberNavTransitionState(initialValue = 1f)
             // 形变详情页的宿主层：主界面（"main"）与每个页面栈层各一份（各层组合时由 rememberDetailMorphHost 创建）
@@ -992,9 +986,6 @@ private fun NexioPixivAppContent(
                 // 主界面：常驻底座，被二级页推开时做视差；同时是详情形变的宿主层
                 MainLayerTransition(state = mainTransition) {
                     val mainMorphHost = rememberDetailMorphHost(MAIN_MORPH_LAYER_KEY)
-                    // 收藏页编辑底栏宿主：收藏页上报显隐 / 动作，这里在底栏槽位与主页底栏同层绘制
-                    // （共用 contentBackdrop，材质与层级都和主页底栏一致，也不会被列表卡片盖住）
-                    val favoritesEditBar = rememberEditBarHost()
                     // 排行 / 推荐 / 动态页编辑底栏宿主：各页长按多选上报到这里，按当前页签取用对应的编辑底栏
                     val rankingEditBar = rememberEditBarHost()
                     val recommendEditBar = rememberEditBarHost()
@@ -1106,7 +1097,6 @@ private fun NexioPixivAppContent(
                         HomeTab.RECOMMEND -> recommendEditBar
                         HomeTab.RANKING -> rankingEditBar
                         HomeTab.FEED -> feedEditBar
-                        HomeTab.FAVORITES -> favoritesEditBar
                         else -> null
                     }
                     // 进出编辑态时补录主内容采样层（列表顶距 / 编辑头变了），编辑底栏玻璃采到的才是当前帧
@@ -1244,15 +1234,16 @@ private fun NexioPixivAppContent(
                                         onSearch = { push(Page.Search) },
                                         showActions = false,
                                         onTitleClick = if (activeTab == HomeTab.RANKING && rankingViewModel.compactChrome) rankingViewModel::openChromePanel else null,
-                                        onBack = if (!hasMainNavigation) ({ toggleProfile() }) else null,
-                                        extraAction = if (hasMainNavigation) ({
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                if (activeTab == HomeTab.RANKING && !rankingViewModel.compactChrome && rankingViewModel.featured == null) {
-                                                    com.nexio.pixiv.ui.screens.RankingDateAction(rankingViewModel.chromeDateLabel, rankingViewModel::openChromePanel, contentBackdrop)
-                                                }
-                                                HomeProfileAction(contentBackdrop, ::toggleProfile)
-                                            }
-                                        }) else null,
+                                        extraAction = when {
+                                            activeTab == HomeTab.RANKING && !rankingViewModel.compactChrome && rankingViewModel.featured == null -> ({
+                                                com.nexio.pixiv.ui.screens.RankingDateAction(rankingViewModel.chromeDateLabel, rankingViewModel::openChromePanel, contentBackdrop)
+                                            })
+                                            activeTab == HomeTab.PROFILE -> ({
+                                                CodesignIconButton(NexioIcons.Settings, t("设置"), contentBackdrop,
+                                                    onClick = { push(Page.Settings) }, controlSize = CanvasDesign.HeaderControl)
+                                            })
+                                            else -> null
+                                        },
                                     )
                                 }
                             },
@@ -1304,10 +1295,6 @@ private fun NexioPixivAppContent(
                                                 recommendViewModel = recommendViewModel,
                                                 rankingViewModel = rankingViewModel,
                                                 favorites = favorites,
-                                                favoritesSelected = favoritesSelected,
-                                                favoritesKind = favoritesKind,
-                                                onFavoritesSelectedChange = { favoritesSelected = it },
-                                                onFavoritesKindChange = { favoritesKind = it },
                                                 contentBackdrop = contentBackdrop,
                                                 onPush = { push(it) },
                                                 onDateSheetOpen = { dateSheetOpen = it },
@@ -1322,7 +1309,6 @@ private fun NexioPixivAppContent(
                                                 onUserDragEnd = { page ->
                                                     if (page in CanvasHomeNavigation.indices) tab = page
                                                 },
-                                                favoritesEditBar = favoritesEditBar,
                                                 rankingEditBar = rankingEditBar,
                                                 recommendEditBar = recommendEditBar,
                                                 feedEditBar = feedEditBar,
@@ -1456,6 +1442,15 @@ private fun NexioPixivAppContent(
                                     startTranslation = page.startTranslation,
                                     onDismiss = { pop() },
                                     onOpenAi = { push(Page.AiSettingsPage) },
+                                )
+                                Page.Favorites -> com.nexio.pixiv.ui.screens.FavoritesPage(
+                                    favorites = favorites, selected = favoritesSelected, kind = favoritesKind,
+                                    onSelectVisibility = { if (favoritesSelected != it) { favoritesSelected = it; favoritesKind = 0 } },
+                                    onKindChange = { favoritesKind = it },
+                                    onBack = { pop() }, onOpenLogin = { push(Page.Login) },
+                                    onOpenDetail = { push(Page.Detail(it)) },
+                                    onOpenPrivate = { push(Page.Detail(it, recordHistory = false)) },
+                                    onOpenNovel = { push(Page.Novel(it)) },
                                 )
                                 Page.Downloads -> DownloadsScreen(onBack = { pop() })
                                 Page.Mutes -> MuteScreen(onBack = { pop() })
