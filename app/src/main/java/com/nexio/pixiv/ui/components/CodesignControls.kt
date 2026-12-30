@@ -20,6 +20,7 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
 import com.haooz.softglass.shape.ContinuousRoundedRectangle
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -472,6 +473,9 @@ fun CodesignToolbarIcon(
     val latestFrozen by rememberUpdatedState(pressFrozen)
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val pressLabel = rememberCodesignPressLabel()
+    val labelEnabled = enabled && !contentDescription.isNullOrBlank() && !pressFrozen()
+    LaunchedEffect(labelEnabled) { if (!labelEnabled) pressLabel.end() }
     val stretch by animateFloatAsState(if (enabled && pressed && !pressFrozen() && android.animation.ValueAnimator.areAnimatorsEnabled()) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.98f, stiffness = 500f), label = "codesignPressStretch")
     val highlight = remember(scope, dark, highlightRadiusScale) {
@@ -489,19 +493,26 @@ fun CodesignToolbarIcon(
             scaleY = CanvasDesign.stretchScaleY(press)
             alpha = contentAlpha.coerceIn(0f, 1f)
         }, contentAlignment = Alignment.Center) {
-        Box(Modifier.matchParentSize().codesignSurface(backdrop, CircleShape, customColor,
-            backdropAlpha = backdropAlpha, shadowAlpha = shadowAlpha))
+        // Clip the actual backdrop draw as well as the foreground. The sibling shadow
+        // stays outside the clip so the circular action has no sampled polygonal fringe.
+        Box(Modifier.matchParentSize()
+            .then(if (shadowAlpha > 0f) Modifier.shadow(CanvasDesign.glassElevation(dark) * shadowAlpha.coerceIn(0f, 1f), CircleShape, clip = false) else Modifier)
+            .clip(CircleShape)
+            .codesignSurface(backdrop, CircleShape, customColor, backdropAlpha = backdropAlpha, shadowAlpha = 0f))
         Box(Modifier.matchParentSize().clip(CircleShape)
             .then(highlight.modifier)
             .then(if (enabled) highlight.gestureModifier else Modifier)
-            .clickable(enabled = enabled, role = Role.Button,
+            .trackCodesignPressLabel(pressLabel, labelEnabled)
+            .combinedClickable(enabled = enabled, role = Role.Button,
                 interactionSource = interactionSource, indication = null,
+                onLongClick = if (labelEnabled) pressLabel::show else null,
                 onClick = {
                     if (performHapticFeedback) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     onClick()
                 })
             .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier))
         Box(contentAlignment = Alignment.Center) { content() }
+        CodesignPressLabel(contentDescription, pressLabel, labelEnabled)
     }
 }
 

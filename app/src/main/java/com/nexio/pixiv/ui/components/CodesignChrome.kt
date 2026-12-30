@@ -139,11 +139,15 @@ internal fun CodesignDockAction(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val pressLabel = rememberCodesignPressLabel()
+    val labelEnabled = onLongClick == null && label.isNotBlank()
     Box(modifier.size(48.dp).clip(CircleShape)
-        .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick),
+        .trackCodesignPressLabel(pressLabel, labelEnabled)
+        .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick ?: if (labelEnabled) pressLabel::show else null),
         contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp),
             tint = NexioTheme.colorScheme.onSurface)
+        CodesignPressLabel(label, pressLabel, labelEnabled)
     }
 }
 
