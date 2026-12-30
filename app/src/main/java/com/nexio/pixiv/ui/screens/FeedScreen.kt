@@ -314,7 +314,9 @@ internal fun FeedScreen(
                         .then(if (showTabs && !selection.editing && AppMaterialSettings.glassEffectsEnabled()) Modifier.layerBackdrop(tabsBackdrop) else Modifier)
                         .background(surface),
                     pullToRefreshState = rememberPullToRefreshState(),
-                    contentPadding = homePadding(scrollBehavior),
+                    contentPadding = PaddingValues(top = homeRefreshIndicatorTop(
+                        top, selection.editing, filtersVisible = showTabs, filterHeight = filterHeight,
+                    )),
                     color = color,
                     refreshTexts = listOf(
                         feedText("下拉刷新", "下拉重新整理", "Pull to refresh", "引いて更新"),
@@ -335,7 +337,7 @@ internal fun FeedScreen(
                                 // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                                 PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottom)
                             } else {
-                                homePadding(scrollBehavior, 16.dp, bottom, extraTop = if (showTabs) 8.dp + filterHeight + 16.dp else 0.dp)
+                                homePadding(scrollBehavior, 16.dp, bottom, extraTop = floatingFilterContentInset(visible = showTabs, measuredHeight = filterHeight))
                             },
                             verticalArrangement = Arrangement.spacedBy(listItemGap),
                             horizontalAlignment = if (tab == 0) Alignment.CenterHorizontally else Alignment.Start,
@@ -382,7 +384,7 @@ internal fun FeedScreen(
                                 // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                                 PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottom)
                             } else {
-                                homePadding(scrollBehavior, 16.dp, bottom, extraTop = if (showTabs) 8.dp + filterHeight + 16.dp else 0.dp)
+                                homePadding(scrollBehavior, 16.dp, bottom, extraTop = floatingFilterContentInset(visible = showTabs, measuredHeight = filterHeight))
                             },
                             verticalItemSpacing = 10.dp,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),

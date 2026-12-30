@@ -63,3 +63,22 @@ internal fun subPageTopPadding(hasSmallTitle: Boolean, extra: Dp = 0.dp): Dp {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     return statusBar + LocalDocumentHeaderExtent.current + pageTopExtra(hasSmallTitle) + extra
 }
+
+/**
+ * The refresh header is drawn by Miuix with offset(y = contentPadding.top).
+ * Its layout already shifts the list by the animated refresh height; anchoring
+ * it at the same chrome-safe top as the list keeps the ring and caption in
+ * the revealed space, not underneath sibling floating filter rows.
+ *
+ * The edit header is outside the PullToRefresh box, so its local top needs
+ * only the same small content margin as the edit list.
+ */
+internal fun floatingFilterContentInset(visible: Boolean, measuredHeight: Dp): Dp =
+    if (visible) 8.dp + measuredHeight.coerceAtLeast(48.dp) + 16.dp else 0.dp
+
+internal fun homeRefreshIndicatorTop(
+    titleTop: Dp,
+    editing: Boolean,
+    filtersVisible: Boolean,
+    filterHeight: Dp,
+): Dp = if (editing) 10.dp else titleTop + floatingFilterContentInset(filtersVisible, filterHeight)

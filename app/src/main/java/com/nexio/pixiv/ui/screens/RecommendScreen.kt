@@ -227,7 +227,9 @@ fun RecommendScreen(
                     .then(if (!selection.editing && AppMaterialSettings.glassEffectsEnabled()) Modifier.layerBackdrop(tabsBackdrop) else Modifier)
                     .background(surface),
                 pullToRefreshState = rememberPullToRefreshState(),
-                contentPadding = homePadding(scrollBehavior),
+                contentPadding = PaddingValues(top = homeRefreshIndicatorTop(
+                    filterTop, selection.editing, filtersVisible = true, filterHeight = filterHeight,
+                )),
                 color = refreshColor,
                 refreshTexts = PullRefreshTexts,
                 refreshTextStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = refreshColor),
@@ -243,7 +245,7 @@ fun RecommendScreen(
                             // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                             PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)
                         } else {
-                            homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 24.dp)
+                            homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = floatingFilterContentInset(visible = true, measuredHeight = filterHeight))
                         },
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -312,7 +314,7 @@ fun RecommendScreen(
                             // 编辑态页顶固定编辑头已占掉顶栏高度，列表只留 10dp 顶距（同收藏页编辑态）
                             PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)
                         } else {
-                            homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 24.dp)
+                            homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = floatingFilterContentInset(visible = true, measuredHeight = filterHeight))
                         },
                         verticalItemSpacing = 10.dp,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
