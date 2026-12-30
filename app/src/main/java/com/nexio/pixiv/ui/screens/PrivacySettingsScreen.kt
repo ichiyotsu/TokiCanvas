@@ -2,18 +2,12 @@ package com.nexio.pixiv.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,97 +15,74 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexio.pixiv.ui.components.CodesignPreference as ArrowPreference
-import com.haooz.nexioui.background.BgEffectBackground
 import com.haooz.nexioui.button.ButtonDefaults
 import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
 import com.nexio.pixiv.ui.components.CodesignCard as Card
-import com.haooz.nexioui.divider.HorizontalDivider
-import com.haooz.nexioui.icon.NexioIcons
-import com.haooz.nexioui.icon.extended.ChevronBackward
-import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.overlaydialog.NexioPopupHost
 import com.nexio.pixiv.ui.components.CodesignDialog as OverlayDialog
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
-import com.haooz.softglass.backdrop.backdrops.layerBackdrop
-import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
 import com.haooz.softglass.shape.continuousClip
 import com.nexio.pixiv.BuildConfig
 import com.nexio.pixiv.data.AppSettings
 import com.nexio.pixiv.data.I18n.t
 import com.nexio.pixiv.data.PrivacyConsent
 import com.nexio.pixiv.ui.components.AppIcon
+import com.nexio.pixiv.ui.components.CanvasDesign
+import com.nexio.pixiv.ui.components.NexioSubPage
+import com.nexio.pixiv.ui.components.SettingsGroup
 import com.nexio.pixiv.ui.components.switches.SwitchPreference
 
 /**
- * 设置 · 隐私与统计（版式参考 NexioSchedule 的关于页）：
- * 顶部大图标 + 名称版本，下面一张卡片：匿名使用统计开关、隐私政策（撤回同意）、开源协议、项目仓库。
+ * 设置 · 隐私与统计（复用设置骨架与分组）：
+ * 紧凑应用资料卡及偏好组：匿名使用统计开关、隐私政策（撤回同意）、开源协议、项目仓库。
  * 撤回同意后 PrivacyConsent.consented 变 false，顶层会立刻回到隐私政策同意页。
  */
 @Composable
 internal fun PrivacySettingsScreen(onBack: () -> Unit, onOpenPolicy: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     var showRevoke by remember { mutableStateOf(false) }
-    val scrollState = rememberScrollState()
-    val pageBackdrop = rememberLayerBackdrop()
-
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         popupHost = { NexioPopupHost() },
     ) { _ ->
-        Box(Modifier.fillMaxSize()) {
-            BgEffectBackground(
-                dynamicBackground = true,
-                modifier = Modifier.fillMaxSize().layerBackdrop(pageBackdrop),
-                isDark = NexioTheme.isDark,
-            ) {}
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp),
-            ) {
-                Spacer(Modifier.height(72.dp))
-                AppIcon(
-                    size = 112.dp,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).continuousClip(28.dp),
-                )
-                Spacer(Modifier.height(24.dp))
-                NexioText(
-                    text = "Pexiov",
-                    style = NexioTheme.textStyles.title2,
-                    color = Color(0xFF7A3E8F),
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-                Spacer(Modifier.height(8.dp))
-                NexioText(
-                    text = "v${BuildConfig.VERSION_NAME}",
-                    style = NexioTheme.textStyles.body2,
-                    color = NexioTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-                Spacer(Modifier.height(48.dp))
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column {
+        NexioSubPage(title = t("隐私与统计"), onBack = onBack,
+            recordKey = AppSettings.analyticsEnabled) { behavior, _, _ ->
+            PreferenceBody(behavior, hasSmallTitle = false) {
+                Card(modifier = Modifier.fillMaxWidth(), cornerRadius = CanvasDesign.GroupRadius) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        AppIcon(size = 64.dp, modifier = Modifier.continuousClip(16.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            NexioText("TokiCanvas", style = NexioTheme.textStyles.headline2,
+                                color = NexioTheme.colorScheme.onSurface)
+                            NexioText("v${BuildConfig.VERSION_NAME}", style = NexioTheme.textStyles.footnote1,
+                                color = NexioTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                SettingsGroup(title = t("隐私与统计")) {
                         SwitchPreference(
                             checked = AppSettings.analyticsEnabled,
                             onCheckedChange = { AppSettings.updateAnalyticsEnabled(it) },
                             title = t("匿名使用统计"),
+                            modifier = Modifier.preferenceClip(RowPosition.First),
                             summary = t("只记录打开应用、搜索、看详情、星标、下载等事件和分类属性；不记搜索词、账号与具体作品，也不含广告标识。关掉后立刻停止并清空待发送队列"),
                         )
-                        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                         ArrowPreference(
                             title = t("隐私政策"),
+                            modifier = Modifier.preferenceClip(RowPosition.Middle),
                             summary = t("查看完整隐私政策"),
                             endActions = {
                                 NexioText(
@@ -123,35 +94,21 @@ internal fun PrivacySettingsScreen(onBack: () -> Unit, onOpenPolicy: () -> Unit)
                             },
                             onClick = onOpenPolicy,
                         )
-                        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                         ArrowPreference(
                             title = t("开源协议"),
+                            modifier = Modifier.preferenceClip(RowPosition.Middle),
                             summary = "AGPL-3.0",
                             onClick = { uriHandler.openUri("https://www.gnu.org/licenses/agpl-3.0.html") },
                         )
-                        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                         ArrowPreference(
                             title = t("项目仓库"),
+                            modifier = Modifier.preferenceClip(RowPosition.Last),
                             summary = "github.com/Rinrroy/Pexiov",
                             onClick = { uriHandler.openUri("https://github.com/Rinrroy/Pexiov") },
                         )
-                    }
+
                 }
-                Spacer(Modifier.height(32.dp))
             }
-            IconButton(
-                onClick = onBack,
-                backdrop = pageBackdrop,
-                icon = NexioIcons.ChevronBackward,
-                contentDescription = t("返回"),
-                performHapticFeedback = false,
-                iconSize = 25.dp,
-                iconOffset = DpOffset(x = (-2).dp, y = 0.dp),
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .statusBarsPadding()
-                    .padding(start = 12.dp, top = 4.dp),
-            )
         }
 
         OverlayDialog(

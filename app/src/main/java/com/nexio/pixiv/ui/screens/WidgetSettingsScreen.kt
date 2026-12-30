@@ -56,6 +56,7 @@ import com.haooz.nexioui.topappbar.collapsibleTopInset
 import com.haooz.nexioui.topappbar.topBarContentTopPadding
 import com.nexio.pixiv.data.I18n
 import com.nexio.pixiv.ui.components.NexioSubPage
+import com.nexio.pixiv.ui.components.CanvasDesign
 import com.nexio.pixiv.widget.RankingWidget
 import com.nexio.pixiv.widget.RankingWidgetProvider
 import com.nexio.pixiv.widget.WidgetPinReceiver
@@ -178,12 +179,12 @@ internal fun WidgetSettingsScreen(
                 .collapsibleTopInset(behavior)
                 .nestedScroll(behavior.nestedScrollConnection),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
+                start = CanvasDesign.PageEdge,
+                end = CanvasDesign.PageEdge,
                 top = subPageTopPadding(hasSmallTitle = false),
-                bottom = 28.dp,
+                bottom = 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(CanvasDesign.GroupGap),
         ) {
             item(key = "intro") {
                 Hint(

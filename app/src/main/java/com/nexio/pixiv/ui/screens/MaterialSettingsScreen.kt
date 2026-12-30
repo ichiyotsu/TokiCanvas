@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.haooz.nexioui.basiccomponent.BasicComponent
 import com.nexio.pixiv.ui.components.CodesignCard as Card
-import com.haooz.nexioui.divider.HorizontalDivider
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Check
 import com.haooz.nexioui.text.NexioText
@@ -37,7 +36,7 @@ import com.nexio.pixiv.ui.rememberCanvasNavigationItems
 
 /**
  * 材质设置页：顶部放一份主页底栏的副本（可拖动滑块、可点页签，背景纯蓝），
- * 切换材质后能直接看到底栏效果；下面才是各档材质的选择行。整页固定不滚动。
+ * 切换材质后能直接看到底栏效果；下面才是各档材质的选择行。在紧凑窗口中可滚动。
  */
 @Composable
 internal fun MaterialSettingsScreen(onBack: () -> Unit) {
@@ -48,7 +47,8 @@ internal fun MaterialSettingsScreen(onBack: () -> Unit) {
         title = t("材质"),
         onBack = onBack,
         recordKey = listOf(level, softTierAvailable, materialLocked),
-        scrollable = false,
+        // Keep all choices reachable at large font scales and landscape heights.
+        scrollable = true,
         hasSmallTitle = false,
     ) {
         MaterialPreviewCard()
@@ -94,9 +94,6 @@ internal fun MaterialSettingsScreen(onBack: () -> Unit) {
                     },
                     modifier = Modifier.preferenceClip(position),
                 )
-                if (index != options.lastIndex) {
-                    HorizontalDivider(modifier = Modifier.padding(start = 16.dp, end = 16.dp))
-                }
             }
         }
     }

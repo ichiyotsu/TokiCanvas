@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +42,7 @@ import com.haooz.softglass.backdrop.GlassBackdrop
 import com.nexio.pixiv.data.AuthManager
 import com.nexio.pixiv.data.I18n.t
 import com.nexio.pixiv.ui.components.CanvasDesign
+import com.nexio.pixiv.ui.components.SettingsGroup
 import com.nexio.pixiv.ui.components.bottomBarContentPadding
 
 /**
@@ -100,15 +100,15 @@ fun SettingsScreen(
             .verticalScroll(scrollState)
             .padding(horizontal = CanvasDesign.PageEdge)
             .padding(homePadding(scrollBehavior, bottom = bottomPadding)),
-        // TokiMusic 0.2.2 Mine: 12dp between groups, 8dp within a segmented group.
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        // Same content grouping and neutral rows as the nested settings screens.
+        verticalArrangement = Arrangement.spacedBy(CanvasDesign.GroupGap),
     ) {
         val signedIn = AuthManager.isLoggedIn
         // Always show the account card; a missing avatar is not an empty layout.
-        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = 20.dp,
+        Card(modifier = Modifier.fillMaxWidth(), cornerRadius = CanvasDesign.GroupRadius,
             onClick = if (signedIn) onAccount else onLogin) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -175,7 +175,7 @@ fun SettingsScreen(
                 }
             }
             val count = profile?.takeIf { it.userId == AuthManager.userId }?.followingCount
-            MineEntries(listOf(
+            MineEntries(t("账号"), listOf(
                 MineEntry(t("关注的作者") + (count?.let { " · $it" } ?: ""), NexioIcons.ContactsCircle, onOpenFollowing),
                 MineEntry(t("登录凭证"), NexioIcons.Lock, onAccount, t("换设备时可导出 Refresh Token，记得保密喵")),
                 MineEntry(if (syncing) t("正在同步公开收藏…") else t("同步公开收藏"), NexioIcons.Refresh, onSyncFavorites,
@@ -183,13 +183,13 @@ fun SettingsScreen(
                 MineEntry(t("退出登录"), NexioIcons.Lock, { confirmLogout = true }),
             ))
         } else {
-            MineEntries(listOf(
+            MineEntries(t("账号"), listOf(
                 MineEntry(t("登录 pixiv"), NexioIcons.ContactsCircle, onLogin, t("同步收藏、解锁 R18 排行喵")),
                 MineEntry(t("使用 Refresh Token 登录"), NexioIcons.Lock, onTokenLogin, t("手里有令牌就直接进，不用开网页喵")),
             ))
         }
-        // Same single segmented entry stack as TokiMusic; no extra enclosing card or redundant section headings.
-        MineEntries(listOf(
+        // Match the actual settings subgroup shell and row geometry.
+        MineEntries(t("功能与设置"), listOf(
             MineEntry(t("珍藏册"), NexioIcons.Favorites, onOpenCollections),
             MineEntry(t("浏览历史"), NexioIcons.ListView, onOpenHistory),
             MineEntry(t("系列追更"), NexioIcons.Notes, onOpenSeriesShelf),
@@ -235,7 +235,7 @@ fun SettingsScreen(
 }
 
 
-/** Existing Codesign preference, shaped like the TokiMusic entry stack rather than nested cards. */
+/** Account and navigation rows reuse the same group shell as the settings pages. */
 private data class MineEntry(
     val title: String,
     val icon: ImageVector,
@@ -244,20 +244,19 @@ private data class MineEntry(
 )
 
 @Composable
-private fun MineEntries(entries: List<MineEntry>) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun MineEntries(title: String, entries: List<MineEntry>) {
+    SettingsGroup(title = title) {
         entries.forEachIndexed { index, entry ->
-            val shape = when {
-                entries.size == 1 -> androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
-                index == 0 -> androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                index == entries.lastIndex -> androidx.compose.foundation.shape.RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-                else -> androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+            val position = when {
+                entries.size == 1 -> RowPosition.Single
+                index == 0 -> RowPosition.First
+                index == entries.lastIndex -> RowPosition.Last
+                else -> RowPosition.Middle
             }
             ArrowPreference(
                 title = entry.title,
                 summary = entry.summary,
-                modifier = Modifier.heightIn(min = 64.dp).clip(shape),
-                insideMargin = PaddingValues(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                modifier = Modifier.preferenceClip(position),
                 startAction = { Icon(entry.icon, contentDescription = null, modifier = Modifier.size(24.dp),
                     tint = NexioTheme.colorScheme.onSurface) },
                 onClick = entry.onClick,
