@@ -70,7 +70,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Clock
 
 /**
- * COUI 开关：44×24 轨道、18dp thumb，跟手拖拽 + 甩动吸附 + thumb 拉伸形变。
+ * Codesign 开关：52×32dp 轨道、关态16dp／开态24dp thumb（TokiMusic 0.2.2）。
+ * 原 COUI 跟手拖拽、甩动吸附及 thumb 拉伸状态机保留。
  *
  * 宿主持有 checked；onCheckedChange 为 null 时仅展示状态、由整行持有点击与语义。
  * 颜色取自 [SwitchDefaults.colors]，与主题强调色一致。
@@ -90,7 +91,9 @@ fun Switch(
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl
 
     val widthPx = with(density) { SwitchDefaults.width.toPx() }
+    // An animated thumb uses a fixed centre travel based on the largest diameter.
     val thumbPx = with(density) { SwitchDefaults.thumbSize.toPx() }
+    val uncheckedThumbPx = with(density) { SwitchDefaults.uncheckedThumbSize.toPx() }
     val paddingPx = with(density) { SwitchDefaults.thumbPadding.toPx() }
     val travel = (widthPx - paddingPx * 2f - thumbPx).coerceAtLeast(1f)
 
@@ -228,20 +231,31 @@ fun Switch(
                     lerp(colors.uncheckedTrackColor, colors.checkedTrackColor, state.fraction)
                 } else if (checked) colors.disabledCheckedTrackColor else colors.disabledUncheckedTrackColor
                 drawRect(track)
+                // Match stable Music: the off track has an outline and the on track
+                // blends to the accent. Keep the border entirely inside the capsule.
+                val stroke = SwitchDefaults.trackBorder.toPx()
+                val inset = stroke / 2f
+                val outline = if (enabled) lerp(colors.uncheckedBorderColor, colors.checkedTrackColor, state.fraction)
+                    else colors.uncheckedBorderColor.copy(alpha = 0.38f)
+                drawRoundRect(color = outline, topLeft = Offset(inset, inset),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = CornerRadius((size.height - stroke) / 2f), style = Stroke(stroke))
             },
     ) {
         Canvas(Modifier.requiredSize(SwitchDefaults.width, SwitchDefaults.height)) {
             val thumbColor = if (enabled) {
-                if (checked) colors.checkedThumbColor else colors.uncheckedThumbColor
+                lerp(colors.uncheckedThumbColor, colors.checkedThumbColor, state.fraction)
             } else if (checked) colors.disabledCheckedThumbColor else colors.disabledUncheckedThumbColor
-            val stretched = thumbPx * state.stretch
-            val x = paddingPx + state.translation
-            val y = (size.height - thumbPx) / 2f
-            val radius = CornerRadius(thumbPx / 2f)
+            val diameter = switchThumbDiameter(uncheckedThumbPx, thumbPx, state.fraction)
+            val stretched = diameter * state.stretch
+            val center = paddingPx + thumbPx / 2f + state.translation
+            val x = center - stretched / 2f
+            val y = (size.height - diameter) / 2f
+            val radius = CornerRadius(diameter / 2f)
             if (enabled) {
                 translate(x, y + ThumbShadowOffsetPx) {
                     drawBlurredPathShadow(
-                        thumbShadow.path(Size(stretched, thumbPx)),
+                        thumbShadow.path(Size(stretched, diameter)),
                         ThumbShadowColor,
                         ThumbShadowBlurPx,
                     )
@@ -250,7 +264,7 @@ fun Switch(
             drawRoundRect(
                 color = thumbColor,
                 topLeft = Offset(x, y),
-                size = Size(stretched, thumbPx),
+                size = Size(stretched, diameter),
                 cornerRadius = radius,
             )
         }
@@ -258,10 +272,13 @@ fun Switch(
 }
 
 object SwitchDefaults {
-    val width: Dp = 48.dp
-    val height: Dp = 26.dp
-    val thumbSize: Dp = 20.dp
-    val thumbPadding: Dp = 3.dp
+    // Material3 Switch track size used by TokiMusic stable 0.2.2 TokiSwitch.
+    val width: Dp = 52.dp
+    val height: Dp = 32.dp
+    val thumbSize: Dp = 24.dp
+    val uncheckedThumbSize: Dp = 16.dp
+    val thumbPadding: Dp = 4.dp
+    val trackBorder: Dp = 2.dp
     val shape = ContinuousCapsule
 
     internal const val transformVelocityPx = 1000f
@@ -273,18 +290,19 @@ object SwitchDefaults {
     internal const val attachResponse = .4f
     internal const val attachBounce = 0f
 
-    /** COUI 配色：轨道在强调色与底色之间，thumb 恒白。 */
+    /** Match TokiMusic 0.2.2: primary/onPrimary when on, neutral surface/outline when off. */
     @Composable
     fun colors(): SwitchColors {
         val dark = NexioTheme.colorScheme.background.luminance() < .5f
         val accent = NexioTheme.colorScheme.primary
         return SwitchColors(
             checkedThumbColor = NexioTheme.colorScheme.onPrimary,
-            uncheckedThumbColor = Color.White,
+            uncheckedThumbColor = NexioTheme.colorScheme.onSurfaceVariant,
             disabledCheckedThumbColor = if (dark) Color(0x29FFFFFF) else Color(0x8AFFFFFF),
             disabledUncheckedThumbColor = if (dark) Color(0x29FFFFFF) else Color(0x8AFFFFFF),
             checkedTrackColor = accent,
-            uncheckedTrackColor = if (dark) Color(0xFF55555D) else Color(0xFFD0D0D6),
+            uncheckedTrackColor = NexioTheme.colorScheme.surfaceContainerHighest,
+            uncheckedBorderColor = NexioTheme.colorScheme.outline,
             disabledCheckedTrackColor = if (dark) Color(0xFF414148) else Color(0xFFD8D8DC),
             disabledUncheckedTrackColor = if (dark) Color(0x80505050) else Color(0x80E5E5E5),
             focusOutline = accent.copy(alpha = .4f),
@@ -303,7 +321,11 @@ data class SwitchColors(
     val disabledCheckedTrackColor: Color,
     val disabledUncheckedTrackColor: Color,
     val focusOutline: Color = Color.Transparent,
+    val uncheckedBorderColor: Color = Color.Transparent,
 )
+
+internal fun switchThumbDiameter(unchecked: Float, checked: Float, fraction: Float): Float =
+    unchecked + (checked - unchecked) * fraction.coerceIn(0f, 1f)
 
 private val ThumbShadowColor = Color(0x19000000)
 private const val ThumbShadowBlurPx = 8f

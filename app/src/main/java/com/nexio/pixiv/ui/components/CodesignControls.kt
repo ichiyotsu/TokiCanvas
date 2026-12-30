@@ -571,7 +571,7 @@ fun CodesignPreference(
     enabled: Boolean = true,
 ) = com.haooz.nexioui.arrowpreference.ArrowPreference(
     title, modifier.fillMaxWidth().heightIn(min = 56.dp)
-        .background(NexioTheme.colorScheme.surfaceContainerHighest), titleColor, summary, summaryColor,
+        .background(NexioTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f)), titleColor, summary, summaryColor,
     startAction, endActions, bottomAction, insideMargin, onClick, holdDownState, enabled
 )
 
