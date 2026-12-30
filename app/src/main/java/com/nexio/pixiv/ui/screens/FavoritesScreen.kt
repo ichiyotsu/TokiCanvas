@@ -1,5 +1,6 @@
 package com.nexio.pixiv.ui.screens
 
+import com.nexio.pixiv.ui.components.rememberCodesignFilterVisible
 import androidx.compose.foundation.background
 
 import androidx.compose.ui.layout.onSizeChanged
@@ -95,6 +96,13 @@ import com.nexio.pixiv.ui.components.IllustTile
 import com.nexio.pixiv.ui.components.LoadingMoreNote
 import com.nexio.pixiv.ui.components.NovelCard
 import com.nexio.pixiv.ui.components.bottomBarContentPadding
+import com.nexio.pixiv.ui.components.NexioSubPage
+import com.nexio.pixiv.ui.components.PexiovEditBottomBar
+import com.nexio.pixiv.ui.components.rememberEditBarHost
+import com.nexio.pixiv.ui.components.LocalCodesignModalPresence
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import com.nexio.pixiv.ui.components.landscapeColumns
 import com.nexio.pixiv.ui.components.rememberIsPhoneLandscape
 import kotlinx.coroutines.CancellationException
@@ -136,6 +144,47 @@ private class BookmarkPages<T>(private val identity: (T) -> Any) {
 internal fun favoritesVisibilityOptions(): List<String> =
     listOf(bookmarkText("本地", "本機", "Local", "端末")) + BookmarkVisibility.entries.map { it.label }
 
+/** Likes lives beneath Mine; only its own edit actions occupy a bottom overlay. */
+@Composable
+internal fun FavoritesPage(
+    favorites: FavoritesStore,
+    selected: Int,
+    kind: Int,
+    onSelectVisibility: (Int) -> Unit,
+    onKindChange: (Int) -> Unit,
+    onBack: () -> Unit,
+    onOpenLogin: () -> Unit,
+    onOpenDetail: (Illust) -> Unit,
+    onOpenPrivate: (Illust) -> Unit,
+    onOpenNovel: (Novel) -> Unit,
+) {
+    val editBar = rememberEditBarHost()
+    val editBack = remember { arrayOfNulls<() -> Unit>(1) }
+    val modal = LocalCodesignModalPresence.current
+    NexioSubPage(
+        title = t("喜欢"),
+        onBack = { if (editBar.visible) editBack[0]?.invoke() else onBack() },
+        bottomOverlay = { _, backdrop ->
+            PexiovEditBottomBar(
+                visible = editBar.visible && modal?.hasVisibleModal != true,
+                actions = editBar.actions,
+                onAction = { if (modal?.hasVisibleModal != true) editBar.onAction(it) },
+                backdrop = backdrop,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        },
+    ) { behavior, _, _ ->
+        FavoritesScreen(
+            favorites = favorites, scrollBehavior = behavior,
+            selected = selected, kind = kind,
+            onSelectVisibility = onSelectVisibility, onKindChange = onKindChange,
+            onOpenDetail = onOpenDetail, onOpenPrivate = onOpenPrivate,
+            onOpenLogin = onOpenLogin, onOpenNovel = onOpenNovel, editBar = editBar,
+            standalone = true, onEditBack = { editBack[0] = it },
+        )
+    }
+}
+
 @Composable
 fun FavoritesScreen(
     favorites: FavoritesStore,
@@ -156,6 +205,8 @@ fun FavoritesScreen(
      * 本页只上报显隐与动作，不在页内自绘。
      */
     editBar: EditBarHost? = null,
+    standalone: Boolean = false,
+    onEditBack: (((() -> Unit)?) -> Unit)? = null,
 ) {
     val owner = BookmarkApi.owner
     key(owner) {
@@ -166,6 +217,7 @@ fun FavoritesScreen(
         val version = if (visibility != null) favorites.accountRevision else 0L
         val scope = rememberCoroutineScope()
         val grid = rememberLazyStaggeredGridState()
+        val novelList = rememberLazyListState()
         val context = LocalContext.current
         // 多选编辑态（移植 MGAide 编辑底栏）：长按作品进入，点按切换选中，底栏槽位浮出玻璃胶囊批量操作。
         var editing by remember { mutableStateOf(false) }
@@ -175,13 +227,14 @@ fun FavoritesScreen(
             editing = false
             selectedIds = emptySet()
         }
-        DisposableEffect(editBar) { onDispose { editBar?.visible = false } }
+        DisposableEffect(editBar) { onDispose { editBar?.visible = false; onEditBack?.invoke(null) } }
+        SideEffect { onEditBack?.invoke({ if (!busy) exitEdit() }) }
         // 编辑态返回键先退出编辑，不把页面退回桌面 / 切走
         BackHandler(enabled = editing) { if (!busy) exitEdit() }
         // 切页签（本地 / 公开 / 私密）时退出编辑，避免选中集混到另一份列表里
         LaunchedEffect(selected) { if (editing) exitEdit() }
         // 切可见性页签时回到「插画」分类（与之前页内分段 remember(selected) 的口径一致）
-        LaunchedEffect(selected) { if (kind != 0) onKindChange(0) }
+        LaunchedEffect(selected) { if (!standalone && kind != 0) onKindChange(0) }
         // 只重建数据源与列表内容，不重建整棵列表：分段控件保持同一组合实例，
         // 胶囊滑块的点按/拖动弹簧动画才不会被 key(selected) 打断而跳变。
         val pages = remember(selected, tag, refresh, version) { BookmarkPages<Illust> { it.id } }
@@ -281,13 +334,14 @@ fun FavoritesScreen(
         var filterHeight by remember { mutableStateOf(102.dp) }
         val filterTop = homePadding(scrollBehavior).calculateTopPadding()
         // 顶距与列表 contentPadding 同源；折叠顶栏高度在布局期读，滚动时不重组整页。
-        val headerPadding = homePadding(scrollBehavior, 16.dp, bottomBarContentPadding())
+        val bottomPadding = if (standalone && !editing) WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp else bottomBarContentPadding()
+        val headerPadding = homePadding(scrollBehavior, 16.dp, bottomPadding)
         // 非编辑态：列表铺满整页，滚到顶栏后面才有渐进模糊；
         // 编辑态：页顶固定编辑头占掉顶栏高度，列表只留 10dp 顶距（同推荐页）。
         val listPadding = if (editing) {
-            PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomBarContentPadding())
+            PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomPadding)
         } else {
-            homePadding(scrollBehavior, 16.dp, bottomBarContentPadding(), extraTop = filterHeight + 24.dp)
+            homePadding(scrollBehavior, 16.dp, bottomPadding, extraTop = filterHeight + 24.dp)
         }
         val layoutDirection = LocalLayoutDirection.current
         Column(modifier = modifier.fillMaxSize()) {
@@ -341,6 +395,7 @@ fun FavoritesScreen(
             ) { current ->
                 if (current == 1) {
                     FavoritesNovelPane(
+                        list = novelList,
                         owner = owner,
                         visibility = visibility,
                         scrollBehavior = scrollBehavior,
@@ -477,7 +532,8 @@ fun FavoritesScreen(
             if (!editing) {
                 Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = filterTop + 8.dp)
                     .onSizeChanged { filterHeight = with(density) { it.height.toDp() } }) {
-                    FavoritesSwitchRows(selected, onSelectVisibility, kind, onKindChange, rowsBackdrop)
+                    FavoritesSwitchRows(selected, onSelectVisibility, kind, onKindChange, rowsBackdrop,
+                        if (kind == 1) rememberCodesignFilterVisible(novelList, selected) else rememberCodesignFilterVisible(grid, selected))
                 }
             }
             }
@@ -501,17 +557,19 @@ private fun FavoritesSwitchRows(
     kind: Int,
     onKindChange: (Int) -> Unit,
     backdrop: GlassBackdrop,
+    visible: Boolean,
 ) {
     val options = favoritesVisibilityOptions()
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        CodesignFloatingFilterRow(options, selected.coerceIn(0, options.lastIndex), onSelectVisibility, backdrop)
-        CodesignFloatingFilterRow(favoritesKindOptions(), kind, onKindChange, backdrop)
+        CodesignFloatingFilterRow(options, selected.coerceIn(0, options.lastIndex), onSelectVisibility, backdrop, visible = visible)
+        CodesignFloatingFilterRow(favoritesKindOptions(), kind, onKindChange, backdrop, visible = visible)
     }
 }
 
 /** 星标页的小说收藏：本地 = 喜欢的小说；公开/私密 = 登录后的 pixiv 小说收藏。 */
 @Composable
 private fun FavoritesNovelPane(
+    list: androidx.compose.foundation.lazy.LazyListState,
     owner: Long,
     visibility: BookmarkVisibility?,
     scrollBehavior: SharedScrollBehavior,
@@ -520,7 +578,6 @@ private fun FavoritesNovelPane(
     onOpenNovel: (Novel) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val list = rememberLazyListState()
     val padding = contentPadding
     if (visibility == null) {
         val liked = NovelFavorites.items

@@ -272,13 +272,15 @@ internal fun CodesignFloatingFilterRow(
     onSelect: (Int) -> Unit,
     backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
 ) {
     val dark = NexioTheme.isDark
     val material = codesignMaterial(AppMaterialSettings.level)
     val shadowRadius = with(LocalDensity.current) { 1.5.dp.toPx() }
     Row(
-        modifier.fillMaxWidth().padding(horizontal = CanvasDesign.HeaderEdge)
-            .horizontalScroll(rememberScrollState()).selectableGroup(),
+        modifier.codesignFilterFade(visible).fillMaxWidth().padding(horizontal = CanvasDesign.HeaderEdge)
+            .horizontalScroll(rememberScrollState(), enabled = visible)
+            .then(if (visible) Modifier.selectableGroup() else Modifier),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -299,7 +301,7 @@ internal fun CodesignFloatingFilterRow(
             Box(
                 Modifier.heightIn(min = 48.dp)
                     .codesignSurface(backdrop, CircleShape, veil)
-                    .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
+                    .then(if (visible) Modifier.selectable(selected, role = Role.Tab, onClick = { onSelect(index) }) else Modifier)
                     .padding(horizontal = 18.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {

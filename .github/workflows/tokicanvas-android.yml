@@ -33,12 +33,12 @@ jobs:
           apk=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$apk"
           "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" | tee badging.txt
-          grep -F "package: name='com.ichiyotsu.tokicanvas.test' versionCode='9' versionName='Test.9'" badging.txt
+          grep -F "package: name='com.ichiyotsu.tokicanvas.test' versionCode='10' versionName='Test.10'" badging.txt
           grep -Fx "application-label:'TokiCanvasTest'" badging.txt
           sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: tokicanvas-test9-unsigned
+          name: tokicanvas-test10-unsigned
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

@@ -1,5 +1,6 @@
 package com.nexio.pixiv.ui.screens
 
+import com.nexio.pixiv.ui.components.rememberCodesignFilterVisible
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -144,6 +145,7 @@ internal fun FollowingScreen(onBack: () -> Unit, onOpenUser: (Long) -> Unit, onO
             headerOverlay = { _, backdrop ->
                 Box(Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }) {
                     SegmentedControl(
+                        visible = rememberCodesignFilterVisible(list.scroll, selected),
                         options = listOf(t("公开"), t("匿名")),
                         selectedIndex = selected,
                         onSelect = { selected = it },

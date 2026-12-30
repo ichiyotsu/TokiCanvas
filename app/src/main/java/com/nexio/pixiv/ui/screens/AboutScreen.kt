@@ -85,29 +85,34 @@ internal fun AboutScreen(
             SettingsGroup(title = t("项目信息")) {
                     ArrowPreference(
                         title = t("检查更新"),
+                        startAction = { SettingsLeadingIcon(SettingsGlyph.Update) },
                         modifier = Modifier.preferenceClip(RowPosition.First),
                         summary = updates.summary,
                         onClick = onOpenUpdate,
                     )
                     ArrowPreference(
                         title = "上游项目作者",
+                        startAction = { SettingsLeadingIcon(SettingsGlyph.ContactsCircle) },
                         modifier = Modifier.preferenceClip(RowPosition.Middle),
                         summary = "Rinrroy / Pexiov",
                         onClick = { uriHandler.openUri("https://github.com/Rinrroy") },
                     )
                     ArrowPreference(
                         title = "上游源码仓库",
+                        startAction = { SettingsLeadingIcon(SettingsGlyph.Link) },
                         modifier = Modifier.preferenceClip(RowPosition.Middle),
                         onClick = { uriHandler.openUri("https://github.com/Rinrroy/Pexiov") },
                     )
                     ArrowPreference(
                         title = "开源协议",
+                        startAction = { SettingsLeadingIcon(SettingsGlyph.Notes) },
                         modifier = Modifier.preferenceClip(RowPosition.Middle),
                         summary = "AGPL-3.0",
                         onClick = { uriHandler.openUri("https://www.gnu.org/licenses/agpl-3.0.html") },
                     )
                     ArrowPreference(
                         title = "数据来源",
+                        startAction = { SettingsLeadingIcon(SettingsGlyph.ListView) },
                         modifier = Modifier.preferenceClip(RowPosition.Last),
                         summary = "pixiv.net",
                         onClick = { uriHandler.openUri("https://www.pixiv.net") },
@@ -122,6 +127,7 @@ internal fun AboutScreen(
                     )
                     com.haooz.nexioui.basiccomponent.BasicComponent(
                         title = t("致谢名单"),
+                        startAction = { SettingsLeadingIcon(SettingsGlyph.Favorites) },
                         modifier = Modifier.preferenceClip(RowPosition.Single),
                         onClick = { thanksOpen = !thanksOpen },
                         endActions = {
@@ -187,6 +193,7 @@ internal fun AboutScreen(
 private fun ThanksRow(name: String, author: String, onClick: () -> Unit) {
     ArrowPreference(
         title = name,
+        startAction = { SettingsLeadingIcon(SettingsGlyph.ContactsCircle) },
         summary = author,
         modifier = Modifier.preferenceClip(RowPosition.Single),
         onClick = onClick,

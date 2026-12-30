@@ -1,5 +1,6 @@
 package com.nexio.pixiv.ui.screens
 
+import com.nexio.pixiv.ui.components.rememberCodesignFilterVisible
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import com.haooz.softglass.backdrop.backdrops.layerBackdrop
@@ -349,7 +350,8 @@ fun RankingScreen(
             if (!selection.editing) {
                 RankingModesDock(viewModel, MainRankingNormalModes, selectedIndex, chromeBackdrop,
                     Modifier.align(Alignment.TopCenter).padding(top = filterTop + 8.dp)
-                        .onSizeChanged { filterHeight = with(density) { it.height.toDp() } })
+                        .onSizeChanged { filterHeight = with(density) { it.height.toDp() } },
+                    visible = if (columns <= 1) rememberCodesignFilterVisible(listState, viewModel.mode) else rememberCodesignFilterVisible(gridState, viewModel.mode))
             }
             RankingDatePickerSheet(
                 show = dateOpen,
@@ -398,12 +400,13 @@ private fun RankingModesDock(
     backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
     onModeSelected: (() -> Unit)? = null,
+    visible: Boolean = true,
 ) {
     CodesignFloatingFilterRow(
         options = modes.map(::rankingModeShortLabel) + "特色",
         selectedIndex = if (viewModel.featured != null) modes.size else selectedIndex,
         backdrop = backdrop,
-        modifier = modifier,
+        modifier = modifier, visible = visible,
         onSelect = { index ->
             if (index == modes.size) {
                 viewModel.selectFeatured(viewModel.featured ?: FeaturedRanking.CONVERSION)

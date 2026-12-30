@@ -590,7 +590,7 @@ private fun NoticeParagraph(title: String?, text: String) {
 @Composable
 private fun StartPageChoices(tab: HomeTab, choose: (HomeTab) -> Unit) {
     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CanvasHomeNavigation.destinations.forEach { page ->
+        CanvasHomeNavigation.startupDestinations.forEach { page ->
             val item = page.navigationItem()
             val selected = page == tab
             val color = if (!selected) ink else if (NexioTheme.isDark) Color(0xFF092C34) else Color.White

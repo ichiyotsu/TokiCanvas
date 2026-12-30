@@ -203,6 +203,7 @@ fun CodesignFilterBar(
     selectOnPress: Boolean = false,
     freezeKey: Int = 0,
     alignKey: Int = 0,
+    visible: Boolean = true,
 ) {
     if (options.isEmpty()) return
     val dark = NexioTheme.isDark
@@ -214,11 +215,11 @@ fun CodesignFilterBar(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var dragged by remember(options, freezeKey, alignKey) { mutableStateOf<Int?>(null) }
     Row(
-        modifier = modifier
+        modifier = modifier.codesignFilterFade(visible)
             .heightIn(min = containerHeight)
             .codesignSurface(backdrop, CanvasDesign.Pill)
             .padding(3.dp)
-            .pointerInput(options, rtl, freezeKey, alignKey) {
+            .then(if (visible) Modifier.pointerInput(options, rtl, freezeKey, alignKey) {
                 fun indexAt(position: Offset): Int {
                     val index = ((position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 0.9999f) * options.size).toInt()
                     return if (rtl) options.lastIndex - index else index
@@ -229,8 +230,8 @@ fun CodesignFilterBar(
                     onDragEnd = { dragged?.let(latest); dragged = null },
                     onDragCancel = { dragged = null },
                 )
-            }
-            .selectableGroup(),
+            } else Modifier)
+            .then(if (visible) Modifier.selectableGroup() else Modifier),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -242,7 +243,7 @@ fun CodesignFilterBar(
                 tween(CanvasDesign.Quick, easing = CanvasDesign.Motion), label = "filterInk")
             Box(Modifier.weight(1f).heightIn(min = (containerHeight - 6.dp).coerceAtLeast(36.dp))
                 .clip(CanvasDesign.Pill).background(bg)
-                .selectable(selected = i == selectedIndex, role = Role.Tab) { latest(i) }
+                .then(if (visible) Modifier.selectable(selected = i == selectedIndex, role = Role.Tab) { latest(i) } else Modifier)
                 .padding(horizontal = 6.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
                 NexioText(label, style = NexioTheme.textStyles.footnote1, color = ink,
                     fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium,
@@ -574,7 +575,7 @@ fun CodesignPreference(
     enabled: Boolean = true,
 ) = com.haooz.nexioui.arrowpreference.ArrowPreference(
     title, modifier.fillMaxWidth().heightIn(min = 56.dp)
-        .background(NexioTheme.colorScheme.surfaceContainerHighest), titleColor, summary, summaryColor,
+        .background(NexioTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f)), titleColor, summary, summaryColor,
     startAction, endActions, bottomAction, insideMargin, onClick, holdDownState, enabled
 )
 

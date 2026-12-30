@@ -1,5 +1,6 @@
 package com.nexio.pixiv.ui.screens
 
+import com.nexio.pixiv.ui.components.rememberCodesignFilterVisible
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.getValue
@@ -396,6 +397,7 @@ fun RecommendScreen(
                     selectedIndex = tab.coerceIn(0, 2),
                     onSelect = selectTab,
                     backdrop = tabsBackdrop,
+                    visible = if (columns <= 1) rememberCodesignFilterVisible(listState, tab) else rememberCodesignFilterVisible(gridState, tab),
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = filterTop + 8.dp)
                         .onSizeChanged { filterHeight = with(density) { it.height.toDp() } },
                 )

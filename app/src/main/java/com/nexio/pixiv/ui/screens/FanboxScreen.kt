@@ -1,5 +1,6 @@
 package com.nexio.pixiv.ui.screens
 
+import com.nexio.pixiv.ui.components.rememberCodesignFilterVisible
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import com.nexio.pixiv.ui.components.CodesignFloatingFilterRow
@@ -555,6 +556,7 @@ internal fun FanboxHomeScreen(
                     }
                 },
                 backdrop = backdrop,
+                visible = rememberCodesignFilterVisible(listState, tab),
                 modifier = Modifier.padding(top = 8.dp)
                     .onSizeChanged { filterHeight = with(density) { it.height.toDp() } },
             )

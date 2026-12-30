@@ -253,6 +253,7 @@ fun AiScreen(
                                     ),
                                 ),
                                 title = "服务商",
+                                startAction = { SettingsLeadingIcon(SettingsGlyph.Community) },
                                 renderInRootScaffold = false,
                                 liquidGlassBackdrop = backdrop,
                                 modifier = Modifier.preferenceClip(RowPosition.First),
@@ -424,6 +425,7 @@ fun AiScreen(
                                 checked = enabled,
                                 onCheckedChange = { enabled = it },
                                 title = "启用",
+                                startAction = { SettingsLeadingIcon(SettingsGlyph.Play) },
                                 summary = "语言和翻译规则各引擎共用，密钥分开保存喵",
                                 modifier = Modifier.preferenceClip(RowPosition.First),
                             )
@@ -431,6 +433,7 @@ fun AiScreen(
                                 checked = noThinking,
                                 onCheckedChange = { noThinking = it },
                                 title = "不思考（更快）",
+                                startAction = { SettingsLeadingIcon(SettingsGlyph.Tune) },
                                 summary = "请求服务关闭思考，具体效果取决于所选模型喵",
                                 modifier = Modifier.preferenceClip(RowPosition.Middle),
                             )
@@ -447,6 +450,7 @@ fun AiScreen(
                                     ),
                                 ),
                                 title = "目标语言",
+                                startAction = { SettingsLeadingIcon(SettingsGlyph.Translate) },
                                 summary = if (targetLang == AiSettings.TARGET_FOLLOW_SYSTEM) {
                                     "${t("跟随系统")} · ${AiSettings.resolveTargetLang(targetLang)}"
                                 } else {
@@ -462,6 +466,7 @@ fun AiScreen(
                         SettingsGroup(title = "翻译规则 · dsh-purge") {
                             SwitchPreference(
                                 title = "使用自定义提示词",
+                                startAction = { SettingsLeadingIcon(SettingsGlyph.Notes) },
                                 summary = "开启并保存后，每批原文都会带上规则发给翻译服务，别写入密钥喵",
                                 checked = rulesEnabled,
                                 enabled = !importing && rules.isNotBlank(),

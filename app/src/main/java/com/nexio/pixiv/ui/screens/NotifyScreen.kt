@@ -86,6 +86,7 @@ internal fun NotifyScreen(onBack: () -> Unit) {
                         NotifySettings.setFollowArtists(appContext, on)
                     },
                     title = t("追踪列表中的作品已更新"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.ContactsCircle) },
                     summary = if (loggedIn) {
                         t("关注作者发布新插画、漫画或小说时发送通知喵")
                     } else {
@@ -101,6 +102,7 @@ internal fun NotifyScreen(onBack: () -> Unit) {
                         NotifySettings.setSeriesUpdates(appContext, on)
                     },
                     title = t("追更小说/漫画连载更新"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Notes) },
                     summary = if (loggedIn) {
                         t("追更的小说或漫画连载发布新章节时发送提醒喵")
                     } else {
@@ -116,6 +118,7 @@ internal fun NotifyScreen(onBack: () -> Unit) {
                         NotifySettings.setPixivisionUpdates(appContext, on)
                     },
                     title = t("Pixivision 特辑更新"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Photos) },
                     summary = t("应用内检测到官方专题特辑更新时发送提醒喵"),
                     modifier = Modifier.preferenceClip(RowPosition.Last),
                 )
@@ -128,6 +131,7 @@ internal fun NotifyScreen(onBack: () -> Unit) {
                         NotifySettings.setDownloadNotify(appContext, on)
                     },
                     title = t("下载通知"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Download) },
                     summary = t("显示后台下载进度条，下完或失败都会说一声喵"),
                     modifier = Modifier.preferenceClip(RowPosition.First),
                 )
@@ -138,6 +142,7 @@ internal fun NotifyScreen(onBack: () -> Unit) {
                         NotifySettings.setAppUpdates(appContext, on)
                     },
                     title = t("更新通知"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Update) },
                     summary = t("后台定期检查，发现新版本时提醒你喵"),
                     modifier = Modifier.preferenceClip(RowPosition.Last),
                 )
@@ -147,6 +152,7 @@ internal fun NotifyScreen(onBack: () -> Unit) {
                     checked = NotifySettings.wifiOnly,
                     onCheckedChange = { NotifySettings.setWifiOnly(appContext, it) },
                     title = t("仅在 Wi-Fi 下检查更新"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Link) },
                     summary = t("只在连 Wi-Fi 时唤醒后台轮询，省点电量和流量喵"),
                     modifier = Modifier.preferenceClip(RowPosition.First),
                 )
@@ -154,6 +160,7 @@ internal fun NotifyScreen(onBack: () -> Unit) {
                     checked = NotifySettings.quietHours,
                     onCheckedChange = { NotifySettings.setQuietHours(appContext, it) },
                     title = t("夜间静默时段（23:00–07:00）"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Hide) },
                     summary = t("夜里 11 点到早上 7 点不拉取也不响，白天再继续喵"),
                     modifier = Modifier.preferenceClip(RowPosition.Last),
                 )
@@ -196,6 +203,7 @@ private fun RadioRow(
 ) {
     BasicComponent(
         title = title,
+        startAction = { SettingsLeadingIcon(SettingsGlyph.Refresh) },
         onClick = onClick,
         role = Role.RadioButton,
         modifier = modifier.semantics { this.selected = selected },

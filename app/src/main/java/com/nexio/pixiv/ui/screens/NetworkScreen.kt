@@ -49,6 +49,7 @@ internal fun NetworkScreen(onBack: () -> Unit) {
             SettingsGroup(title = t("连接方式")) {
                 SwitchPreference(
                     title = t("免代理直连（ECH）"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Lock) },
                     summary = t(if (supported) "给 pixiv 的接口和图片套上加密握手，换完只对新请求生效喵" else "要 Android 17 以上才给开喵"),
                     checked = enabled,
                     enabled = supported && !busy,
@@ -63,6 +64,7 @@ internal fun NetworkScreen(onBack: () -> Unit) {
             SettingsGroup(title = t("网络自检")) {
                 ArrowPreference(
                     title = t(if (test == false) "检查中…" else "检查当前网络"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Link) },
                     summary = t("按现在的开关试试连接、排行、搜索和图片，登录了还顺手看看个人推荐喵"),
                     onClick = { if (!busy) test = false },
                     modifier = Modifier.preferenceClip(if (supported) RowPosition.First else RowPosition.Single),
@@ -71,6 +73,7 @@ internal fun NetworkScreen(onBack: () -> Unit) {
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     ArrowPreference(
                         title = t(if (test == true) "检查中…" else "仅用 Wi-Fi 对照"),
+                        startAction = { SettingsLeadingIcon(SettingsGlyph.Tune) },
                         summary = t("绕开系统 VPN，只走 Wi-Fi 试一次，发匿名请求，不动开关喵"),
                         onClick = { if (!busy) test = true },
                         modifier = Modifier.preferenceClip(RowPosition.Last),

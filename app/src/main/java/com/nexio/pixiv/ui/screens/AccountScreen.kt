@@ -130,6 +130,7 @@ internal fun AccountScreen(onBack: () -> Unit, onExport: () -> Unit) {
             SettingsGroup(title = "Refresh Token") {
                 ArrowPreference(
                     title = t("导出 Token"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Download) },
                     summary = t("看一眼或者复制走，只给自己的设备用喵"),
                     onClick = { if (!busy) onExport() },
                     modifier = Modifier.preferenceClip(RowPosition.First),
@@ -137,6 +138,7 @@ internal fun AccountScreen(onBack: () -> Unit, onExport: () -> Unit) {
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 ArrowPreference(
                     title = t("换一枚新凭证"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Refresh) },
                     summary = t("觉得令牌旧了、不太好使，就点这里重拿一枚喵"),
                     onClick = ::renew,
                     modifier = Modifier.preferenceClip(RowPosition.Last),

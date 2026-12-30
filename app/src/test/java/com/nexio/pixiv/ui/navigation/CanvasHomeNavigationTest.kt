@@ -8,15 +8,19 @@ import org.junit.Test
 
 class CanvasHomeNavigationTest {
     @Test fun preservesAllExistingStartPagePreferencesAndPresentationOrder() {
-        val ids = listOf("recommend", "ranking", "feed", "favorites", "profile")
+        val ids = listOf("recommend", "ranking", "feed", "profile")
         assertEquals(ids, CanvasHomeNavigation.destinations.map { it.id })
-        assertEquals(HomeTab.entries.toSet(), CanvasHomeNavigation.destinations.toSet())
+        assertEquals(HomeTab.entries.toSet(), CanvasHomeNavigation.startupDestinations.toSet())
         ids.forEachIndexed { index, id ->
             val stored = HomeTab.fromId(id)
             assertEquals(index, CanvasHomeNavigation.indexOf(stored))
             assertEquals(stored, CanvasHomeNavigation.destinationAt(index))
         }
         assertEquals(HomeTab.RECOMMEND, HomeTab.fromId("removed-destination"))
+        val legacy = HomeTab.fromId("favorites")
+        assertTrue(CanvasHomeNavigation.startsInLikes(legacy))
+        assertEquals(HomeTab.PROFILE, CanvasHomeNavigation.destinationAt(CanvasHomeNavigation.indexOf(legacy)))
+        assertFalse(CanvasHomeNavigation.startsInLikes(HomeTab.PROFILE))
     }
 
     @Test fun pagerBoundaryNeverMapsToAnInvalidRoute() {
@@ -40,21 +44,19 @@ class CanvasHomeNavigationTest {
         assertFalse(rail.hasBottomDock)
     }
 
-    @Test fun headerProfileIsNotPartOfTheSharedDock() {
-        assertEquals(listOf(HomeTab.RECOMMEND, HomeTab.RANKING, HomeTab.FEED, HomeTab.FAVORITES),
+    @Test fun mineReplacesStarInTheSharedDock() {
+        assertEquals(listOf(HomeTab.RECOMMEND, HomeTab.RANKING, HomeTab.FEED, HomeTab.PROFILE),
             CanvasHomeNavigation.dockDestinations)
-        assertEquals(-1, CanvasHomeNavigation.dockIndexOf(HomeTab.PROFILE))
+        assertEquals(-1, CanvasHomeNavigation.dockIndexOf(HomeTab.FAVORITES))
         CanvasHomeNavigation.dockDestinations.forEachIndexed { index, tab ->
             assertEquals(index, CanvasHomeNavigation.dockIndexOf(tab))
             assertEquals(CanvasHomeNavigation.indexOf(tab), CanvasHomeNavigation.dockSelectionToPage(index))
         }
-        assertEquals(2, CanvasHomeNavigation.profileReturnPage(2))
-        assertEquals(0, CanvasHomeNavigation.profileReturnPage(CanvasHomeNavigation.indexOf(HomeTab.PROFILE)))
-        assertEquals(0, CanvasHomeNavigation.profileReturnPage(-1))
     }
 
-    @Test fun profileHidesMainNavigationAndRapidTapRejectsStaleSettlement() {
-        assertFalse(CanvasHomeNavigation.hasMainNavigation(HomeTab.PROFILE))
+    @Test fun likesHidesMainNavigationAndRapidTapRejectsStaleSettlement() {
+        assertFalse(CanvasHomeNavigation.hasMainNavigation(HomeTab.FAVORITES))
+        assertTrue(CanvasHomeNavigation.hasMainNavigation(HomeTab.PROFILE))
         CanvasHomeNavigation.dockDestinations.forEach { assertTrue(CanvasHomeNavigation.hasMainNavigation(it)) }
         assertFalse(CanvasHomeNavigation.acceptsSettledPage(3, 1))
         assertFalse(CanvasHomeNavigation.acceptsSettledPage(3, 2))
@@ -64,9 +66,9 @@ class CanvasHomeNavigationTest {
     }
 
     @Test fun searchPlacementIsConsistentAcrossAllDestinations() {
-        CanvasHomeNavigation.destinations.forEach { tab ->
+        CanvasHomeNavigation.startupDestinations.forEach { tab ->
             CanvasNavigationSurface.entries.forEach { surface ->
-                val expected = if (tab == HomeTab.PROFILE) CanvasSearchPlacement.NONE else CanvasSearchPlacement.DOCK
+                val expected = if (tab == HomeTab.FAVORITES) CanvasSearchPlacement.NONE else CanvasSearchPlacement.DOCK
                 assertEquals(expected, CanvasHomeNavigation.searchPlacement(surface, tab))
             }
         }

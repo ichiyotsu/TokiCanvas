@@ -1,5 +1,6 @@
 package com.nexio.pixiv.ui.screens
 
+import com.nexio.pixiv.ui.components.rememberCodesignFilterVisible
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -89,6 +90,7 @@ internal fun FeedbackRoadmapScreen(
                     .onSizeChanged { headerHeightPx = it.height },
             ) {
                 SegmentedControl(
+                        visible = rememberCodesignFilterVisible(listState, vm.filter),
                     options = listOf(t("全部"), t("新功能"), t("Bug 修复")),
                     selectedIndex = when (vm.filter) {
                         null -> 0
