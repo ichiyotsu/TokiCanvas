@@ -31,6 +31,14 @@ const val DockBlurRadiusPx = 50f
 /** 退场时缩到的比例（1 → 0.72）。 */
 const val DockExitScale = 0.72f
 
+// Pexiov v1.7.0.1 (Rinrroy/Pexiov, AGPL-3.0), NexioPixivApp.kt / DockMotion.kt,
+// commit da552f79f41bb2772b39e45b454ae8a09f380e70.
+internal const val DockHomeHideMillis = 560
+internal const val DockHomeShowMillis = 260
+internal const val DockHomeBlurHideMillis = 240
+private const val DockBlurMinAlpha = 0.05f
+internal fun dockShouldDrawLayer(progress: Float): Boolean = 1f - progress >= DockBlurMinAlpha
+
 /** 模糊光晕扩边：用 drawWithCache 手动录带光晕的图层，模糊扩散不会被节点边界裁掉。 */
 private val DockBlurHalo = 56.dp
 
@@ -80,7 +88,7 @@ fun Modifier.dockFadeBlur(
         val p = progress()
         val blur = blurPx()
         val sc = scale()
-        if (p >= 0.985f) {
+        if (!dockShouldDrawLayer(p)) {
             return@onDrawWithContent
         } else if (p <= 0.001f && blur <= 0.5f && sc >= 0.999f) {
             drawContent()
@@ -89,7 +97,7 @@ fun Modifier.dockFadeBlur(
                 translate(halo.toFloat(), halo.toFloat()) { this@record.drawContent() }
             }
             layer.alpha = (1f - p).coerceIn(0f, 1f)
-            if (blur > 0.5f) layer.renderEffect = BlurEffect(blur, blur, TileMode.Decal)
+            layer.renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
             // 用 GraphicsLayer 自带的 pivotOffset，不手算 translation（缩放锚点语义才和 graphicsLayer 一致）
             layer.pivotOffset = Offset(
                 halo + nodeW * originX(nodeW).coerceIn(0f, 1f),

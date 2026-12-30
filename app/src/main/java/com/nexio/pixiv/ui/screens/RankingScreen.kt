@@ -86,7 +86,7 @@ import com.nexio.pixiv.ui.components.LoadingMoreNote
 import com.nexio.pixiv.ui.components.ReportIllustEditBar
 import com.nexio.pixiv.ui.components.StateCard
 import com.nexio.pixiv.ui.components.TileSkeleton
-import com.nexio.pixiv.ui.components.TopBarDateRow
+import com.nexio.pixiv.ui.components.RankingDatePickerSheet
 import com.nexio.pixiv.ui.components.bottomBarContentPadding
 import com.nexio.pixiv.ui.components.formatCount
 import com.nexio.pixiv.ui.components.landscapeColumns
@@ -120,6 +120,7 @@ fun RankingScreen(
     val density = LocalDensity.current
     var filterHeight by remember { mutableStateOf(48.dp) }
     var optionsOpen by remember { mutableStateOf(false) }
+    var dateOpen by remember { mutableStateOf(false) }
     val filterTop = homePadding(scrollBehavior).calculateTopPadding()
     val r18Modes = RankingMode.entries.filter { it.r18 }
     // 手机横屏（参考 MGAide）：至少 3 列
@@ -149,9 +150,21 @@ fun RankingScreen(
     } }
     SideEffect { viewModel.compactChrome = compactHeader }
     LaunchedEffect(viewModel.chromePanelRequested) {
-        if (viewModel.chromePanelRequested) { optionsOpen = true; viewModel.consumeChromePanel() }
+        if (viewModel.chromePanelRequested) {
+            // The issue/date capsule opens the calendar directly; the featured board
+            // retains its own filter panel (Pexiov v1.7.0.1 RankingPanel routing).
+            if (viewModel.featured == null) {
+                optionsOpen = false
+                dateOpen = true
+            } else {
+                dateOpen = false
+                optionsOpen = true
+            }
+            onDateSheetVisibilityChange(true)
+            viewModel.consumeChromePanel()
+        }
     }
-    LaunchedEffect(optionsOpen) { onDateSheetVisibilityChange(optionsOpen) }
+    LaunchedEffect(optionsOpen, dateOpen) { onDateSheetVisibilityChange(optionsOpen || dateOpen) }
     DisposableEffect(Unit) { onDispose { onDateSheetVisibilityChange(false) } }
     // 多选编辑态（与收藏页同一套编辑底栏）：长按卡片进入，点按切换选中，底栏槽位浮出玻璃胶囊批量操作。
     val selection = rememberIllustMultiSelectState()
@@ -338,6 +351,25 @@ fun RankingScreen(
                     Modifier.align(Alignment.TopCenter).padding(top = filterTop + 8.dp)
                         .onSizeChanged { filterHeight = with(density) { it.height.toDp() } })
             }
+            RankingDatePickerSheet(
+                show = dateOpen,
+                date = viewModel.date,
+                backdrop = chromeBackdrop,
+                onSelectDate = viewModel::selectDate,
+                onDismiss = { dateOpen = false },
+                extraFilters = {
+                    // Preserve the direct R-18 board switch in the date panel when enabled.
+                    if (AuthManager.isLoggedIn && AppSettings.r18Enabled && r18Modes.isNotEmpty()) {
+                        NexioText("R-18 排行", color = NexioTheme.colorScheme.onSurfaceVariant,
+                            style = NexioTheme.textStyles.footnote1)
+                        SegmentedControl(options = r18Modes.map { it.label },
+                            selectedIndex = r18Modes.indexOf(viewModel.mode),
+                            onSelect = { viewModel.selectMode(r18Modes[it]); dateOpen = false },
+                            backdrop = chromeBackdrop, surfaceAlpha = 0f,
+                            modifier = Modifier.fillMaxWidth())
+                    }
+                },
+            )
             CodesignDialog(
                 show = optionsOpen,
                 title = "排行筛选",
@@ -346,17 +378,10 @@ fun RankingScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     RankingModesDock(viewModel, MainRankingNormalModes, selectedIndex, chromeBackdrop,
-                        Modifier.fillMaxWidth(), onModeSelected = {})
-                    if (viewModel.featured == null) {
-                        TopBarDateRow(viewModel.date, chromeBackdrop, viewModel::selectDate)
-                    } else {
-                        FeaturedRankingHeader(viewModel, requireNotNull(viewModel.featured), chromeBackdrop)
-                    }
-                    if (AuthManager.isLoggedIn && AppSettings.r18Enabled && viewModel.featured == null) {
-                        SegmentedControl(options = r18Modes.map { it.label }, selectedIndex = r18Modes.indexOf(viewModel.mode).coerceAtLeast(0),
-                            onSelect = { viewModel.selectMode(r18Modes[it]); optionsOpen = false }, backdrop = chromeBackdrop,
-                            surfaceAlpha = 0f, modifier = Modifier.fillMaxWidth())
-                    }
+                        Modifier.fillMaxWidth(), onModeSelected = {
+                            if (viewModel.featured == null) optionsOpen = false
+                        })
+                    viewModel.featured?.let { FeaturedRankingHeader(viewModel, it, chromeBackdrop) }
                     FlatTextButton(text = "完成", onClick = { optionsOpen = false }, modifier = Modifier.fillMaxWidth())
                 }
             }
