@@ -40,24 +40,28 @@ fun SettingsPage(
             SettingsGroup(title = t("外观与内容")) {
                 ArrowPreference(
                     title = t("外观"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Theme) },
                     summary = t("主题、语言、材质与排列都在这喵"),
                     onClick = onOpenAppearance,
                     modifier = Modifier.preferenceClip(RowPosition.First),
                 )
                 ArrowPreference(
                     title = t("浏览与内容"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Photos) },
                     summary = t("图片加载、R-18 与 AI 过滤都在这喵"),
                     onClick = onOpenBrowse,
                     modifier = Modifier.preferenceClip(RowPosition.Middle),
                 )
                 ArrowPreference(
                     title = t("动态"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Community) },
                     summary = t("动态页显示哪些标签、单列还是多列都在这喵"),
                     onClick = onOpenDynamic,
                     modifier = Modifier.preferenceClip(RowPosition.Middle),
                 )
                 ArrowPreference(
                     title = t("保存与缓存"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Download) },
                     summary = t("命名、分类文件夹与缓存清理都在这喵"),
                     onClick = onOpenStorage,
                     modifier = Modifier.preferenceClip(RowPosition.Last),
@@ -66,18 +70,21 @@ fun SettingsPage(
             SettingsGroup(title = t("连接与通知")) {
                 ArrowPreference(
                     title = t("网络"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Link) },
                     summary = t(if (AppHttp.directEnabled) "ECH 直连已开启 · 网络自检" else "免代理直连与网络自检"),
                     onClick = onOpenNetwork,
                     modifier = Modifier.preferenceClip(RowPosition.First),
                 )
                 ArrowPreference(
                     title = t("通知管理"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Promotions) },
                     summary = t("关注新作、追更、特辑和下载提醒都在这喵"),
                     onClick = onOpenNotify,
                     modifier = Modifier.preferenceClip(RowPosition.Middle),
                 )
                 ArrowPreference(
                     title = t("更新设置"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Update) },
                     summary = when {
                         !AppSettings.autoUpdateCheck -> t("自动检查更新已关闭")
                         !AppSettings.updateReminder -> t("自动检查更新 · 更新提醒已关闭")
@@ -90,12 +97,14 @@ fun SettingsPage(
             SettingsGroup(title = t("其他")) {
                 ArrowPreference(
                     title = t("外部链接与跳转"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Share) },
                     summary = t("划词菜单、外链跳转和默认打开都在这喵"),
                     onClick = onOpenLinks,
                     modifier = Modifier.preferenceClip(RowPosition.First),
                 )
                 ArrowPreference(
                     title = t("AI 翻译"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Translate) },
                     summary = when {
                         !AiSettings.enabled -> "未启用 · ${AiSettings.engineLabel}"
                         !AiSettings.isReady() -> "${AiSettings.engineLabel} · 配置未完成"
@@ -106,12 +115,14 @@ fun SettingsPage(
                 )
                 ArrowPreference(
                     title = t("桌面小组件"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.ListView) },
                     summary = t("预览并添加到桌面喵"),
                     onClick = onOpenWidget,
                     modifier = Modifier.preferenceClip(RowPosition.Middle),
                 )
                 ArrowPreference(
                     title = t("隐私与统计"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Lock) },
                     summary = t(if (AppSettings.analyticsEnabled) "匿名使用统计已开启" else "匿名使用统计已关闭"),
                     onClick = onOpenPrivacy,
                     modifier = Modifier.preferenceClip(RowPosition.Last),

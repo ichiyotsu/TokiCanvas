@@ -80,6 +80,7 @@ internal fun MaterialSettingsScreen(onBack: () -> Unit) {
                 }
                 BasicComponent(
                     title = AppMaterialSettings.labelOf(value),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Tune) },
                     summary = materialSummary(value),
                     onClick = { AppMaterialSettings.persistAndApply(value) },
                     endActions = {

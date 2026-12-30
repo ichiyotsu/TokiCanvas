@@ -77,11 +77,13 @@ internal fun PrivacySettingsScreen(onBack: () -> Unit, onOpenPolicy: () -> Unit)
                             checked = AppSettings.analyticsEnabled,
                             onCheckedChange = { AppSettings.updateAnalyticsEnabled(it) },
                             title = t("匿名使用统计"),
+                            startAction = { SettingsLeadingIcon(SettingsGlyph.ListView) },
                             modifier = Modifier.preferenceClip(RowPosition.First),
                             summary = t("只记录打开应用、搜索、看详情、星标、下载等事件和分类属性；不记搜索词、账号与具体作品，也不含广告标识。关掉后立刻停止并清空待发送队列"),
                         )
                         ArrowPreference(
                             title = t("隐私政策"),
+                            startAction = { SettingsLeadingIcon(SettingsGlyph.Lock) },
                             modifier = Modifier.preferenceClip(RowPosition.Middle),
                             summary = t("查看完整隐私政策"),
                             endActions = {
@@ -96,12 +98,14 @@ internal fun PrivacySettingsScreen(onBack: () -> Unit, onOpenPolicy: () -> Unit)
                         )
                         ArrowPreference(
                             title = t("开源协议"),
+                            startAction = { SettingsLeadingIcon(SettingsGlyph.Notes) },
                             modifier = Modifier.preferenceClip(RowPosition.Middle),
                             summary = "AGPL-3.0",
                             onClick = { uriHandler.openUri("https://www.gnu.org/licenses/agpl-3.0.html") },
                         )
                         ArrowPreference(
                             title = t("项目仓库"),
+                            startAction = { SettingsLeadingIcon(SettingsGlyph.Link) },
                             modifier = Modifier.preferenceClip(RowPosition.Last),
                             summary = "github.com/Rinrroy/Pexiov",
                             onClick = { uriHandler.openUri("https://github.com/Rinrroy/Pexiov") },

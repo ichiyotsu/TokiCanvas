@@ -128,6 +128,7 @@ internal fun FeatureLogScreen(
             SettingsGroup(title = t("说明")) {
                 ArrowPreference(
                     title = t("日志里有什么"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Notes) },
                     summary = t("最近 30 分钟的页面跳转、搜索、详情、收藏、反馈等操作记录，不含搜索词和账号；崩溃时自动保存堆栈与系统日志喵"),
                     onClick = {},
                     modifier = Modifier.preferenceClip(RowPosition.Single),

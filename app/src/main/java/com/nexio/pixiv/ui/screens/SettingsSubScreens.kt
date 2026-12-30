@@ -118,6 +118,7 @@ internal fun AppearanceSettingsScreen(
                     ),
                 ),
                 title = t("主题模式"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Theme) },
                 summary = themeModeLabel(AppSettings.themeMode),
                 renderInRootScaffold = false,
                 liquidGlassBackdrop = backdrop,
@@ -138,6 +139,7 @@ internal fun AppearanceSettingsScreen(
                     ),
                 ),
                 title = t("语言"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Translate) },
                 summary = LangSettings.current.nativeLabel,
                 renderInRootScaffold = false,
                 liquidGlassBackdrop = backdrop,
@@ -147,6 +149,7 @@ internal fun AppearanceSettingsScreen(
                 checked = AppSettings.monetColor,
                 onCheckedChange = { AppSettings.updateMonetColor(it) },
                 title = t("莫奈取色"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Theme) },
                 summary = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     "跟着系统壁纸取色，Android 12 以上才会动"
                 } else {
@@ -161,6 +164,7 @@ internal fun AppearanceSettingsScreen(
             val softTierAvailable = AppMaterialSettings.isGlassCapable()
             ArrowPreference(
                 title = t("应用材质效果"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Tune) },
                 summary = when {
                     materialLocked -> "当前系统版本不支持其他效果"
                     !softTierAvailable -> "当前系统版本仅支持清透磨砂"
@@ -189,6 +193,7 @@ internal fun AppearanceSettingsScreen(
                     ),
                 ),
                 title = t("排列列数"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.ListView) },
                 summary = when (columns) {
                     1 -> "单列大卡"
                     2 -> "两列"
@@ -213,6 +218,7 @@ internal fun AppearanceSettingsScreen(
                     ),
                 ),
                 title = t("排列行高"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Image) },
                 summary = when (rowScale) {
                     0 -> "紧凑"
                     2 -> "宽松"
@@ -228,6 +234,7 @@ internal fun AppearanceSettingsScreen(
                 checked = AppSettings.haptic,
                 onCheckedChange = { AppSettings.updateHaptic(it) },
                 title = t("触感反馈"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Tune) },
                 summary = t("拖底栏、按卡片的时候轻轻震一下喵"),
                 modifier = Modifier.preferenceClip(RowPosition.First),
             )
@@ -235,6 +242,7 @@ internal fun AppearanceSettingsScreen(
                 checked = AppSettings.disablePredictiveBack,
                 onCheckedChange = { AppSettings.updateDisablePredictiveBack(it) },
                 title = t("关闭预测性返回"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.ChevronBackward) },
                 summary = t("返回时不再跟手预览页面；返回键和侧滑照常可用喵"),
                 modifier = Modifier.preferenceClip(RowPosition.Middle),
             )
@@ -251,6 +259,7 @@ internal fun AppearanceSettingsScreen(
                     ),
                 ),
                 title = t("默认启动页"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Play) },
                 summary = t("下次启动时生效喵"),
                 renderInRootScaffold = false,
                 liquidGlassBackdrop = backdrop,
@@ -258,6 +267,7 @@ internal fun AppearanceSettingsScreen(
             )
             ArrowPreference(
                 title = t("使用引导"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Notes) },
                 summary = t("重选启动页，顺便练练收藏手势喵"),
                 onClick = onOpenGuide,
                 modifier = Modifier.preferenceClip(RowPosition.Last),
@@ -295,6 +305,7 @@ internal fun BrowseSettingsScreen(onBack: () -> Unit) {
                 checked = AppSettings.r18Enabled,
                 onCheckedChange = { AppSettings.updateR18Enabled(it) },
                 title = t("R-18 作品"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Lock) },
                 summary = if (AuthManager.isLoggedIn) {
                     "允许显示 R-18 内容和 R-18 排行喵"
                 } else {
@@ -307,6 +318,7 @@ internal fun BrowseSettingsScreen(onBack: () -> Unit) {
                 checked = AppSettings.r18gEnabled,
                 onCheckedChange = { AppSettings.updateR18GEnabled(it) },
                 title = t("R-18G 作品"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Hide) },
                 summary = t("比 R-18 更重一档，打开会顺手把 R-18 也开上喵"),
                 enabled = AuthManager.isLoggedIn && AppSettings.r18Enabled,
                 modifier = Modifier.preferenceClip(RowPosition.Middle),
@@ -319,6 +331,7 @@ internal fun BrowseSettingsScreen(onBack: () -> Unit) {
                     pushShowAi()
                 },
                 title = t("AI 作品"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Image) },
                 summary = t("关掉就把 AI 生成的家伙筛掉"),
                 modifier = Modifier.preferenceClip(RowPosition.Last),
             )
@@ -337,6 +350,7 @@ internal fun BrowseSettingsScreen(onBack: () -> Unit) {
                     ),
                 ),
                 title = t("点按收藏按钮的快捷动作"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Favorites) },
                 summary = bookmarkQuickLabel(AppSettings.bookmarkQuickAction),
                 renderInRootScaffold = false,
                 liquidGlassBackdrop = backdrop,
@@ -348,6 +362,7 @@ internal fun BrowseSettingsScreen(onBack: () -> Unit) {
                 checked = AppSettings.masterImage,
                 onCheckedChange = { AppSettings.updateMasterImage(it) },
                 title = t("加载大图"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Photos) },
                 summary = t("列表用 1200px 的长边大图，关掉就退回 540px 小图喵～"),
                 modifier = Modifier.preferenceClip(RowPosition.First),
             )
@@ -355,11 +370,13 @@ internal fun BrowseSettingsScreen(onBack: () -> Unit) {
                 checked = AppSettings.detailDefaultExpanded,
                 onCheckedChange = { AppSettings.updateDetailDefaultExpanded(it) },
                 title = t("详情页默认展开"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.ListView) },
                 summary = t("进作品详情就把标签和简介摊开，不用再点「展开」喵"),
                 modifier = Modifier.preferenceClip(RowPosition.Middle),
             )
             ArrowPreference(
                 title = t("pixiv 网页版浏览设置"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Link) },
                 summary = t("这两个开关只认网页端喵，点了会带你去改"),
                 onClick = {
                     ExternalOpen.open(context, "https://www.pixiv.net/settings/viewing")
@@ -368,6 +385,7 @@ internal fun BrowseSettingsScreen(onBack: () -> Unit) {
             )
             BasicComponent(
                 title = t("排行来源"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Sort) },
                 summary = t("pixiv.net 的 ranking.php 呀"),
                 modifier = Modifier.preferenceClip(RowPosition.Last),
             )
@@ -389,6 +407,7 @@ internal fun DynamicSettingsScreen(onBack: () -> Unit) {
                 checked = AppSettings.feedShowShelf,
                 onCheckedChange = { AppSettings.updateFeedShowShelf(it) },
                 title = t("追更列表"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Notes) },
                 summary = t("追的漫画和小说连载有没有新篇，关掉就不显示这一栏喵"),
                 modifier = Modifier.preferenceClip(RowPosition.First),
             )
@@ -396,6 +415,7 @@ internal fun DynamicSettingsScreen(onBack: () -> Unit) {
                 checked = AppSettings.feedShowUsers,
                 onCheckedChange = { AppSettings.updateFeedShowUsers(it) },
                 title = t("好P友"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.ContactsCircle) },
                 summary = t("好P友（互关好友）的新作品，关掉就不显示这一栏喵"),
                 modifier = Modifier.preferenceClip(RowPosition.Middle),
             )
@@ -403,6 +423,7 @@ internal fun DynamicSettingsScreen(onBack: () -> Unit) {
                 checked = AppSettings.feedShowNew,
                 onCheckedChange = { AppSettings.updateFeedShowNew(it) },
                 title = t("最新"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Refresh) },
                 summary = t("全站最新投稿的插画、漫画和小说，关掉就不显示这一栏喵"),
                 modifier = Modifier.preferenceClip(RowPosition.Last),
             )
@@ -426,6 +447,7 @@ internal fun DynamicSettingsScreen(onBack: () -> Unit) {
                     ),
                 ),
                 title = t("动态页列数"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.ListView) },
                 summary = when (columns) {
                     2 -> "两列"
                     3 -> "三列"
@@ -462,6 +484,7 @@ internal fun StorageSettingsScreen(onBack: () -> Unit, onOpenCache: () -> Unit) 
                 checked = AppSettings.renameOnSave,
                 onCheckedChange = { AppSettings.updateRenameOnSave(it) },
                 title = t("保存时用标题命名"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Notes) },
                 summary = t("存成 画师 - 标题 - id_p页，关掉只剩 pixiv_id_p页 哦"),
                 modifier = Modifier.preferenceClip(RowPosition.First),
             )
@@ -469,6 +492,7 @@ internal fun StorageSettingsScreen(onBack: () -> Unit, onOpenCache: () -> Unit) 
                 checked = AppSettings.saveByType,
                 onCheckedChange = { AppSettings.updateSaveByType(it) },
                 title = t("按类型分文件夹"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Download) },
                 summary = t("插画、漫画各自归到同名子文件夹，小说进 小说 那一格，找起来方便喵"),
                 modifier = Modifier.preferenceClip(RowPosition.Last),
             )
@@ -476,6 +500,7 @@ internal fun StorageSettingsScreen(onBack: () -> Unit, onOpenCache: () -> Unit) 
         SettingsGroup(title = t("缓存")) {
             ArrowPreference(
                 title = t("缓存管理"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Reset) },
                 summary = cacheSummary,
                 onClick = onOpenCache,
                 modifier = Modifier.preferenceClip(RowPosition.Single),
@@ -498,6 +523,7 @@ internal fun LinkSettingsScreen(onBack: () -> Unit) {
                 checked = AppSettings.linkProcessText,
                 onCheckedChange = { AppSettings.updateLinkProcessText(it) },
                 title = t("划词菜单显示「用 Pexiov 打开」"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Share) },
                 summary = t("在别的应用里长按选中 pixiv 链接或 PID 时，菜单里会冒出这个入口喵"),
                 modifier = Modifier.preferenceClip(RowPosition.First),
             )
@@ -505,11 +531,13 @@ internal fun LinkSettingsScreen(onBack: () -> Unit) {
                 checked = AppSettings.linkHandleExternal,
                 onCheckedChange = { AppSettings.updateLinkHandleExternal(it) },
                 title = t("响应外部 pixiv 链接"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Link) },
                 summary = t("从浏览器点到 pixiv、FANBOX、pixiv.me、pixivision 的链接，直接钻进应用里打开喵"),
                 modifier = Modifier.preferenceClip(RowPosition.Middle),
             )
             ArrowPreference(
                 title = t("默认打开 pixiv 链接"),
+                startAction = { SettingsLeadingIcon(SettingsGlyph.Link) },
                 summary = t("得去系统「默认打开 → 添加链接」里勾上 Pexiov 的域名哦，不然点网页链接会先跑浏览器"),
                 onClick = {
                     SystemSettings.openAppLinkSettings(context.applicationContext)
@@ -533,6 +561,7 @@ internal fun bookmarkQuickLabel(value: Int): String = when (value) {
 private fun BlurStyleEntryPage() {
     ArrowPreference(
         title = t("渐进模糊样式"),
+        startAction = { SettingsLeadingIcon(SettingsGlyph.Tune) },
         summary = if (AppMaterialSettings.isNoneTier()) t("无材质档下不可用") else "高斯模糊",
         modifier = Modifier.preferenceClip(RowPosition.Middle),
     )

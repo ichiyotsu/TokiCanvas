@@ -31,12 +31,14 @@ internal fun FeedbackHubScreen(
             SettingsGroup(title = t("联系我们")) {
                 ArrowPreference(
                     title = t("项目官网"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Link) },
                     summary = t("功能介绍、设置说明和更新都在这里喵"),
                     onClick = { uriHandler.openUri("https://pexiov.top/") },
                     modifier = Modifier.preferenceClip(RowPosition.First),
                 )
                 ArrowPreference(
                     title = t("作者主页"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.ContactsCircle) },
                     summary = t("GitHub 上的 Rinrroy，顺手点个星标也好喵"),
                     onClick = { uriHandler.openUri("https://github.com/Rinrroy") },
                     modifier = Modifier.preferenceClip(RowPosition.Last),
@@ -45,12 +47,14 @@ internal fun FeedbackHubScreen(
             SettingsGroup(title = t("反馈与建议")) {
                 ArrowPreference(
                     title = t("前往 GitHub 反馈"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Link) },
                     summary = t("在 GitHub Issues 提交反馈和建议喵"),
                     onClick = { uriHandler.openUri("https://github.com/Rinrroy/Pexiov/issues") },
                     modifier = Modifier.preferenceClip(RowPosition.First),
                 )
                 ArrowPreference(
                     title = t("应用内反馈"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Notes) },
                     summary = t("在应用内提交 Bug 报告或功能建议喵"),
                     onClick = onOpenFeedback,
                     modifier = Modifier.preferenceClip(RowPosition.Last),
@@ -59,6 +63,7 @@ internal fun FeedbackHubScreen(
             SettingsGroup(title = t("开发进度")) {
                 ArrowPreference(
                     title = t("查看开发进度"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.ListView) },
                     summary = t("新功能开发与问题修复的进展喵"),
                     onClick = onOpenRoadmap,
                     modifier = Modifier.preferenceClip(RowPosition.Single),
@@ -67,6 +72,7 @@ internal fun FeedbackHubScreen(
             SettingsGroup(title = t("日志录制")) {
                 ArrowPreference(
                     title = t("功能日志录制"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Play) },
                     summary = t("复现问题前开始录制，结束后分享给开发者喵"),
                     onClick = onOpenFeatureLog,
                     modifier = Modifier.preferenceClip(RowPosition.Single),

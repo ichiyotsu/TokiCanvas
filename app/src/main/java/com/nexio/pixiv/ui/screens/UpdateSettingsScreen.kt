@@ -36,6 +36,7 @@ internal fun UpdateSettingsScreen(onBack: () -> Unit) {
                         AppSettings.updateAutoCheck(it)
                     },
                     title = t("自动检查更新"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Refresh) },
                     summary = t("启动时自动看看有没有新版本喵"),
                     modifier = Modifier.preferenceClip(RowPosition.First),
                 )
@@ -46,6 +47,7 @@ internal fun UpdateSettingsScreen(onBack: () -> Unit) {
                         AppSettings.updateUpdateReminder(it)
                     },
                     title = t("更新提醒"),
+                    startAction = { SettingsLeadingIcon(SettingsGlyph.Promotions) },
                     summary = t("发现新版本时弹出来提醒喵"),
                     modifier = Modifier.preferenceClip(RowPosition.Last),
                 )
