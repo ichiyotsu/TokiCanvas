@@ -23,10 +23,13 @@ import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,13 +40,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -65,8 +67,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -87,6 +92,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.DpOffset
@@ -95,6 +101,7 @@ import kotlin.math.roundToInt
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.haooz.nexioui.button.ButtonDefaults
+import com.haooz.nexioui.card.CardDefaults
 import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
 import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.icon.NexioIcons
@@ -137,6 +144,7 @@ import com.nexio.pixiv.ui.DetailViewModel
 import com.nexio.pixiv.ui.components.AuthorRow
 import com.nexio.pixiv.ui.components.CardCache
 import com.nexio.pixiv.ui.components.DetailPageBackdrop
+import com.nexio.pixiv.ui.components.LocalDocumentHeaderExtent
 import com.nexio.pixiv.ui.components.ExpandToggle
 import com.nexio.pixiv.ui.components.IllustTile
 import com.nexio.pixiv.ui.components.ArtworkDetailStatistics
@@ -403,8 +411,9 @@ private fun DetailContent(
         }
     }
 
+    val artworkSubtitle = detail.title.ifBlank { "PID ${detail.id}" }
     DetailPageBackdrop(
-        subtitle = detail.title,
+        subtitle = artworkSubtitle,
         recordKey = listOf(detail, MuteStore.version),
         extraMustRecord = backdropMustRecord,
         content = { scrollBehavior, _ ->
@@ -450,84 +459,102 @@ private fun DetailContent(
                     ArtworkDetailStatistics(detail)
                 }
 
-                // ── 作者卡 · 标签 · PID · 简介；作品标题由独立副标题显示 ──
-                item(span = StaggeredGridItemSpan.FullLine) {
-                    Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                            ) {
-                                AuthorRow(
-                                    userName = detail.userName,
-                                    userId = detail.userId,
-                                    meta = if (detail.userId > 0) "" else "UID 未知",
-                                    onOpenUser = onOpenUser,
-                                )
+                // ── 作者、简介、其他作品与评论组成一张完整卡片 ──
+                item(key = "author-group", span = StaggeredGridItemSpan.FullLine) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(8.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                val fontScale = LocalDensity.current.fontScale
+                                val inlineIntro = authorIntroInline(maxWidth.value, fontScale)
+                                val introAction: @Composable () -> Unit = {
+                                    ExpandToggle(
+                                        expanded = infoExpanded,
+                                        onToggle = { infoExpanded = !infoExpanded },
+                                    )
+                                }
+                                Column {
+                                    AuthorRow(
+                                        userName = detail.userName,
+                                        userId = detail.userId,
+                                        meta = if (detail.userId > 0) "" else "UID 未知",
+                                        onOpenUser = onOpenUser,
+                                        middleAction = if (inlineIntro) introAction else null,
+                                    )
+                                    if (!inlineIntro) introAction()
+                                }
                             }
                             if (infoExpanded) {
-                                TagFlow(
-                                    tags = detail.tags,
-                                    translations = detail.tagTranslations,
-                                    onPick = onOpenTag,
-                                )
-                                // PID：点一下或长按复制
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                Column(
+                                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    NexioText(
-                                        text = "PID ${detail.id}",
-                                        style = NexioTheme.textStyles.footnote2,
-                                        color = NexioTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f).pointerInput(detail.id) {
-                                            detectTapGestures(
-                                                onLongPress = {
-                                                    scope.launch {
-                                                        clipboard.setClipEntry(
-                                                            ClipEntry(ClipData.newPlainText("pid", detail.id.toString())),
-                                                        )
-                                                    }
-                                                },
-                                                onTap = {
-                                                    scope.launch {
-                                                        clipboard.setClipEntry(
-                                                            ClipEntry(ClipData.newPlainText("pid", detail.id.toString())),
-                                                        )
-                                                    }
-                                                },
-                                            )
-                                        },
+                                    TagFlow(
+                                        tags = detail.tags,
+                                        translations = detail.tagTranslations,
+                                        onPick = onOpenTag,
                                     )
-                                    MuteActions(detail)
-                                }
-                                val intro = remember(detail.comment) { stripHtml(detail.comment) }
-                                if (intro.isNotEmpty()) {
-                                    // pixiv 官方简介译文（有就优先用，没有走谷歌）
-                                    val officialCaption = remember(detail.captionTranslation) {
-                                        stripHtml(detail.captionTranslation)
+                                    // PID：点一下或长按复制
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        NexioText(
+                                            text = "PID ${detail.id}",
+                                            style = NexioTheme.textStyles.footnote2,
+                                            color = NexioTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f).pointerInput(detail.id) {
+                                                detectTapGestures(
+                                                    onLongPress = {
+                                                        scope.launch {
+                                                            clipboard.setClipEntry(
+                                                                ClipEntry(ClipData.newPlainText("pid", detail.id.toString())),
+                                                            )
+                                                        }
+                                                    },
+                                                    onTap = {
+                                                        scope.launch {
+                                                            clipboard.setClipEntry(
+                                                                ClipEntry(ClipData.newPlainText("pid", detail.id.toString())),
+                                                            )
+                                                        }
+                                                    },
+                                                )
+                                            },
+                                        )
+                                        MuteActions(detail)
                                     }
-                                    val introText = rememberTranslatedText(intro, officialCaption)
-                                    NexioText(
-                                        text = introText.text,
-                                        style = NexioTheme.textStyles.footnote1,
-                                        color = NexioTheme.colorScheme.onSurface,
-                                        maxLines = 6,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    TranslatePill(state = introText)
+                                    val intro = remember(detail.comment) { stripHtml(detail.comment) }
+                                    if (intro.isNotEmpty()) {
+                                        // pixiv 官方简介译文（有就优先用，没有走谷歌）
+                                        val officialCaption = remember(detail.captionTranslation) {
+                                            stripHtml(detail.captionTranslation)
+                                        }
+                                        val introText = rememberTranslatedText(intro, officialCaption)
+                                        NexioText(
+                                            text = introText.text,
+                                            style = NexioTheme.textStyles.footnote1,
+                                            color = NexioTheme.colorScheme.onSurface,
+                                            maxLines = 6,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        TranslatePill(state = introText)
+                                    }
                                 }
                             }
-                            // 只有作者行露在外面，其余收起来；蓝字切换（整行都能点，不用瞄准字）
-                            ExpandToggle(
-                                expanded = infoExpanded,
-                                onToggle = { infoExpanded = !infoExpanded },
+                            if (authorWorks.isNotEmpty()) {
+                                AuthorWorksPanel(detail, authorWorks, onOpenUser, onOpenDetail)
+                            }
+                            FlatTextButton(
+                                text = t("评论"),
+                                onClick = { onOpenComments(detail) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
+                    }
                 }
 
                 if (series != null) {
@@ -559,60 +586,15 @@ private fun DetailContent(
                     }
                 }
 
-                item(key = "comments-entry", span = StaggeredGridItemSpan.FullLine) {
-                    FlatTextButton(text = t("评论"), onClick = { onOpenComments(detail) },
-                        modifier = Modifier.fillMaxWidth())
-                }
-
-                // ── 作者的其他作品 ─────────────────────────────────────────
-                if (authorWorks.isNotEmpty()) {
-                    item(span = StaggeredGridItemSpan.FullLine) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SmallTitle(text = "作者的其他作品", modifier = Modifier.weight(1f))
-                            FlatTextButton(
-                                text = "全部",
-                                onClick = { if (detail.userId > 0) onOpenUser(detail.userId) },
-                            )
-                        }
-                    }
-                    item(span = StaggeredGridItemSpan.FullLine) {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(authorWorks, key = { it.id }) { work ->
-                                val morphBounds = rememberMorphSourceBounds(14f)
-                                AsyncImage(
-                                    model = work.coverUrl,
-                                    contentDescription = work.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .width(96.dp)
-                                        .aspectRatio(0.72f)
-                                        .hiddenWhileMorphSource(work.id)
-                                        .morphSourceBounds(morphBounds)
-                                        .continuousClip(14.dp)
-                                        .pointerInput(work.id) {
-                                            detectTapGestures {
-                                                morphBounds.register(work.id)
-                                                onOpenDetail(work)
-                                            }
-                                        },
-                                )
-                            }
-                        }
-                    }
-                }
-
                 // ── 相关推荐 ───────────────────────────────────────────────
                 if (related.isNotEmpty()) {
-                    item(key = "related-title", span = StaggeredGridItemSpan.FullLine) {
+                    item(key = RelatedHeadingKey, span = StaggeredGridItemSpan.FullLine) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            SmallTitle(text = "相关推荐")
+                            SmallTitle(text = t("相关推荐"))
                             if (!relatedLoadingMore && relatedEndReached) {
                                 FlatTextButton(
                                     text = t("换一批"),
@@ -622,7 +604,7 @@ private fun DetailContent(
                             }
                         }
                     }
-                    items(count = related.size, key = { index -> related[index].id }) { index ->
+                    items(count = related.size, key = { index -> relatedWorkKey(related[index].id) }) { index ->
                         val item = related[index]
                         IllustTile(
                             illust = item.copy(rank = 0),
@@ -632,7 +614,7 @@ private fun DetailContent(
                             onClick = { onOpenDetail(item) },
                         )
                     }
-                    item(key = "related-tail", span = StaggeredGridItemSpan.FullLine) {
+                    item(key = RelatedTailKey, span = StaggeredGridItemSpan.FullLine) {
                         RelatedTail(
                             loadingMore = relatedLoadingMore,
                             endReached = relatedEndReached,
@@ -643,7 +625,21 @@ private fun DetailContent(
             }
         },
         overlay = { scrollBehavior, backdrop ->
-                        ProgressiveBlurTopBar(
+            val headerHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
+                LocalDocumentHeaderExtent.current
+            val headerBottomPx = with(LocalDensity.current) { headerHeight.roundToPx() }
+            val relatedSubtitle by remember(gridState, headerBottomPx, related.isNotEmpty()) {
+                derivedStateOf {
+                    val info = gridState.layoutInfo
+                    val headingOffset = info.visibleItemsInfo.firstOrNull { it.key == RelatedHeadingKey }?.offset?.y
+                    val boundary = info.viewportStartOffset + headerBottomPx
+                    val relatedAtBoundary = info.visibleItemsInfo.any {
+                        isRelatedWorkKey(it.key) && it.offset.y <= boundary
+                    }
+                    relatedSubtitleActive(related.isNotEmpty(), headingOffset, relatedAtBoundary, boundary)
+                }
+            }
+            ProgressiveBlurTopBar(
                 backdrop = backdrop,
                 height = documentTopBarBlurHeight(),
                 tintIntensity = 0.12f,
@@ -657,7 +653,8 @@ private fun DetailContent(
             ) {
                 CodesignPageHeader(
                     title = t("图文"),
-                    subtitle = detail.title,
+                    subtitle = if (relatedSubtitle) t("相关推荐") else artworkSubtitle,
+                    animateSubtitle = true,
                     backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
                     startAction = {
@@ -1205,6 +1202,88 @@ private fun SeriesReadMarker(
     LaunchedEffect(owner, series, detailId, visible, ready, recordHistory) {
         if (recordHistory && ready && visible && series != null && owner > 0 && owner == SeriesApi.owner) {
             SeriesStore.markRead(series, detailId)
+        }
+    }
+}
+
+/** One nested preview card. Keep the existing image morph, filtering, and user navigation. */
+@Composable
+private fun AuthorWorksPanel(
+    detail: Illust,
+    works: List<Illust>,
+    onOpenUser: (Long) -> Unit,
+    onOpenDetail: (Illust) -> Unit,
+) {
+    val rowState = rememberLazyListState()
+    val fades by remember(rowState) {
+        derivedStateOf { authorWorksFade(rowState.canScrollBackward, rowState.canScrollForward) }
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = (CanvasDesign.GroupRadius - 8.dp).coerceAtLeast(12.dp),
+        colors = CardDefaults.defaultColors(color = NexioTheme.colorScheme.surface),
+        insideMargin = PaddingValues(8.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SmallTitle(text = t("作者的其他作品"), modifier = Modifier.weight(1f))
+                FlatTextButton(
+                    text = t("全部"),
+                    enabled = detail.userId > 0,
+                    onClick = { onOpenUser(detail.userId) },
+                    minHeight = 32.dp,
+                    minWidth = 40.dp,
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    textStyle = NexioTheme.textStyles.footnote1,
+                )
+            }
+            LazyRow(
+                state = rowState,
+                modifier = Modifier.fillMaxWidth().clipToBounds()
+                    .then(if (fades.first || fades.second) Modifier
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            val fraction = (16.dp.toPx() / size.width.coerceAtLeast(1f)).coerceAtMost(0.22f)
+                            val isRtl = layoutDirection == LayoutDirection.Rtl
+                            val left = if (isRtl) fades.second else fades.first
+                            val right = if (isRtl) fades.first else fades.second
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    0f to (if (left) Color.Transparent else Color.Black),
+                                    fraction to Color.Black,
+                                    1f - fraction to Color.Black,
+                                    1f to (if (right) Color.Transparent else Color.Black),
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        } else Modifier),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(works, key = { it.id }) { work ->
+                    val morphBounds = rememberMorphSourceBounds(14f)
+                    AsyncImage(
+                        model = work.coverUrl,
+                        contentDescription = work.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .width(96.dp)
+                            .aspectRatio(0.72f)
+                            .hiddenWhileMorphSource(work.id)
+                            .morphSourceBounds(morphBounds)
+                            .continuousClip(14.dp)
+                            .pointerInput(work.id) {
+                                detectTapGestures {
+                                    morphBounds.register(work.id)
+                                    onOpenDetail(work)
+                                }
+                            },
+                    )
+                }
+            }
         }
     }
 }

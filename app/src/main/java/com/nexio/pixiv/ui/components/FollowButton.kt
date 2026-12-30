@@ -137,6 +137,7 @@ fun AuthorRow(
     modifier: Modifier = Modifier,
     meta: String = "",
     onOpenUser: (Long) -> Unit = {},
+    middleAction: (@Composable () -> Unit)? = null,
 ) {
     val repository = remember { PixivRepository() }
     var avatar by remember(userId) { mutableStateOf("") }
@@ -146,37 +147,43 @@ fun AuthorRow(
     }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(enabled = userId > 0) { onOpenUser(userId) },
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (middleAction == null) 10.dp else 8.dp),
     ) {
-        AsyncImage(
-            model = avatar,
-            contentDescription = userName,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(NexioTheme.colorScheme.surfaceVariant),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            NexioText(
-                text = userName,
-                style = NexioTheme.textStyles.body2,
-                maxLines = 1,
+        Row(
+            modifier = Modifier.weight(1f).clickable(enabled = userId > 0) { onOpenUser(userId) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (middleAction == null) 10.dp else 8.dp),
+        ) {
+            AsyncImage(
+                model = avatar,
+                contentDescription = userName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(NexioTheme.colorScheme.surfaceVariant),
             )
-            NexioText(
-                text = buildString {
-                    append("UID $userId")
-                    if (meta.isNotEmpty()) append(" · $meta")
-                },
-                style = NexioTheme.textStyles.footnote2,
-                color = NexioTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                NexioText(
+                    text = userName,
+                    style = NexioTheme.textStyles.body2,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                NexioText(
+                    text = buildString {
+                        append("UID $userId")
+                        if (meta.isNotEmpty()) append(" · $meta")
+                    },
+                    style = NexioTheme.textStyles.footnote2,
+                    color = NexioTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
+        middleAction?.invoke()
         FollowButton(userId = userId)
     }
 }

@@ -165,6 +165,7 @@ internal fun CodesignPageHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onTitleClick: (() -> Unit)? = null,
+    animateSubtitle: Boolean = false,
 ) {
     val detailSubtitle = subtitle?.trim()?.takeIf { it.isNotEmpty() }
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -218,7 +219,17 @@ internal fun CodesignPageHeader(
                     .padding(horizontal = CanvasDesign.HeaderTitleInset),
                     contentAlignment = Alignment.CenterStart) {
                     // Text retains its full string in accessibility semantics even when visually ellipsized.
-                    CodesignSubtitleText(detailSubtitle, compactScale)
+                    if (animateSubtitle && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                        AnimatedContent(
+                            targetState = detailSubtitle,
+                            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                            label = "detailSubtitle",
+                        ) { displayed ->
+                            CodesignSubtitleText(displayed, compactScale)
+                        }
+                    } else {
+                        CodesignSubtitleText(detailSubtitle, compactScale)
+                    }
                 }
             }
         }
