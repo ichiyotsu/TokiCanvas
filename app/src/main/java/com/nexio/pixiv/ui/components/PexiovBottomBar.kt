@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -118,8 +119,12 @@ fun PexiovBottomBar(
     val centerAnim = remember(items.size) { Animatable(selectedIndex.coerceIn(0, items.lastIndex) + 0.5f) }
     LaunchedEffect(selectedIndex, dragSlot == null) {
         if (dragSlot == null) {
-            pendingReleaseSlot?.let { centerAnim.snapTo(it) }
-            pendingReleaseSlot = null
+            // The release coordinate remains the rendered bridge until snapTo is complete.
+            // A new drag/selection cancels this effect without clearing the visible position.
+            pendingReleaseSlot?.let { release ->
+                centerAnim.snapTo(release)
+                if (pendingReleaseSlot == release) pendingReleaseSlot = null
+            }
             // Cirro 300ms / 0.15 bounce, exactly TokiMotion.lensLeadingEdge.
             if (selectedIndex in items.indices) centerAnim.animateTo(selectedIndex + 0.5f, spring(dampingRatio = 0.85f, stiffness = 438.64908f))
         }
@@ -148,7 +153,7 @@ fun PexiovBottomBar(
                         return if (rtl) items.size - slot else slot
                     }
                     detectHorizontalDragGestures(
-                        onDragStart = { dragSlot = slotAt(it) },
+                        onDragStart = { pendingReleaseSlot = null; dragSlot = slotAt(it) },
                         onHorizontalDrag = { change, _ ->
                             change.consume()
                             dragSlot = slotAt(change.position)
@@ -181,7 +186,14 @@ fun PexiovBottomBar(
                             modifier = Modifier.size(itemWidth, itemHeight)
                                 .clip(RoundedCornerShape(50))
                                 .trackCodesignPressLabel(pressLabel)
-                                .combinedClickable(role = Role.Tab, onClick = { onSelect(index) }, onLongClick = pressLabel::show)
+                                .combinedClickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    // A ripple on the preceding item competes visually with the one moving lens.
+                                    indication = null,
+                                    role = Role.Tab,
+                                    onClick = { selectLatest(index) },
+                                    onLongClick = pressLabel::show,
+                                )
                                 .semantics { contentDescription = label; selected = index == selectedIndex },
                             contentAlignment = Alignment.Center,
                         ) {

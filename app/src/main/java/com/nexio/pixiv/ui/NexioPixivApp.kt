@@ -604,6 +604,7 @@ private fun NexioPixivAppContent(
             var tab by remember { mutableIntStateOf(initialTab.coerceIn(CanvasHomeNavigation.indices)) }
             val activeTab = CanvasHomeNavigation.destinationAt(tab)
             val dockSelected = CanvasHomeNavigation.dockIndexOf(activeTab)
+            val hasMainNavigation = CanvasHomeNavigation.hasMainNavigation(activeTab)
             var returnFromProfile by remember { mutableIntStateOf(CanvasHomeNavigation.profileReturnPage(tab)) }
             LaunchedEffect(tab) {
                 if (activeTab != HomeTab.PROFILE) returnFromProfile = tab
@@ -630,13 +631,15 @@ private fun NexioPixivAppContent(
             }
             LaunchedEffect(pagerState) {
                 snapshotFlow { pagerState.settledPage }.collect { page ->
-                    requestedTab = null
-                    if (page in CanvasHomeNavigation.indices) tab = page
+                    if (CanvasHomeNavigation.acceptsSettledPage(requestedTab, page)) {
+                        tab = page
+                        requestedTab = null
+                    }
                 }
             }
             fun selectTab(index: Int) {
                 if (index !in CanvasHomeNavigation.indices) return
-                if (index == tab && !pagerState.isAnimating) return
+                if (index == tab && requestedTab == null && !pagerState.isAnimating) return
                 com.nexio.pixiv.data.FeatureLog.trace("主页", "tab", index.toString())
                 requestedTab = index
                 tab = index
@@ -977,7 +980,7 @@ private fun NexioPixivAppContent(
                 topBarResampleEpoch.intValue++
             }
 
-            Box(Modifier.fillMaxSize()) {
+            com.nexio.pixiv.ui.components.CodesignAppModalHost {
                 ProvideDetailMorphHosts(morphHosts) {
                 // 主界面：常驻底座，被二级页推开时做视差；同时是详情形变的宿主层
                 MainLayerTransition(state = mainTransition) {
@@ -1149,7 +1152,7 @@ private fun NexioPixivAppContent(
                             // 主页底栏与编辑底栏同处这个槽位、共用 contentBackdrop：
                             // 收藏页编辑态下原底栏播完退场（缩放 + 模糊 + 淡出）才撤下，编辑底栏同时升起；
                             // 主界面有详情形变会话（一镜到底）时原底栏进入按卡片是否压底栏 400 / 100ms 让位、返回跟随缩放进度恢复。
-                            if (!isTablet) {
+                            if (hasMainNavigation && !isTablet) {
                                 val originalDockGone = (homeDockAway && homeDockTarget) || morphDockHidden
                                 Box(
                                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
@@ -1179,7 +1182,7 @@ private fun NexioPixivAppContent(
                                         )
                                     }
                                 }
-                            } else if (!(homeDockAway && homeDockTarget) && !morphDockHidden) {
+                            } else if (hasMainNavigation && isTablet && !(homeDockAway && homeDockTarget) && !morphDockHidden) {
                                 // Pad keeps its existing primary rail; search is still an independent bottom-right capsule.
                                 Box(
                                     modifier = Modifier.align(Alignment.BottomEnd)
@@ -1202,7 +1205,7 @@ private fun NexioPixivAppContent(
                                 // 平板：侧栏排在 NexioPopupHost 之前，弹窗及蒙层才能盖住它（Nexio 同款）
                                 // 手机横屏走底栏，不挂载侧栏（挂载后 TabletNavigation 会按宽窗口自行展开）
                                 // 主界面形变期间侧栏同样会让位（形变浮层画在整个主界面之上）
-                                if (isTablet && !mainMorphHost.coordinator.hasSessions) {
+                                if (hasMainNavigation && isTablet && !mainMorphHost.coordinator.hasSessions) {
                                     PexiovNavigationRail(
                                         selectedTab = dockSelected,
                                         onTabSelected = ::selectDock,
@@ -1216,7 +1219,7 @@ private fun NexioPixivAppContent(
                                 key(activeBehavior) {
                                     MainTopBar(
                                         title = title,
-                                        isTablet = isTablet,
+                                        isTablet = isTablet && hasMainNavigation,
                                         scrollBehavior = activeBehavior,
                                         topBarMaterial = topBarMaterial,
                                         contentBackdrop = contentBackdrop,
@@ -1225,14 +1228,15 @@ private fun NexioPixivAppContent(
                                         onSearch = { push(Page.Search) },
                                         showActions = false,
                                         onTitleClick = if (activeTab == HomeTab.RANKING && rankingViewModel.compactChrome) rankingViewModel::openChromePanel else null,
-                                        extraAction = {
+                                        onBack = if (!hasMainNavigation) ({ toggleProfile() }) else null,
+                                        extraAction = if (hasMainNavigation) ({
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 if (activeTab == HomeTab.RANKING && !rankingViewModel.compactChrome && rankingViewModel.featured == null) {
                                                     com.nexio.pixiv.ui.screens.RankingDateAction(rankingViewModel.chromeDateLabel, rankingViewModel::openChromePanel, contentBackdrop)
                                                 }
                                                 HomeProfileAction(contentBackdrop, ::toggleProfile)
                                             }
-                                        },
+                                        }) else null,
                                     )
                                 }
                             },
@@ -1268,11 +1272,11 @@ private fun NexioPixivAppContent(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .then(tabletNavRailStartPadding()),
+                                            .then(if (hasMainNavigation) tabletNavRailStartPadding() else Modifier),
                                     ) {
                                         CompositionLocalProvider(
                                             // 手机横屏也有底栏（[PexiovLandscapeBar]），列表底部留白按有底栏算
-                                            com.nexio.pixiv.ui.components.LocalHasBottomBar provides navigationSurface.hasBottomDock,
+                                            com.nexio.pixiv.ui.components.LocalHasBottomBar provides (hasMainNavigation && navigationSurface.hasBottomDock),
                                         ) {
                                             MainPagerContent(
                                                 pageState = pagerState,

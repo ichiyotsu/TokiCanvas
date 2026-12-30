@@ -91,7 +91,7 @@ internal fun AnnouncementHost(allowPrompt: Boolean) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.Start,
             ) {
                 val content = announcement?.content.orEmpty()
                 if (content.isNotEmpty()) {
@@ -100,13 +100,13 @@ internal fun AnnouncementHost(allowPrompt: Boolean) {
                             .fillMaxWidth()
                             .heightIn(max = 340.dp)
                             .verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                        horizontalAlignment = Alignment.Start,
                     ) {
                         NexioText(
                             text = content,
                             style = NexioTheme.textStyles.body1,
                             color = NexioTheme.colorScheme.onSurfaceSecondary,
-                            textAlign = TextAlign.Center,
+                            textAlign = TextAlign.Start,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }

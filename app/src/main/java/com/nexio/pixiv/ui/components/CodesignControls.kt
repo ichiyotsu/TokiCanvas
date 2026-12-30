@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import com.haooz.nexioui.button.ButtonDefaults
 import com.haooz.nexioui.button.ButtonColors
@@ -336,14 +337,54 @@ fun CodesignDialog(
     defaultWindowInsetsPadding: Boolean = true,
     renderInRootScaffold: Boolean = true,
     content: @Composable () -> Unit,
-) = RenderDialog(
-    show, modifier.shadow(CanvasDesign.glassElevation(NexioTheme.isDark), ContinuousRoundedRectangle(DialogDefaults.CornerRadius), clip = false)
-        .border(CanvasDesign.GlassEdge, NexioTheme.colorScheme.onSurface.copy(alpha = CanvasDesign.glassEdgeAlpha(NexioTheme.isDark)), ContinuousRoundedRectangle(DialogDefaults.CornerRadius)),
-    title, titleColor, summary, summaryColor, backgroundColor,
-    liquidGlassBackdrop, enableWindowDim, onDismissRequest, onDismissFinished,
-    enablePredictiveBackGesture, outsideMargin, insideMargin, defaultWindowInsetsPadding,
-    renderInRootScaffold, content,
-)
+) {
+    // Deliberately leave Nexio's built-in centered title/summary empty.
+    // One start-aligned content column supplies all Codesign dialog text.
+    RenderDialog(
+        show = show,
+        modifier = modifier
+            .shadow(CanvasDesign.glassElevation(NexioTheme.isDark), ContinuousRoundedRectangle(DialogDefaults.CornerRadius), clip = false)
+            .border(CanvasDesign.GlassEdge, NexioTheme.colorScheme.onSurface.copy(alpha = CanvasDesign.glassEdgeAlpha(NexioTheme.isDark)), ContinuousRoundedRectangle(DialogDefaults.CornerRadius)),
+        title = null,
+        titleColor = titleColor,
+        summary = null,
+        summaryColor = summaryColor,
+        backgroundColor = backgroundColor,
+        liquidGlassBackdrop = liquidGlassBackdrop,
+        enableWindowDim = enableWindowDim,
+        onDismissRequest = onDismissRequest,
+        onDismissFinished = onDismissFinished,
+        enablePredictiveBackGesture = enablePredictiveBackGesture,
+        outsideMargin = outsideMargin,
+        insideMargin = insideMargin,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        renderInRootScaffold = codesignDialogAtRoot(LocalCodesignAppModalHost.current, renderInRootScaffold),
+        content = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
+                title?.takeIf { it.isNotBlank() }?.let {
+                    NexioText(
+                        text = it,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        color = titleColor,
+                        fontSize = NexioTheme.textStyles.title4.fontSize,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Start,
+                    )
+                }
+                summary?.takeIf { it.isNotBlank() }?.let {
+                    NexioText(
+                        text = it,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        color = summaryColor,
+                        fontSize = NexioTheme.textStyles.body1.fontSize,
+                        textAlign = TextAlign.Start,
+                    )
+                }
+                content()
+            }
+        },
+    )
+}
 
 /** Selected options use an explicit neutral/contrast-aware surface; the existing anchored
  * renderer still owns nested menus, back navigation, screen/IME clamping, and drag selection. */

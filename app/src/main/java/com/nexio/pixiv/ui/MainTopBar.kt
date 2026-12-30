@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Search
+import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
 import com.haooz.nexioui.topappbar.SharedScrollBehavior
 import com.haooz.nexioui.topbarmaterial.TopBarMaterialState
@@ -35,8 +36,12 @@ internal fun MainTopBar(
     showActions: Boolean,
     onTitleClick: (() -> Unit)? = null,
     extraAction: (@Composable () -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
 ) {
     val windowForm = rememberPexiovWindowForm()
+    val leading: (@Composable () -> Unit)? = if (onBack != null) {
+        { CodesignIconButton(NexioIcons.ChevronBackward, t("返回"), contentBackdrop, onBack) }
+    } else null
     val trailing: (@Composable () -> Unit)? = if (showActions || extraAction != null) {
         { Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             extraAction?.invoke()
@@ -59,6 +64,7 @@ internal fun MainTopBar(
             backdrop = contentBackdrop,
             scrollBehavior = scrollBehavior,
             modifier = if (isTablet && windowForm.isWideUi) Modifier.then(tabletNavRailStartPadding()) else Modifier,
+            startAction = leading,
             endAction = trailing,
             onTitleClick = onTitleClick,
         )

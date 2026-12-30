@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -66,6 +67,7 @@ import com.nexio.pixiv.data.cacheSizeLabel
 import com.nexio.pixiv.data.cacheSizeParts
 import com.nexio.pixiv.ui.CacheViewModel
 import com.nexio.pixiv.ui.components.NexioSubPage
+import com.nexio.pixiv.ui.components.CanvasDesign
 
 /** 清理确认弹窗的目标：全部或某一类。 */
 private sealed interface CacheClearTarget {
@@ -124,16 +126,17 @@ internal fun CacheScreen(
                 state = list,
                 modifier = Modifier
                     .fillMaxSize()
+                    .navigationBarsPadding()
                     .scrollEdge(list, scrollBehavior)
                     .collapsibleTopInset(scrollBehavior)
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = CanvasDesign.PageEdge,
+                    end = CanvasDesign.PageEdge,
                     top = subPageTopPadding(hasSmallTitle = false),
-                    bottom = 32.dp,
+                    bottom = 24.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(CanvasDesign.GroupGap),
             ) {
                 item(key = "total") { CacheTotalCard(report) }
                 item(key = "action") {

@@ -129,6 +129,26 @@ private fun SheetCloseAction(onClick: () -> Unit) {
     )
 }
 
+/** Preserve the native sheet drag/back behavior while aligning its title after the close button. */
+@Composable
+private fun ReaderSheetStartHeader(title: String, onDismiss: () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SheetCloseAction(onDismiss)
+        NexioText(
+            text = title,
+            fontSize = NexioTheme.textStyles.title4.fontSize,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+            color = NexioTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+        )
+    }
+}
+
 /**
  * 阅读设置面板：全部用 NexioUI 组件拼（BlurBottomSheet + Card + BasicComponent 单选行 + Slider + SwitchPreference）。
  * 纸面是横向色块预览，改哪项立刻生效。
@@ -146,10 +166,10 @@ internal fun ReaderSettingsSheet(
     val maxHeight = readerSheetMaxHeight(0.72f, 0.88f)
     BlurBottomSheet(
         show = show,
-        title = t("阅读设置"),
+        title = "",
         onDismissRequest = onDismiss,
         dimBackground = true,
-        startAction = { SheetCloseAction(onDismiss) },
+        startAction = { ReaderSheetStartHeader(t("阅读设置"), onDismiss) },
         endAction = {
             IconButton(
                 onClick = onReset,
@@ -465,10 +485,10 @@ internal fun ReaderTocSheet(
     val activeChapter = chapters.lastOrNull { it.blockIndex <= currentBlock }?.blockIndex
     BlurBottomSheet(
         show = show,
-        title = t("目录"),
+        title = "",
         onDismissRequest = onDismiss,
         dimBackground = true,
-        startAction = { SheetCloseAction(onDismiss) },
+        startAction = { ReaderSheetStartHeader(t("目录"), onDismiss) },
     ) {
         Column(
             modifier = Modifier
@@ -600,10 +620,10 @@ internal fun ReaderBookmarkSheet(
     val maxHeight = readerSheetMaxHeight(0.6f, 0.86f)
     BlurBottomSheet(
         show = show,
-        title = t("书签"),
+        title = "",
         onDismissRequest = onDismiss,
         dimBackground = true,
-        startAction = { SheetCloseAction(onDismiss) },
+        startAction = { ReaderSheetStartHeader(t("书签"), onDismiss) },
     ) {
         Column(
             modifier = Modifier
@@ -725,10 +745,10 @@ internal fun ReaderMoreSheet(
     val scheme = NexioTheme.colorScheme
     BlurBottomSheet(
         show = show,
-        title = t("更多"),
+        title = "",
         onDismissRequest = onDismiss,
         dimBackground = true,
-        startAction = { SheetCloseAction(onDismiss) },
+        startAction = { ReaderSheetStartHeader(t("更多"), onDismiss) },
     ) {
         Column(
             modifier = Modifier
