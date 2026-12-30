@@ -33,11 +33,9 @@ class CodesignMaterialTest {
         assertEquals(1.dp, CanvasDesign.glassElevation(true))
     }
 
-    @Test fun navWidthAndBlurTailAreIndependentOfDeviceWidth() {
+    @Test fun navWidthAndStretchAreIndependentOfDeviceWidth() {
         assertEquals(64.dp, CanvasDesign.navItemWidth(400.dp, 5))
         assertEquals(60.8.dp, CanvasDesign.navItemWidth(320.dp, 5))
-        assertEquals(144.dp, CanvasDesign.headerBlurHeight(120.dp))
-        assertEquals(248.dp, CanvasDesign.headerBlurHeight(224.dp))
         assertEquals(1.10f, CanvasDesign.stretchScaleX(1f), 0.001f)
         assertEquals(1.08f, CanvasDesign.stretchScaleY(2f), 0.001f)
     }

@@ -84,7 +84,7 @@ internal fun Modifier.codesignSurface(
     veilOverride: Color? = null,
     backdropAlpha: Float = 1f,
     shadowAlpha: Float = 1f,
-    sampleBackdrop: Boolean = !LocalWholeHeaderBackdrop.current,
+    sampleBackdrop: Boolean = true,
 ): Modifier {
     val dark = NexioTheme.isDark
     val material = codesignMaterial(AppMaterialSettings.level)
@@ -139,11 +139,15 @@ internal fun CodesignDockAction(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val pressLabel = rememberCodesignPressLabel()
+    val labelEnabled = onLongClick == null && label.isNotBlank()
     Box(modifier.size(48.dp).clip(CircleShape)
-        .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick),
+        .trackCodesignPressLabel(pressLabel, labelEnabled)
+        .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick ?: if (labelEnabled) pressLabel::show else null),
         contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp),
             tint = NexioTheme.colorScheme.onSurface)
+        CodesignPressLabel(label, pressLabel, labelEnabled)
     }
 }
 
@@ -294,7 +298,7 @@ internal fun CodesignFloatingFilterRow(
             }
             Box(
                 Modifier.heightIn(min = 48.dp)
-                    .codesignSurface(backdrop, CircleShape, veil, sampleBackdrop = false)
+                    .codesignSurface(backdrop, CircleShape, veil)
                     .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
                     .padding(horizontal = 18.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center,

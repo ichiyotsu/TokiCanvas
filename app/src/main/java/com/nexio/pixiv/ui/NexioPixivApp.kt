@@ -8,6 +8,14 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import com.haooz.nexioui.icon.NexioIcons
+import com.haooz.nexioui.icon.basic.Search
+import com.nexio.pixiv.ui.components.CodesignIconButton
+import com.nexio.pixiv.ui.components.CanvasDesign
+import com.nexio.pixiv.ui.components.bottomFloatingPadding
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -81,7 +89,6 @@ import com.nexio.pixiv.data.themeModeFromPrefs
 import com.nexio.pixiv.ui.components.DockBlurRadiusPx
 import com.nexio.pixiv.ui.components.DockExitScale
 import com.nexio.pixiv.ui.components.DockMotionEasing
-import com.nexio.pixiv.ui.components.PexiovBottomBar
 import com.nexio.pixiv.ui.components.PexiovEditBottomBar
 import com.nexio.pixiv.ui.components.PexiovLandscapeBar
 import com.nexio.pixiv.ui.components.PexiovNavigationRail
@@ -95,7 +102,6 @@ import com.nexio.pixiv.ui.components.tabletNavExpandSampleTrack
 import com.nexio.pixiv.ui.components.tabletNavRailStartPadding
 import com.nexio.pixiv.ui.navigation.CanvasHomeNavigation
 import com.nexio.pixiv.ui.navigation.CanvasNavigationSurface
-import com.nexio.pixiv.ui.navigation.CanvasSearchPlacement
 import com.nexio.pixiv.ui.glass.AppMaterialSettings
 import com.nexio.pixiv.ui.morph.DetailHeroRegistry
 import com.nexio.pixiv.ui.morph.DetailMorphHostState
@@ -590,7 +596,6 @@ private fun NexioPixivAppContent(
             val windowForm = rememberPexiovWindowForm()
             val navigationSurface = windowForm.navigationSurface
             val isTablet = navigationSurface == CanvasNavigationSurface.SIDE_RAIL
-            val isPhoneLandscape = navigationSurface == CanvasNavigationSurface.LANDSCAPE_DOCK
             val navigationItems = rememberCanvasNavigationItems()
             val initialTab = remember { CanvasHomeNavigation.indexOf(AppSettings.startTab) }
             val pagerState = rememberPageSwitchState(initialPage = initialTab)
@@ -598,6 +603,11 @@ private fun NexioPixivAppContent(
             // 拿它当初值会先亮「推荐」再跳到启动页（底栏还会播一遍切换动画）。
             var tab by remember { mutableIntStateOf(initialTab.coerceIn(CanvasHomeNavigation.indices)) }
             val activeTab = CanvasHomeNavigation.destinationAt(tab)
+            val dockSelected = CanvasHomeNavigation.dockIndexOf(activeTab)
+            var returnFromProfile by remember { mutableIntStateOf(CanvasHomeNavigation.profileReturnPage(tab)) }
+            LaunchedEffect(tab) {
+                if (activeTab != HomeTab.PROFILE) returnFromProfile = tab
+            }
             val activeBehavior = homeBehaviors.getValue(activeTab)
             val activeListState = when (activeTab) {
                 HomeTab.RECOMMEND -> recommendScroll
@@ -636,6 +646,16 @@ private fun NexioPixivAppContent(
                     if (requestedTab == index && pagerState.settledPage == index) requestedTab = null
                 }
             }
+            fun selectDock(index: Int) {
+                if (index in CanvasHomeNavigation.dockDestinations.indices) selectTab(CanvasHomeNavigation.dockSelectionToPage(index))
+            }
+            fun toggleProfile() {
+                if (activeTab == HomeTab.PROFILE) selectTab(CanvasHomeNavigation.profileReturnPage(returnFromProfile))
+                else {
+                    returnFromProfile = tab
+                    selectTab(CanvasHomeNavigation.indexOf(HomeTab.PROFILE))
+                }
+            }
             // 点选切页动画还没播完时手指横向拖页：先停掉点选动画并交还跟手位置，
             // 否则滑动会被仍在进行的 animateScrollToPage 抢占/等它结束（参考 NexioSchedule 导入导出页）。
             fun interruptTabSwitchForDrag() {
@@ -649,6 +669,9 @@ private fun NexioPixivAppContent(
 
             // 页面栈（NexioUI 契约：稳定 routeKey + 方向 + lastPopped）
             val stack = remember { mutableStateListOf<Page>() }
+            BackHandler(enabled = stack.isEmpty() && activeTab == HomeTab.PROFILE) {
+                selectTab(CanvasHomeNavigation.profileReturnPage(returnFromProfile))
+            }
             var direction by remember { mutableStateOf(NavStackDirection.Push) }
             var lastPopped by remember { mutableStateOf<Page?>(null) }
             val mainTransition = rememberNavTransitionState()
@@ -1133,42 +1156,18 @@ private fun NexioPixivAppContent(
                                     contentAlignment = Alignment.BottomCenter,
                                 ) {
                                     if (!originalDockGone) {
-                                        if (isPhoneLandscape) {
-                                            // 手机横屏：左下导航胶囊 + 右下搜索圆钮（参考 MGAide MgLandscapeBottomBar）
-                                            PexiovLandscapeBar(
-                                                items = navigationItems,
-                                                selectedIndex = tab,
-                                                onSelect = ::selectTab,
-                                                onSearch = { push(Page.Search) },
-                                                backdrop = dockBackdrop,
-                                                dockProgress = dockProgress,
-                                                dockBlurPx = { DockBlurRadiusPx * dockBlurFactor() },
-                                                dockScale = dockScale,
-                                                dockBoundsKey = HomeDockBoundsKey,
-                                            )
-                                        } else {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .dockFadeBlur(
-                                                        progress = dockProgress,
-                                                        blurPx = { DockBlurRadiusPx * dockBlurFactor() },
-                                                        scale = dockScale,
-                                                        originY = 1f,
-                                                    )
-                                                    .padding(bottom = com.nexio.pixiv.ui.components.bottomFloatingPadding()),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                PexiovBottomBar(
-                                                    items = navigationItems,
-                                                    selectedIndex = tab,
-                                                    onSelect = ::selectTab,
-                                                    backdrop = dockBackdrop,
-                                                    dockBoundsKey = HomeDockBoundsKey,
-                                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                                )
-                                            }
-                                        }
+                                        // Both phone orientations share the separate search action and four-item dock.
+                                        PexiovLandscapeBar(
+                                            items = navigationItems,
+                                            selectedIndex = dockSelected,
+                                            onSelect = ::selectDock,
+                                            onSearch = { push(Page.Search) },
+                                            backdrop = dockBackdrop,
+                                            dockProgress = dockProgress,
+                                            dockBlurPx = { DockBlurRadiusPx * dockBlurFactor() },
+                                            dockScale = dockScale,
+                                            dockBoundsKey = HomeDockBoundsKey,
+                                        )
                                     }
                                     if (activeEditBar != null && !dateSheetOpen) {
                                         PexiovEditBottomBar(
@@ -1179,6 +1178,16 @@ private fun NexioPixivAppContent(
                                             modifier = Modifier.align(Alignment.BottomCenter),
                                         )
                                     }
+                                }
+                            } else if (!(homeDockAway && homeDockTarget) && !morphDockHidden) {
+                                // Pad keeps its existing primary rail; search is still an independent bottom-right capsule.
+                                Box(
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                        .padding(end = 16.dp, bottom = bottomFloatingPadding())
+                                        .dockFadeBlur(dockProgress, { DockBlurRadiusPx * dockBlurFactor() }, dockScale, originY = 1f),
+                                ) {
+                                    CodesignIconButton(NexioIcons.Basic.Search, t("搜索"), dockBackdrop,
+                                        onClick = { push(Page.Search) }, controlSize = CanvasDesign.NavigationAction)
                                 }
                             }
                         },
@@ -1195,8 +1204,8 @@ private fun NexioPixivAppContent(
                                 // 主界面形变期间侧栏同样会让位（形变浮层画在整个主界面之上）
                                 if (isTablet && !mainMorphHost.coordinator.hasSessions) {
                                     PexiovNavigationRail(
-                                        selectedTab = tab,
-                                        onTabSelected = ::selectTab,
+                                        selectedTab = dockSelected,
+                                        onTabSelected = ::selectDock,
                                         backdrop = contentBackdrop,
                                     )
                                 }
@@ -1214,16 +1223,15 @@ private fun NexioPixivAppContent(
                                         resampleEpoch = topBarResampleEpoch.intValue,
                                         sampleTrack = tabletNavExpandSampleTrack,
                                         onSearch = { push(Page.Search) },
-                                        showActions = CanvasHomeNavigation.searchPlacement(navigationSurface, activeTab) == CanvasSearchPlacement.HEADER,
+                                        showActions = false,
                                         onTitleClick = if (activeTab == HomeTab.RANKING && rankingViewModel.compactChrome) rankingViewModel::openChromePanel else null,
-                                        extraAction = if (activeTab == HomeTab.RANKING && !rankingViewModel.compactChrome && rankingViewModel.featured == null) {
-                                            { com.nexio.pixiv.ui.screens.RankingDateAction(rankingViewModel.chromeDateLabel, rankingViewModel::openChromePanel, contentBackdrop) }
-                                        } else null,
-                                        pageOwnsBlur = activeEditBar?.visible != true && when (activeTab) {
-                                            HomeTab.RECOMMEND -> AuthManager.isLoggedIn
-                                            HomeTab.RANKING, HomeTab.FAVORITES -> true
-                                            HomeTab.FEED -> FollowFeed.owner > 0L && FollowFeed.owner == feedViewModel.owner && feedTabs().size > 1
-                                            HomeTab.PROFILE -> false
+                                        extraAction = {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                if (activeTab == HomeTab.RANKING && !rankingViewModel.compactChrome && rankingViewModel.featured == null) {
+                                                    com.nexio.pixiv.ui.screens.RankingDateAction(rankingViewModel.chromeDateLabel, rankingViewModel::openChromePanel, contentBackdrop)
+                                                }
+                                                HomeProfileAction(contentBackdrop, ::toggleProfile)
+                                            }
                                         },
                                     )
                                 }

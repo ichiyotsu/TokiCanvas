@@ -109,7 +109,7 @@ import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.navstack.LocalContentFrozen
 import com.haooz.nexioui.navstack.LocalPageVisible
 import com.haooz.nexioui.overlaydialog.NexioPopupHost
-import com.nexio.pixiv.ui.components.CodesignHeaderBackdrop
+import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.nexio.pixiv.ui.components.CodesignSectionTitle as SmallTitle
@@ -669,7 +669,7 @@ private fun DetailContent(
             }
         },
         overlay = { scrollBehavior, backdrop ->
-                        CodesignHeaderBackdrop(
+                        ProgressiveBlurTopBar(
                 backdrop = backdrop,
                 height = documentTopBarBlurHeight(),
                 tintIntensity = 0.12f,

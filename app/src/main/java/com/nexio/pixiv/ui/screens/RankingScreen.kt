@@ -118,14 +118,14 @@ fun RankingScreen(
     val chromeBackdrop = rememberLayerBackdrop()
     val inlineBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
-    val filterHeight = 42.dp
+    var filterHeight by remember { mutableStateOf(48.dp) }
     var optionsOpen by remember { mutableStateOf(false) }
     val filterTop = homePadding(scrollBehavior).calculateTopPadding()
     val r18Modes = RankingMode.entries.filter { it.r18 }
     // 手机横屏（参考 MGAide）：至少 3 列
     val columns = AppSettings.gridColumns.let { if (rememberIsPhoneLandscape()) landscapeColumns(it, 3) else it }
     val featured = viewModel.featured
-    // 主分段（日 / 周 / 月 / 原创 / 特色榜）是列表首项，随内容一起滚出屏幕。
+    // 主分段使用与主页相同的悬浮胶囊，内容在其下方滚动。
     // 在 R-18 / 特色榜等非普通榜单时记住上一次的普通榜单下标，分段滑块不乱跳。
     val directIndex = MainRankingNormalModes.indexOf(viewModel.mode)
     if (directIndex >= 0) viewModel.lastNormalIndex = directIndex
@@ -334,16 +334,9 @@ fun RankingScreen(
             }
             }
             if (!selection.editing) {
-                com.nexio.pixiv.ui.components.CodesignHeaderBackdrop(
-                    backdrop = chromeBackdrop,
-                    height = filterTop + (if (compactHeader) 0.dp else 8.dp + filterHeight) + com.nexio.pixiv.ui.components.CanvasDesign.HeaderFadeExtent,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                    sampleTrack = { scrollBehavior.edge.scrolledPx + scrollBehavior.edge.overScrollPx },
-                ) {}
-                if (!compactHeader) {
-                    RankingModesDock(viewModel, MainRankingNormalModes, selectedIndex, chromeBackdrop,
-                        Modifier.align(Alignment.TopCenter).padding(top = filterTop + 8.dp).padding(horizontal = 16.dp))
-                }
+                RankingModesDock(viewModel, MainRankingNormalModes, selectedIndex, chromeBackdrop,
+                    Modifier.align(Alignment.TopCenter).padding(top = filterTop + 8.dp)
+                        .onSizeChanged { filterHeight = with(density) { it.height.toDp() } })
             }
             CodesignDialog(
                 show = optionsOpen,
@@ -371,7 +364,7 @@ fun RankingScreen(
     }
 }
 
-/** Compact single capsule; no date arrows or stacked filters reserve viewport space. */
+/** Same independently floating, horizontally scrolling 48dp filters as home. */
 @Composable
 private fun RankingModesDock(
     viewModel: RankingViewModel,
@@ -381,31 +374,24 @@ private fun RankingModesDock(
     modifier: Modifier = Modifier,
     onModeSelected: (() -> Unit)? = null,
 ) {
-    val labels = modes.map(::rankingModeShortLabel) + "特色"
-    val active = if (viewModel.featured != null) modes.size else selectedIndex
-    val ink = NexioTheme.colorScheme.onSurface
-    Row(modifier.fillMaxWidth().height(42.dp).codesignSurface(backdrop, sampleBackdrop = false)
-        .padding(4.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
-        labels.forEachIndexed { index, label ->
-            Box(Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(50))
-                .background(if (index == active) ink.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent)
-                .selectable(index == active, role = Role.Tab, onClick = {
-                    if (index == modes.size) {
-                        viewModel.selectFeatured(viewModel.featured ?: FeaturedRanking.CONVERSION)
-                        if (onModeSelected == null) viewModel.openChromePanel()
-                    } else viewModel.selectMode(modes[index])
-                    onModeSelected?.invoke()
-                }), contentAlignment = Alignment.Center) {
-                NexioText(label, style = NexioTheme.textStyles.footnote1, color = ink,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
+    CodesignFloatingFilterRow(
+        options = modes.map(::rankingModeShortLabel) + "特色",
+        selectedIndex = if (viewModel.featured != null) modes.size else selectedIndex,
+        backdrop = backdrop,
+        modifier = modifier,
+        onSelect = { index ->
+            if (index == modes.size) {
+                viewModel.selectFeatured(viewModel.featured ?: FeaturedRanking.CONVERSION)
+                if (onModeSelected == null) viewModel.openChromePanel()
+            } else viewModel.selectMode(modes[index])
+            onModeSelected?.invoke()
+        },
+    )
 }
 
 @Composable
 internal fun RankingDateAction(label: String, onClick: () -> Unit, backdrop: GlassBackdrop) {
-    Box(Modifier.height(40.dp).codesignSurface(backdrop, sampleBackdrop = false)
+    Box(Modifier.height(com.nexio.pixiv.ui.components.CanvasDesign.HeaderControl).codesignSurface(backdrop)
         .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center) {
         NexioText(label + "  ›", color = NexioTheme.colorScheme.onSurface, style = NexioTheme.textStyles.footnote1, maxLines = 1)

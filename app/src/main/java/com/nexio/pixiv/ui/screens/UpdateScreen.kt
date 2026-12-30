@@ -141,7 +141,7 @@ import com.haooz.nexioui.motion.rememberMorphSourceExclusions
 import com.haooz.nexioui.motion.resumeTween
 import com.haooz.nexioui.motion.resumeTweenBack
 import com.haooz.nexioui.navigationback.rememberNavigationBack
-import com.nexio.pixiv.ui.components.CodesignHeaderBackdrop
+import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.scrollhaptic.scrollEndHaptic
 import com.haooz.nexioui.text.NexioText
@@ -631,7 +631,7 @@ private fun UpdatePageContent(
             }
         },
         overlay = { scrollBehavior, backdrop ->
-                        CodesignHeaderBackdrop(
+                        ProgressiveBlurTopBar(
                 backdrop = backdrop,
                 height = documentTopBarBlurHeight(),
                 tintIntensity = 0.12f,
@@ -1246,7 +1246,7 @@ private fun ChangelogPage(onClose: () -> Unit) {
             }
         },
         overlay = { scrollBehavior, backdrop ->
-                        CodesignHeaderBackdrop(
+                        ProgressiveBlurTopBar(
                 backdrop = backdrop,
                 height = documentTopBarBlurHeight(),
                 tintIntensity = 0.12f,

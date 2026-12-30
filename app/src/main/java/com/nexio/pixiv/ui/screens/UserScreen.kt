@@ -43,7 +43,7 @@ import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.icon.extended.Link
 import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
-import com.nexio.pixiv.ui.components.CodesignHeaderBackdrop
+import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
@@ -312,10 +312,9 @@ fun UserScreen(
             }
         },
         overlay = { scrollBehavior, backdrop ->
-                        CodesignHeaderBackdrop(
+                        ProgressiveBlurTopBar(
                 backdrop = backdrop,
                 height = documentTopBarBlurHeight(),
-                drawLayer = false,
                 tintIntensity = 0.12f,
                 resampleKey = resampleEpoch.intValue,
                 sampleTrack = {

@@ -280,7 +280,7 @@ fun PexiovNavigationRail(
     onTabSelected: (Int) -> Unit,
     backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
-    items: List<TabletNavItem> = CanvasHomeNavigation.destinations.map { tab ->
+    items: List<TabletNavItem> = CanvasHomeNavigation.dockDestinations.map { tab ->
         val item = tab.navigationItem()
         TabletNavItem(icon = item.icon, label = item.label, inTopBar = true)
     },

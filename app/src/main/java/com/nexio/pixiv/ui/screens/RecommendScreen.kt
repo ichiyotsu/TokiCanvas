@@ -389,12 +389,6 @@ fun RecommendScreen(
                 }
             }
             if (!selection.editing) {
-                com.nexio.pixiv.ui.components.CodesignHeaderBackdrop(
-                    backdrop = tabsBackdrop,
-                    height = filterTop + 8.dp + filterHeight + com.nexio.pixiv.ui.components.CanvasDesign.HeaderFadeExtent,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                    sampleTrack = { scrollBehavior.edge.scrolledPx + scrollBehavior.edge.overScrollPx },
-                ) {}
                 CodesignFloatingFilterRow(
                     options = listOf("插画", "漫画", "小说"),
                     selectedIndex = tab.coerceIn(0, 2),

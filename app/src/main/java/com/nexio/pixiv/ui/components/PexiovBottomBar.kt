@@ -18,13 +18,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -120,7 +121,7 @@ fun PexiovBottomBar(
             pendingReleaseSlot?.let { centerAnim.snapTo(it) }
             pendingReleaseSlot = null
             // Cirro 300ms / 0.15 bounce, exactly TokiMotion.lensLeadingEdge.
-            centerAnim.animateTo(selectedIndex.coerceIn(0, items.lastIndex) + 0.5f, spring(dampingRatio = 0.85f, stiffness = 438.64908f))
+            if (selectedIndex in items.indices) centerAnim.animateTo(selectedIndex + 0.5f, spring(dampingRatio = 0.85f, stiffness = 438.64908f))
         }
     }
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -163,7 +164,7 @@ fun PexiovBottomBar(
                     )
                 },
             ) {
-                Box(
+                if (selectedIndex in items.indices || dragSlot != null || pendingReleaseSlot != null) Box(
                     Modifier.size(itemWidth, itemHeight)
                         .align(Alignment.CenterStart)
                         .graphicsLayer {
@@ -174,16 +175,20 @@ fun PexiovBottomBar(
                 )
                 Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                     items.forEachIndexed { index, item ->
+                        val pressLabel = rememberCodesignPressLabel()
+                        val label = item.contentDescription ?: item.label
                         Box(
                             modifier = Modifier.size(itemWidth, itemHeight)
                                 .clip(RoundedCornerShape(50))
-                                .selectable(selected = index == selectedIndex, role = Role.Tab, onClick = { onSelect(index) })
-                                .semantics { contentDescription = item.contentDescription ?: item.label },
+                                .trackCodesignPressLabel(pressLabel)
+                                .combinedClickable(role = Role.Tab, onClick = { onSelect(index) }, onLongClick = pressLabel::show)
+                                .semantics { contentDescription = label; selected = index == selectedIndex },
                             contentAlignment = Alignment.Center,
                         ) {
                             val itemInk = if (index == selectedIndex) ink else ink.copy(alpha = 0.72f)
                             Icon(item.icon, contentDescription = null,
                                 modifier = Modifier.size(CanvasDesign.NavigationIcon), tint = itemInk)
+                            CodesignPressLabel(label, pressLabel, dragSlot == null)
                         }
                     }
                 }
