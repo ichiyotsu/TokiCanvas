@@ -388,15 +388,16 @@ fun CodesignDialog(
     )
 }
 
-/** Selected options use an explicit neutral/contrast-aware surface; the existing anchored
- * renderer still owns nested menus, back navigation, screen/IME clamping, and drag selection. */
+/** Pexiov-style selection is a trailing accent check, not a filled row.
+ * The Nexio renderer retains nested menus, focus, back, and drag selection. */
 @Composable
 fun codesignDropdownColors(): DropdownColors {
     val c = NexioTheme.colorScheme
     return DropdownDefaults.dropdownColors(
         contentColor = c.onSurface, summaryColor = c.onSurfaceVariant,
         selectedContentColor = c.onSurface, selectedSummaryColor = c.onSurfaceVariant,
-        selectedContainerColor = c.surfaceContainerHighest,
+        containerColor = Color.Transparent,
+        selectedContainerColor = Color.Transparent,
         selectedIndicatorColor = c.primary,
     )
 }
