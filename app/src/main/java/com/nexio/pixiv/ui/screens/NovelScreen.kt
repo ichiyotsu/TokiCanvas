@@ -75,7 +75,7 @@ import com.haooz.nexioui.icon.extended.Share
 import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.nexio.pixiv.ui.components.CodesignDialog as OverlayDialog
 import com.haooz.nexioui.overlaydialog.overlayDialogBackdrop
-import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
+import com.nexio.pixiv.ui.components.CodesignProgressiveBlurTopBar as ProgressiveBlurTopBar
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText
 import com.nexio.pixiv.ui.components.CodesignGlassTextButton as TextButton

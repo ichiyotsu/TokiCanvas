@@ -107,9 +107,10 @@ internal object UpdateInstaller {
         throw InvalidUpdate()
     }
 
+    @Suppress("DEPRECATION") // Keep the same signing-certificate checks on API 31–32.
     private fun verifyPackage(context: Context, file: File, info: UpdateInfo) {
         val pm = context.packageManager
-        val flags = PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
+        val flags = PackageManager.GET_SIGNING_CERTIFICATES
         val installed = pm.getPackageInfo(context.packageName, flags)
         val archive = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: throw InvalidUpdate()
         val expected = installed.signingInfo?.apkContentsSigners?.toSet().orEmpty()

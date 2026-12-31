@@ -2,6 +2,8 @@ package com.nexio.pixiv.data
 
 import android.content.Context
 import android.os.LocaleList
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -40,13 +42,20 @@ object LangSettings {
             .edit().putString(PrefsKeys.APP_LANGUAGE, language.tag).apply()
         val applied = resolveLocale(language)
         I18n.applyLocale(applied)
-        runCatching {
-            context.getSystemService(android.app.LocaleManager::class.java)
-                ?.applicationLocales = if (language.tag.isEmpty()) {
-                LocaleList.getEmptyLocaleList()
-            } else {
-                LocaleList(applied)
-            }
+        // Translation updates immediately on all supported versions; the OS per-app
+        // language API itself was added in Android 13.
+        if (Build.VERSION.SDK_INT >= 33) {
+            runCatching { setSystemAppLocale(context, language, applied) }
+        }
+    }
+
+    @RequiresApi(33)
+    private fun setSystemAppLocale(context: Context, language: AppLanguage, applied: Locale) {
+        context.getSystemService(android.app.LocaleManager::class.java)
+            ?.applicationLocales = if (language.tag.isEmpty()) {
+            LocaleList.getEmptyLocaleList()
+        } else {
+            LocaleList(applied)
         }
     }
 

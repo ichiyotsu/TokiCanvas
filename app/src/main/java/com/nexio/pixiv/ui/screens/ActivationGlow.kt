@@ -1,6 +1,8 @@
 package com.nexio.pixiv.ui.screens
 
 import android.graphics.RuntimeShader
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -73,7 +75,32 @@ private fun List<Color>.sample(phase: Float): Color {
     return lerp(this[index % size], this[(index + 1) % size], t * t * (3f - 2f * t))
 }
 
-private fun RuntimeShader.rgb(name: String, color: Color) = setFloatUniform(name, color.red, color.green, color.blue)
+private interface GlowShaderRenderer {
+    val brush: Brush
+    fun configure(width: Float, height: Float, angle: Float, radius: Float, brandEnter: Float, wave: Float, first: Color, second: Color)
+}
+
+// No RuntimeShader reference in the Android 12 fallback or composable signature.
+@RequiresApi(33)
+private class Api33GlowShaderRenderer(dark: Boolean, sky: Color) : GlowShaderRenderer {
+    private val shader = RuntimeShader(GlowSource).apply {
+        rgb("sky", sky)
+        rgb("bloom", if (dark) Color(0xFF5DC6E7) else Color.White)
+        setFloatUniform("strength", if (dark) 0.44f else 0.78f)
+    }
+    override val brush: Brush = ShaderBrush(shader)
+
+    private fun RuntimeShader.rgb(name: String, color: Color) =
+        setFloatUniform(name, color.red, color.green, color.blue)
+
+    override fun configure(width: Float, height: Float, angle: Float, radius: Float, brandEnter: Float, wave: Float, first: Color, second: Color) {
+        shader.setFloatUniform("viewport", width, height)
+        shader.setFloatUniform("orbit", sin(2 * angle), cos(3 * angle), cos(angle + 1.25f), sin(2 * angle + 0.8f))
+        shader.setFloatUniform("motion", radius * (2f - radius), brandEnter, wave * (2f - wave), 4f * wave * (1f - wave))
+        shader.rgb("primaryLight", first)
+        shader.rgb("secondLight", second)
+    }
+}
 
 @Composable
 internal fun ActivationGlow(motion: ActivationMotion, reduced: Boolean, modifier: Modifier) {
@@ -89,20 +116,11 @@ internal fun ActivationGlow(motion: ActivationMotion, reduced: Boolean, modifier
             label = "glow palette",
         )
     }
-    val shader = remember(dark) {
-        if (isRuntimeShaderEffectSupported()) {
-            runCatching {
-                RuntimeShader(GlowSource).apply {
-                    rgb("sky", sky)
-                    rgb("bloom", if (dark) Color(0xFF5DC6E7) else Color.White)
-                    setFloatUniform("strength", if (dark) 0.44f else 0.78f)
-                }
-            }.getOrNull()
-        } else {
-            null
-        }
+    val shader: GlowShaderRenderer? = remember(dark) {
+        if (Build.VERSION.SDK_INT >= 33 && isRuntimeShaderEffectSupported()) {
+            runCatching { Api33GlowShaderRenderer(dark, sky) }.getOrNull()
+        } else null
     }
-    val brush = remember(shader) { shader?.let { ShaderBrush(it) } }
     Canvas(modifier) {
         if (size.isEmpty()) return@Canvas
         val t = phase?.value ?: 0f
@@ -112,13 +130,9 @@ internal fun ActivationGlow(motion: ActivationMotion, reduced: Boolean, modifier
         val elapsed = motion.intro.value
         val radius = ((elapsed - 120f) / 1000f).coerceIn(0f, 1f)
         val wave = ((elapsed - 150f) / 2000f).coerceIn(0f, 1f)
-        if (shader != null && brush != null && drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
-            shader.setFloatUniform("viewport", size.width, size.height)
-            shader.setFloatUniform("orbit", sin(2 * angle), cos(3 * angle), cos(angle + 1.25f), sin(2 * angle + 0.8f))
-            shader.setFloatUniform("motion", radius * (2f - radius), motion.brandEnter, wave * (2f - wave), 4f * wave * (1f - wave))
-            shader.rgb("primaryLight", first)
-            shader.rgb("secondLight", second)
-            drawRect(brush)
+        if (shader != null && drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
+            shader.configure(size.width, size.height, angle, radius, motion.brandEnter, wave, first, second)
+            drawRect(shader.brush)
         } else {
             // 软件画布和不支持 RuntimeShader 的设备仍然保留缓慢漂移的双光源。
             drawRect(sky)

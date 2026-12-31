@@ -2,7 +2,7 @@ package com.nexio.pixiv.ui.screens
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -33,6 +32,8 @@ import com.haooz.nexioui.basiccomponent.BasicComponent
 import com.nexio.pixiv.ui.components.switches.SwitchPreference
 import com.haooz.nexioui.theme.NexioTheme
 import com.nexio.pixiv.data.AuthManager
+import com.nexio.pixiv.data.hasNotificationAccess
+import com.nexio.pixiv.data.shouldRequestNotificationPermission
 import com.nexio.pixiv.data.I18n.t
 import com.nexio.pixiv.data.NotifySettings
 import com.nexio.pixiv.ui.components.NexioSubPage
@@ -62,7 +63,9 @@ internal fun NotifyScreen(onBack: () -> Unit) {
     }
     val loggedIn = AuthManager.isLoggedIn
     fun askPermission() {
-        if (!granted) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (shouldRequestNotificationPermission(Build.VERSION.SDK_INT, granted)) {
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     val recordKey = listOf(
         NotifySettings.followArtists,
@@ -234,6 +237,4 @@ private fun RadioRow(
     )
 }
 
-private fun hasNotifyPermission(context: Context): Boolean =
-    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-        PackageManager.PERMISSION_GRANTED
+private fun hasNotifyPermission(context: Context): Boolean = hasNotificationAccess(context)

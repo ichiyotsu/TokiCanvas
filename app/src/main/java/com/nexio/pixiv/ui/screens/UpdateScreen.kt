@@ -141,7 +141,7 @@ import com.haooz.nexioui.motion.rememberMorphSourceExclusions
 import com.haooz.nexioui.motion.resumeTween
 import com.haooz.nexioui.motion.resumeTweenBack
 import com.haooz.nexioui.navigationback.rememberNavigationBack
-import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
+import com.nexio.pixiv.ui.components.CodesignProgressiveBlurTopBar as ProgressiveBlurTopBar
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.scrollhaptic.scrollEndHaptic
 import com.haooz.nexioui.text.NexioText

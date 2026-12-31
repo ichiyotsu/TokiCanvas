@@ -86,7 +86,7 @@ import com.haooz.nexioui.icon.extended.Filter
 import com.haooz.nexioui.icon.extended.ExpandMore
 import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.overlaydialog.NexioPopupHost
-import com.haooz.nexioui.progressiveblurtopbar.ProgressiveBlurTopBar
+import com.nexio.pixiv.ui.components.CodesignProgressiveBlurTopBar as ProgressiveBlurTopBar
 import com.haooz.nexioui.scaffold.Scaffold
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText

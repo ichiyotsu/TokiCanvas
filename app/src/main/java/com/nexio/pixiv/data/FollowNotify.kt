@@ -1,6 +1,5 @@
 package com.nexio.pixiv.data
 
-import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,11 +7,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import com.nexio.pixiv.BuildConfig
 import com.nexio.pixiv.MainActivity
 import com.nexio.pixiv.R
@@ -324,11 +321,7 @@ object FollowNotify {
         detail: String,
         tap: PendingIntent,
     ) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
+        if (!hasNotificationAccess(context)) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(channelId) == null) {
             manager.createNotificationChannel(

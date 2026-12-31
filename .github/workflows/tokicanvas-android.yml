@@ -1,7 +1,7 @@
 name: TokiCanvas Android candidate
 on:
   push:
-    branches: [main, codesign-v3-candidate]
+    branches: [main, codesign-v3-candidate, release/test12-source]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,12 +33,14 @@ jobs:
           apk=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$apk"
           "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" | tee badging.txt
-          grep -F "package: name='com.ichiyotsu.tokicanvas.test' versionCode='11' versionName='Test.11'" badging.txt
+          grep -F "package: name='com.ichiyotsu.tokicanvas.test' versionCode='12' versionName='Test.12'" badging.txt
           grep -Fx "application-label:'TokiCanvasTest'" badging.txt
+          grep -Fx "sdkVersion:'31'" badging.txt
+          grep -Fx "targetSdkVersion:'37'" badging.txt
           sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: tokicanvas-test11-unsigned
+          name: tokicanvas-test12-unsigned
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -47,3 +49,42 @@ jobs:
           name: tokicanvas-test-reports
           path: app/build/test-results/testDebugUnitTest/
           if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokicanvas-test12-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+  smoke:
+    needs: build
+    if: github.repository == 'ichiyotsu/TokiCanvas'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [31, 36]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tokicanvas-test12-debug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install app-debug.apk
+            adb logcat -c
+            adb shell am start -W -n com.ichiyotsu.tokicanvas.test/com.nexio.pixiv.MainActivity
+            sleep 12
+            adb shell pidof com.ichiyotsu.tokicanvas.test
+            adb logcat -b crash -d | tee crash-log.txt
+            ! grep -q 'Process: com.ichiyotsu.tokicanvas.test' crash-log.txt

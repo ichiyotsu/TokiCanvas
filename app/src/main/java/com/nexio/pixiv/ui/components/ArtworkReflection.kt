@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 internal object CanvasReflectionMath {
     const val Width = 160
     const val Height = 64
-    private val kernel = doubleArrayOf(1.0, 4.0, 6.0, 4.0, 1.0).map { it / 16.0 }
+    private val kernel = intArrayOf(1, 4, 6, 4, 1)
 
     fun rankLabel(rank: Int): String = rank.toString().padStart(2, '0')
 
@@ -41,33 +41,41 @@ internal object CanvasReflectionMath {
 
     fun mirrorAndBlur(input: IntArray, width: Int, height: Int): IntArray {
         require(width > 0 && height > 0 && input.size == width * height)
-        var pixels = IntArray(input.size) { i -> input[(height - 1 - i / width) * width + i % width] }
-        // Two separable Gaussian approximations: bounded scratch memory and no large bitmap copies.
+        val pixels = IntArray(input.size)
+        val scratch = IntArray(input.size)
+        for (y in 0 until height) {
+            System.arraycopy(input, (height - 1 - y) * width, pixels, y * width, width)
+        }
+        // All four separable passes reuse the same two allocations (previously five).
+        // The five weights sum to 16, so integer division with +8 exactly preserves
+        // the old floating-point round-to-nearest behavior for every color channel.
         repeat(2) {
-            pixels = pass(pass(pixels, width, height, horizontal = true), width, height, horizontal = false)
+            pass(pixels, scratch, width, height, horizontal = true)
+            pass(scratch, pixels, width, height, horizontal = false)
         }
         return pixels
     }
 
-    private fun pass(input: IntArray, width: Int, height: Int, horizontal: Boolean): IntArray =
-        IntArray(input.size) { index ->
-            val x = index % width
-            val y = index / width
-            var a = 0.0; var r = 0.0; var g = 0.0; var b = 0.0
-            for (i in kernel.indices) {
-                val delta = i - 2
-                val sx = if (horizontal) (x + delta).coerceIn(0, width - 1) else x
-                val sy = if (horizontal) y else (y + delta).coerceIn(0, height - 1)
-                val color = input[sy * width + sx]
-                val w = kernel[i]
-                a += ((color ushr 24) and 255) * w
-                r += ((color ushr 16) and 255) * w
-                g += ((color ushr 8) and 255) * w
-                b += (color and 255) * w
+    private fun pass(input: IntArray, output: IntArray, width: Int, height: Int, horizontal: Boolean) {
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                var a = 0; var r = 0; var g = 0; var b = 0
+                for (i in kernel.indices) {
+                    val delta = i - 2
+                    val sx = if (horizontal) (x + delta).coerceIn(0, width - 1) else x
+                    val sy = if (horizontal) y else (y + delta).coerceIn(0, height - 1)
+                    val color = input[sy * width + sx]
+                    val w = kernel[i]
+                    a += ((color ushr 24) and 255) * w
+                    r += ((color ushr 16) and 255) * w
+                    g += ((color ushr 8) and 255) * w
+                    b += (color and 255) * w
+                }
+                output[y * width + x] = (((a + 8) ushr 4) shl 24) or
+                    (((r + 8) ushr 4) shl 16) or (((g + 8) ushr 4) shl 8) or ((b + 8) ushr 4)
             }
-            ((a + 0.5).toInt() shl 24) or ((r + 0.5).toInt() shl 16) or
-                ((g + 0.5).toInt() shl 8) or (b + 0.5).toInt()
         }
+    }
 }
 
 private val strips = LruCache<String, ImageBitmap>(128)

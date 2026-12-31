@@ -34,6 +34,37 @@ class CanvasReflectionTest {
         assertTrue((middle and 255) in 49..239)
     }
 
+    @Test fun integerGaussianMatchesPreviousPixelsExactly() {
+        val random = java.util.Random(12)
+        for ((width, height) in listOf(1 to 1, 1 to 17, 19 to 1, 7 to 9, 160 to 64)) {
+            val input = IntArray(width * height) { random.nextInt() }
+            val prior = oldGaussian(input, width, height)
+            val actual = CanvasReflectionMath.mirrorAndBlur(input, width, height)
+            org.junit.Assert.assertArrayEquals("dimensions $width x $height", prior, actual)
+        }
+    }
+
+    private fun oldGaussian(input: IntArray, width: Int, height: Int): IntArray {
+        val weights = doubleArrayOf(1.0, 4.0, 6.0, 4.0, 1.0).map { it / 16.0 }
+        fun pass(src: IntArray, horizontal: Boolean) = IntArray(src.size) { index ->
+            val x = index % width
+            val y = index / width
+            fun channel(shift: Int): Int {
+                var total = 0.0
+                for (i in weights.indices) {
+                    val sx = if (horizontal) (x + i - 2).coerceIn(0, width - 1) else x
+                    val sy = if (horizontal) y else (y + i - 2).coerceIn(0, height - 1)
+                    total += (src[sy * width + sx] ushr shift and 255) * weights[i]
+                }
+                return (total + 0.5).toInt()
+            }
+            (channel(24) shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+        }
+        var src = IntArray(input.size) { i -> input[(height - 1 - i / width) * width + i % width] }
+        repeat(2) { src = pass(pass(src, true), false) }
+        return src
+    }
+
     @Test fun rankingCompactModeLabelsAndDateRemainReadable() {
         assertEquals("日榜", rankingModeShortLabel(RankingMode.DAILY))
         assertEquals("周榜", rankingModeShortLabel(RankingMode.WEEKLY))

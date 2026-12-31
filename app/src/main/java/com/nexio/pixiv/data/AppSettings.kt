@@ -178,7 +178,8 @@ object AppSettings {
                 context.getSharedPreferences(PrefsKeys.FILE_HISTORY, Context.MODE_PRIVATE).contains(PrefsKeys.HISTORY_ENTRIES) ||
                 context.getSharedPreferences(PrefsKeys.FILE_FAVORITES, Context.MODE_PRIVATE).contains(PrefsKeys.ITEMS)
             )
-        val info = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0L))
+        @Suppress("DEPRECATION") // Int overload is available on Android 12 and newer.
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
         val install = prefs.getLong(PrefsKeys.GUIDE_INSTALL, 0L)
         guideState = GuideState.forInstall(previous, install, info.firstInstallTime, info.lastUpdateTime, existing)
         if (previous != guideState.name || install != info.firstInstallTime) {

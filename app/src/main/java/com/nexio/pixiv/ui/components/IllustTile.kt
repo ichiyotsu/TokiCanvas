@@ -138,14 +138,16 @@ fun IllustTile(
     val verticalInset = (if (dense) 4.dp else 6.dp) * scale
     val bandHeight = with(LocalDensity.current) { smallLine.toDp() * 2 + titleLine.toDp() } +
         verticalInset * 2 + rowGap * 2 + 2.dp
-    val caption = artworkTileCaption(illust.id, illust.title, illust.userName, illust.bookmarkCount, illust.pageLabel)
+    val caption = remember(illust.id, illust.title, illust.userName, illust.bookmarkCount, illust.pageLabel) {
+        artworkTileCaption(illust.id, illust.title, illust.userName, illust.bookmarkCount, illust.pageLabel)
+    }
 
     val context = LocalContext.current
     // 全局单例由 PexiovApplication 提供（带 Referer），直接取即可；图片交给 Coil AsyncImage 管线
     // （硬件位图 + 统一内存/磁盘缓存），不再自走 CardCache 64px 预览 → 512px 软位图两段流程，
     // 避免列表/详情相关推荐卡在 64px 模糊预览上、或因共享图层双录而花屏。
     val master = AppSettings.masterImage
-    val url = remember(illust.thumbUrl, master) { if (master) illust.masterUrl else illust.coverUrl }
+    val url = if (master) illust.masterUrl else illust.coverUrl
 
     // 信息栏主色：从同一封面取一次（96px 后台解码），按 URL 缓存；信息栏始终显示，底色平滑过渡。
     // 先满足用户可见的封面。成功后再取色，利用同 URL 的 Coil 磁盘缓存，
