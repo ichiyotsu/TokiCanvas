@@ -1144,22 +1144,6 @@ class PixivRepository(
         }
     }
 
-    /** Public comment pages use the same authorized web client and error boundaries as search. */
-    internal suspend fun workComments(novel: Boolean, workId: Long, offset: Int): PublicCommentPage =
-        withContext(Dispatchers.IO) {
-            require(workId > 0 && offset >= 0)
-            val kind = if (novel) "novels" else "illusts"
-            val field = if (novel) "novel_id" else "illust_id"
-            PublicComments.parse(webGet("https://www.pixiv.net/ajax/$kind/comments/roots?$field=$workId&offset=$offset&limit=30", webLanguage()))
-        }
-
-    internal suspend fun workCommentReplies(novel: Boolean, commentId: Long, page: Int): PublicCommentPage =
-        withContext(Dispatchers.IO) {
-            require(commentId > 0 && page > 0)
-            val kind = if (novel) "novels" else "illusts"
-            PublicComments.parse(webGet("https://www.pixiv.net/ajax/$kind/comments/replies?comment_id=$commentId&page=$page", webLanguage()))
-        }
-
     /** 网页搜索（未登录可用）：order 只支持 date_d，收藏数筛不了。 */
     suspend fun searchWeb(
         query: String,

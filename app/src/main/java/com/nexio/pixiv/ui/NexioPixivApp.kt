@@ -167,7 +167,6 @@ import com.nexio.pixiv.ui.screens.UpdateScreen
 import com.nexio.pixiv.ui.screens.WidgetSettingsScreen
 import com.nexio.pixiv.ui.screens.UpdateSettingsScreen
 import com.nexio.pixiv.ui.screens.UserScreen
-import com.nexio.pixiv.ui.screens.WorkCommentsScreen
 import com.nexio.pixiv.ui.screens.favoritesVisibilityOptions
 import com.nexio.pixiv.ui.screens.feedTabs
 import com.nexio.pixiv.ui.theme.NexioPixivTheme
@@ -222,10 +221,6 @@ sealed interface Page {
 
     data class Series(val ref: SeriesRef) : Page {
         override val key get() = "series-${ref.key}"
-    }
-
-    data class Comments(val id: Long, val novel: Boolean, val title: String) : Page {
-        override val key get() = "comments-$novel-$id"
     }
 
     data class Detail(
@@ -798,7 +793,6 @@ private fun NexioPixivAppContent(
                         recordHistory = detailPage.recordHistory,
                         onOpenSeries = { push(Page.Series(it)) },
                         onOpenDownloads = { push(Page.Downloads) },
-                        onOpenComments = { art -> push(Page.Comments(art.id, false, art.title)) },
                         favorites = favorites,
                         onBack = detailBack,
                         onOpenViewer = { art, index, translate ->
@@ -1425,10 +1419,6 @@ private fun NexioPixivAppContent(
                                     onOpenUser = { push(Page.User(it)) },
                                     favorites = favorites,
                                 )
-                                is Page.Comments -> WorkCommentsScreen(
-                                    workId = page.id, novel = page.novel, title = page.title,
-                                    onBack = { pop() }, onOpenUser = { push(Page.User(it)) },
-                                )
                                 is Page.Viewer -> ImageViewerScreen(
                                     urls = page.urls,
                                     startIndex = page.startIndex,
@@ -1503,7 +1493,6 @@ private fun NexioPixivAppContent(
                                             push(Page.Search)
                                         },
                                         onStartReading = { push(Page.NovelReader(page.novel)) },
-                                        onOpenComments = { novel -> push(Page.Comments(novel.id, true, novel.title)) },
                                     )
                                 }
                                 is Page.NovelReader -> Scaffold(

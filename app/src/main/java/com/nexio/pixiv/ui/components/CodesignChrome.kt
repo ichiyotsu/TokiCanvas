@@ -138,17 +138,47 @@ internal fun CodesignDockAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+    iconTint: Color = NexioTheme.colorScheme.onSurface,
 ) {
     val pressLabel = rememberCodesignPressLabel()
-    val labelEnabled = onLongClick == null && label.isNotBlank()
+    val labelEnabled = enabled && onLongClick == null && label.isNotBlank()
     Box(modifier.size(48.dp).clip(CircleShape)
         .trackCodesignPressLabel(pressLabel, labelEnabled)
-        .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick ?: if (labelEnabled) pressLabel::show else null),
+        .combinedClickable(enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = onLongClick ?: if (labelEnabled) pressLabel::show else null),
         contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp),
-            tint = NexioTheme.colorScheme.onSurface)
+        if (busy) {
+            androidx.compose.material3.CircularProgressIndicator(
+                modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = iconTint,
+            )
+        } else {
+            Icon(icon, contentDescription = label, modifier = Modifier.size(CanvasDesign.NavigationIcon),
+                tint = if (enabled) iconTint else iconTint.copy(alpha = .45f))
+        }
         CodesignPressLabel(label, pressLabel, labelEnabled)
     }
+}
+
+/** Shared icon-only action capsule. It is sized to its actions, not a second full-width navigation bar. */
+@Composable
+internal fun CodesignActionDock(
+    backdrop: GlassBackdrop,
+    actionCount: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    if (actionCount <= 0) return
+    Row(
+        modifier = modifier
+            .padding(start = CanvasDesign.HeaderEdge, end = CanvasDesign.HeaderEdge, bottom = bottomFloatingPadding())
+            .widthIn(max = CanvasDesign.actionDockWidth(actionCount))
+            .fillMaxWidth().height(CanvasDesign.NavigationHeight)
+            .codesignSurface(backdrop).padding(CanvasDesign.NavigationInset),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }
 
 /** Native Codesign title capsule adapted from TokiMusic 0.2.2 OverlayTitleHeader.

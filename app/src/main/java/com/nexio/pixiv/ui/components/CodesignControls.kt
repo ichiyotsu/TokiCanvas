@@ -94,6 +94,10 @@ internal object CanvasDesign {
     val NavigationAction = 56.dp
     val NavigationActionGap = 8.dp
     fun navItemWidth(available: Dp, count: Int): Dp = if (count <= 0) 0.dp else minOf(NavigationItemWidth, ((available - NavigationInset * 2) / count).coerceAtLeast(1.dp))
+    fun actionDockWidth(count: Int): Dp = NavigationItemWidth * count.coerceAtLeast(0).toFloat() + NavigationInset * 2
+    fun viewerControlSize(available: Dp, count: Int): Dp =
+        if (count <= 0) HeaderControl else ((available - 8.dp * count) / count.toFloat()).coerceIn(40.dp, HeaderControl)
+
     fun stretchScaleX(progress: Float): Float = 1f + 0.10f * progress.coerceIn(0f, 1f)
     fun stretchScaleY(progress: Float): Float = 1f + 0.08f * progress.coerceIn(0f, 1f)
     val GlassEdge = 0.5.dp
@@ -477,13 +481,14 @@ fun CodesignToolbarIcon(
     fill: GlassFill = ThemeFill,
     tone: GlassTone = BrightTone,
     morphSourceExclusionId: Any? = null,
+    onLongClick: (() -> Unit)? = null,
 ) = CodesignToolbarIcon(
     onClick = onClick, backdrop = backdrop, contentDescription = contentDescription,
     modifier = modifier, buttonHeight = buttonHeight, highlightRadiusScale = highlightRadiusScale,
     backdropAlpha = backdropAlpha, shadowAlpha = shadowAlpha, contentAlpha = contentAlpha,
     pressFrozen = pressFrozen, containerColor = containerColor,
     performHapticFeedback = performHapticFeedback, enabled = enabled,
-    fill = fill, tone = tone, morphSourceExclusionId = morphSourceExclusionId,
+    fill = fill, tone = tone, morphSourceExclusionId = morphSourceExclusionId, onLongClick = onLongClick,
 ) {
     Icon(icon, contentDescription = null,
         modifier = Modifier.size(iconSize).offset(iconOffset.x, iconOffset.y),
@@ -508,6 +513,7 @@ fun CodesignToolbarIcon(
     fill: GlassFill = ThemeFill,
     tone: GlassTone = BrightTone,
     morphSourceExclusionId: Any? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -517,7 +523,7 @@ fun CodesignToolbarIcon(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val pressLabel = rememberCodesignPressLabel()
-    val labelEnabled = enabled && !contentDescription.isNullOrBlank() && !pressFrozen()
+    val labelEnabled = enabled && onLongClick == null && !contentDescription.isNullOrBlank() && !pressFrozen()
     LaunchedEffect(labelEnabled) { if (!labelEnabled) pressLabel.end() }
     val stretch by animateFloatAsState(if (enabled && pressed && !pressFrozen() && android.animation.ValueAnimator.areAnimatorsEnabled()) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.98f, stiffness = 500f), label = "codesignPressStretch")
@@ -548,7 +554,7 @@ fun CodesignToolbarIcon(
             .trackCodesignPressLabel(pressLabel, labelEnabled)
             .combinedClickable(enabled = enabled, role = Role.Button,
                 interactionSource = interactionSource, indication = null,
-                onLongClick = if (labelEnabled) pressLabel::show else null,
+                onLongClick = if (enabled) (onLongClick ?: if (labelEnabled) pressLabel::show else null) else null,
                 onClick = {
                     if (performHapticFeedback) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     onClick()

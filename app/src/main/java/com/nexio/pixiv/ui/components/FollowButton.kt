@@ -49,6 +49,7 @@ fun FollowButton(
     userId: Long,
     modifier: Modifier = Modifier,
     initialFollowing: Boolean? = null,
+    dock: Boolean = false,
 ) {
     val repository = remember { PixivRepository() }
     val scope = rememberCoroutineScope()
@@ -77,31 +78,44 @@ fun FollowButton(
         isFollowed -> "已关注"
         else -> "关注"
     }
+    fun toggleFollow() {
+        if (busy || userId <= 0) return
+        if (!AuthManager.isLoggedIn) {
+            hint = "先在设置里登录"
+            android.widget.Toast.makeText(context, hint, android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        busy = true
+        scope.launch {
+            val target = following != true
+            val result = repository.setFollowing(userId, target)
+            if (result.isSuccess) {
+                following = target
+            } else {
+                hint = "操作失败"
+                android.widget.Toast.makeText(context, hint, android.widget.Toast.LENGTH_SHORT).show()
+            }
+            busy = false
+        }
+    }
+    if (dock) {
+        CodesignDockAction(
+            icon = if (isFollowed) NexioIcons.Basic.Check else NexioIcons.Add,
+            label = com.nexio.pixiv.data.I18n.t(label),
+            onClick = ::toggleFollow,
+            modifier = modifier,
+            enabled = !busy,
+            busy = busy,
+            iconTint = if (isFollowed) primary else NexioTheme.colorScheme.onSurface,
+        )
+        return
+    }
     Box(
         modifier = modifier
             .size(36.dp)
             .clip(CircleShape)
             .background(container)
-            .clickable(enabled = !busy, role = Role.Button, onClickLabel = label) {
-                if (userId <= 0) return@clickable
-                if (!AuthManager.isLoggedIn) {
-                    hint = "先在设置里登录"
-                    android.widget.Toast.makeText(context, hint, android.widget.Toast.LENGTH_SHORT).show()
-                    return@clickable
-                }
-                busy = true
-                scope.launch {
-                    val target = following != true
-                    val result = repository.setFollowing(userId, target)
-                    if (result.isSuccess) {
-                        following = target
-                    } else {
-                        hint = "操作失败"
-                        android.widget.Toast.makeText(context, hint, android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                    busy = false
-                }
-            },
+            .clickable(enabled = !busy, role = Role.Button, onClickLabel = label, onClick = ::toggleFollow),
         contentAlignment = Alignment.Center,
     ) {
         when {

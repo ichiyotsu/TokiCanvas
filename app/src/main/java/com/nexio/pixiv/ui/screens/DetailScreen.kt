@@ -9,17 +9,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.semantics.Role
 import com.nexio.pixiv.ui.components.CodesignDockAction
-import com.nexio.pixiv.ui.components.codesignSurface
+import com.nexio.pixiv.ui.components.CodesignActionDock
 import com.nexio.pixiv.ui.components.CanvasDesign
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import com.nexio.pixiv.ui.components.CodesignIconButton
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -95,7 +89,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -106,13 +99,11 @@ import com.nexio.pixiv.ui.components.CodesignTextButton as FlatTextButton
 import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.basic.Search
-import com.haooz.nexioui.icon.extended.Translate
 import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.icon.extended.Favorites
 import com.haooz.nexioui.icon.extended.FavoritesFill
 import com.haooz.nexioui.icon.extended.Link
 import com.haooz.nexioui.icon.extended.Share
-import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
 import com.haooz.nexioui.navstack.LocalContentFrozen
 import com.haooz.nexioui.navstack.LocalPageVisible
 import com.haooz.nexioui.overlaydialog.NexioPopupHost
@@ -224,8 +215,7 @@ private fun stripHtml(html: String): String =
  *
  * 结构（自上而下）：多 P 主图（可左右滑）→ 浏览 / 收藏 / 点赞数据卡 → 标题 · 作者 · 标签 ·
  * PID · 简介 → 系列连读 → 保存 → 作者其他作品 → 相关推荐。
- * 底部常驻操作栏：下载 / 浏览器打开 / 分享（玻璃圆钮，采内容层）+ 主按钮在「查看大图」与
- * 「回顶」之间随滚动粘滞切换。
+ * 底部常驻操作栏：点赞 / 下载 / 分享 / 链接（共用玻璃胶囊）；点击主图进入阅读页。
  */
 @Composable
 fun DetailScreen(
@@ -241,7 +231,6 @@ fun DetailScreen(
     onOpenTag: (String) -> Unit = {},
     /** 顶栏搜索入口：压一页搜索页在详情之上，返回时回到详情。 */
     onOpenSearch: () -> Unit = {},
-    onOpenComments: (Illust) -> Unit = {},
     modifier: Modifier = Modifier,
     recordHistory: Boolean = true,
 ) {
@@ -264,7 +253,6 @@ fun DetailScreen(
             onOpenUser = onOpenUser,
             onOpenTag = onOpenTag,
             onOpenSearch = onOpenSearch,
-            onOpenComments = onOpenComments,
             recordHistory = recordHistory,
         )
     }
@@ -283,7 +271,6 @@ private fun DetailContent(
     onOpenUser: (Long) -> Unit,
     onOpenTag: (String) -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenComments: (Illust) -> Unit,
     recordHistory: Boolean,
 ) {
     val scope = rememberCoroutineScope()
@@ -459,7 +446,7 @@ private fun DetailContent(
                     ArtworkDetailStatistics(detail)
                 }
 
-                // ── 作者、简介、其他作品与评论组成一张完整卡片 ──
+                // ── 作者、简介与其他作品组成一张完整卡片 ──
                 item(key = "author-group", span = StaggeredGridItemSpan.FullLine) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -548,11 +535,6 @@ private fun DetailContent(
                             if (authorWorks.isNotEmpty()) {
                                 AuthorWorksPanel(detail, authorWorks, onOpenUser, onOpenDetail)
                             }
-                            FlatTextButton(
-                                text = t("评论"),
-                                onClick = { onOpenComments(detail) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
                         }
                     }
                 }
@@ -578,7 +560,7 @@ private fun DetailContent(
                 if (detail.type == 1 || com.nexio.pixiv.data.MangaTags.anyManga(detail.tags)) {
                     item(key = "manga-translate-hint", span = StaggeredGridItemSpan.FullLine) {
                         NexioText(
-                            text = t("漫画翻译：点右下角「翻译」按钮，打开阅读页并自动翻译文字；阅读页右上角也能随时开关喵"),
+                            text = t("漫画翻译：打开大图或开始阅读后，点击阅读页顶部的翻译按钮。"),
                             style = NexioTheme.textStyles.footnote1,
                             color = NexioTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 4.dp),
@@ -658,50 +640,10 @@ private fun DetailContent(
                     backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
                     startAction = {
-                        val backdropAlpha = 1f
-                        val shadowAlpha = 1f
-                        IconButton(
-                            onClick = onBack,
-                            backdrop = backdrop,
-                            icon = NexioIcons.ChevronBackward,
-                            contentDescription = "返回",
-                            performHapticFeedback = false,
-                            iconSize = 25.dp,
-                            iconOffset = DpOffset(x = (-2).dp, y = 0.dp),
-                            backdropAlpha = backdropAlpha,
-                            shadowAlpha = shadowAlpha,
-                        )
+                        CodesignIconButton(NexioIcons.ChevronBackward, t("返回"), backdrop, onBack)
                     },
                     endAction = {
-                        val backdropAlpha = 1f
-                        val shadowAlpha = 1f
-                        // 保持搜索与收藏在同一 Codesign 间距，禁止融球。
-                        com.haooz.softglass.melt.GlassMeltGroup(
-                            config = com.haooz.softglass.melt.GlassMeltConfig(enabled = false),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(com.nexio.pixiv.ui.components.CanvasDesign.HeaderGap),
-                            ) {
-                                IconButton(
-                                    onClick = onOpenSearch,
-                                    backdrop = backdrop,
-                                    icon = NexioIcons.Basic.Search,
-                                    contentDescription = t("搜索"),
-                                    performHapticFeedback = false,
-                                    iconSize = 22.dp,
-                                    backdropAlpha = backdropAlpha,
-                                    shadowAlpha = shadowAlpha,
-                                )
-                                BookmarkTopBarButton(
-                                    detail = detail,
-                                    favorites = favorites,
-                                    backdrop = backdrop,
-                                    backdropAlpha = backdropAlpha,
-                                    shadowAlpha = shadowAlpha,
-                                )
-                            }
-                        }
+                        CodesignIconButton(NexioIcons.Basic.Search, t("搜索"), backdrop, onOpenSearch)
                     },
                 )
             }
@@ -732,8 +674,7 @@ private fun DetailContent(
                 }
             }
 
-            // 底部操作栏：底色铺到屏幕底边（否则内容会从栏下沿漏出来），
-            // 圆钮采内容层（在 overlay 里，安全）；主按钮粘滞「查看大图 ↔ 回顶」。
+            // 底部四项操作胶囊与主页采用同一圆角、间距与材质，采样层之外绘制。
             // 转场动画期间整栏固化成一帧位图（见 TransitionFrozenBar）：玻璃模糊 / 运行时着色器逐帧重绘太贵，
             // 而转场期间栏内容静态不变，贴图与实时渲染像素一致；落定后恢复真实控件（可点、玻璃实时采样）。
             TransitionFrozenBar(
@@ -743,11 +684,10 @@ private fun DetailContent(
                 DetailBottomBar(
                     detail = detail,
                     pagerState = pagerState,
-                    gridState = gridState,
+                    favorites = favorites,
                     backdrop = backdrop,
                     onNotice = ::showSaveNotice,
                     onOpenDownloads = onOpenDownloads,
-                    onOpenViewer = onOpenViewer,
                 )
             }
         },
@@ -1044,148 +984,85 @@ private fun ArtworkThumbnail(
 private fun fallbackArtworkRatio(width: Int, height: Int): Float =
     if (width > 0 && height > 0) width.toFloat() / height.toFloat() else 0.7f
 
-/** 底部操作栏：独立节点读取滚动阈值与转场冻结状态，避免滚动时重组整页 overlay。 */
+/** Four actions in the shared floating dock. Artwork and reader retain their own taps/gestures. */
 @Composable
 private fun DetailBottomBar(
     detail: Illust,
     pagerState: PagerState,
-    gridState: LazyStaggeredGridState,
+    favorites: FavoritesStore,
     backdrop: GlassBackdrop,
     onNotice: (String) -> Unit,
     onOpenDownloads: () -> Unit,
-    onOpenViewer: (Illust, Int, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    // 主按钮粘滞：滚过首屏说明看过了，主按钮切成「回顶」
-    val scrolled by remember(gridState) {
-        derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 240 }
-    }
-    // 转场期间把操作栏合成一次，按钮下方采样内容变化时仍正常重绘。
     val sliding = LocalContentFrozen.current
+    val starred = favorites.contains(detail.id)
+    val haptic = LocalHapticFeedback.current
     Box(
-        modifier = modifier
-            .graphicsLayer {
-                compositingStrategy = if (sliding) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-            }
-            .fillMaxWidth(),
+        modifier = modifier.graphicsLayer {
+            compositingStrategy = if (sliding) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        }.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(start = CanvasDesign.HeaderEdge, end = CanvasDesign.HeaderEdge, bottom = com.nexio.pixiv.ui.components.bottomFloatingPadding())
-                .widthIn(max = 560.dp)
-                .fillMaxWidth()
-                .height(CanvasDesign.NavigationHeight)
-                .codesignSurface(backdrop)
-                .padding(CanvasDesign.NavigationInset),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        CodesignActionDock(
+            backdrop = backdrop, actionCount = ArtworkDetailAction.entries.size,
+            modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            DetailDownloadButton(
-                detail = detail,
-                page = { pagerState.currentPage },
-                backdrop = backdrop,
-                onNotice = onNotice,
-                onOpenDownloads = onOpenDownloads,
-            )
-            CodesignDockAction(
-                onClick = { com.nexio.pixiv.data.ExternalOpen.open(context, detail.worksUrl()) },
-                icon = NexioIcons.Link,
-                label = "在浏览器打开",
-            )
-            CodesignDockAction(
-                onClick = {
-                    try {
-                        val send = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, detail.shareText())
-                        }
-                        context.startActivity(Intent.createChooser(send, "分享作品"))
-                    } catch (_: android.content.ActivityNotFoundException) {
-                    }
-                },
-                icon = NexioIcons.Share,
-                label = "分享",
-            )
-            if (detail.type == 1 || com.nexio.pixiv.data.MangaTags.anyManga(detail.tags)) {
-                CodesignDockAction(
-                    onClick = { onOpenViewer(detail, pagerState.currentPage, true) },
-                    icon = NexioIcons.Translate,
-                    label = t("漫画翻译"),
-                )
-            }
-            Box(modifier = Modifier.weight(1f).height(CanvasDesign.NavigationItem)
-                .clip(CircleShape)
-                .background(NexioTheme.colorScheme.primary)
-                .clickable(role = Role.Button) {
-                    if (scrolled) scope.launch { gridState.animateScrollToItem(0) }
-                    else onOpenViewer(detail, pagerState.currentPage, true)
-                }.padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center) {
-                NexioText(
-                    text = when {
-                        scrolled -> t("回到顶部")
-                        detail.isUgoira -> t("查看封面")
-                        else -> t("查看大图")
-                    },
-                    color = NexioTheme.colorScheme.onPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            ArtworkDetailAction.entries.forEach { action ->
+                when (action) {
+                    ArtworkDetailAction.Like -> CodesignDockAction(
+                        // Preserve the original local/remote bookmark action and long-press editor.
+                        icon = if (starred) NexioIcons.FavoritesFill else NexioIcons.Favorites,
+                        label = if (starred) t("取消星标") else t("加星标"),
+                        iconTint = if (starred) NexioTheme.colorScheme.primary else NexioTheme.colorScheme.onSurface,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            favorites.quickBookmark(detail)
+                        },
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            favorites.edit(detail)
+                        },
+                    )
+                    ArtworkDetailAction.Download -> DetailDownloadButton(
+                        detail = detail,
+                        page = { pagerState.currentPage },
+                        backdrop = backdrop,
+                        onNotice = onNotice,
+                        onOpenDownloads = onOpenDownloads,
+                    )
+                    ArtworkDetailAction.Share -> CodesignDockAction(
+                        onClick = {
+                            try {
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, detail.shareText())
+                                }
+                                context.startActivity(Intent.createChooser(send, t("分享")))
+                            } catch (_: android.content.ActivityNotFoundException) {
+                            }
+                        },
+                        icon = NexioIcons.Share, label = t("分享"),
+                    )
+                    ArtworkDetailAction.Link -> CodesignDockAction(
+                        onClick = {
+                            scope.launch {
+                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("link", detail.worksUrl())))
+                                onNotice(t("已复制链接"))
+                            }
+                        },
+                        onLongClick = { com.nexio.pixiv.data.ExternalOpen.open(context, detail.worksUrl()) },
+                        icon = NexioIcons.Link, label = t("复制链接"),
+                    )
+                }
             }
         }
     }
 }
 
-/** 顶栏收藏按钮：标准 NexioUI IconButton，额外在长按时触发「编辑公开/私密与标签」。 */
-@Composable
-private fun BookmarkTopBarButton(
-    detail: Illust,
-    favorites: FavoritesStore,
-    backdrop: GlassBackdrop,
-    backdropAlpha: Float,
-    shadowAlpha: Float,
-) {
-    val starred = favorites.contains(detail.id)
-    val contentDescription = t(if (starred) "取消星标" else "加星标")
-    val haptics = LocalHapticFeedback.current
-    var suppressClick by remember { mutableStateOf(false) }
-    IconButton(
-        onClick = {
-            if (suppressClick) {
-                suppressClick = false
-            } else {
-                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                favorites.quickBookmark(detail)
-            }
-        },
-        backdrop = backdrop,
-        icon = if (starred) NexioIcons.FavoritesFill else NexioIcons.Favorites,
-        contentDescription = contentDescription,
-        backdropAlpha = backdropAlpha,
-        shadowAlpha = shadowAlpha,
-        performHapticFeedback = false,
-        modifier = Modifier.pointerInput(detail, favorites) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                val long = awaitLongPressOrCancellation(down.id)
-                if (long != null) {
-                    suppressClick = true
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                    favorites.edit(detail)
-                    // 长按后吞掉本次抬手，等子节点点击处理完再恢复，避免同时触发「取消/加星标」。
-                    do {
-                        val event = awaitPointerEvent()
-                        event.changes.forEach { it.consume() }
-                    } while (event.changes.any { it.pressed })
-                    suppressClick = false
-                }
-            }
-        },
-    )
-}
+internal enum class ArtworkDetailAction { Like, Download, Share, Link }
 
 /** 系列阅读足迹：单独读页面可见/冻结局部状态，转场冻结时只重组这个小节点而不是整张详情页。 */
 @Composable

@@ -232,7 +232,7 @@ private fun FanboxListTail(
     }
 }
 
-/** 投稿卡片：封面 + 标题 + 摘要 + 日期 / 会员限定 / 赞与评论 + 标签。 */
+/** 投稿卡片：封面 + 标题 + 摘要 + 日期 / 会员限定 / 赞 + 标签。 */
 @Composable
 private fun FanboxPostCard(post: FanboxPost, onClick: () -> Unit) {
     val theme = NexioTheme.colorScheme
@@ -284,7 +284,6 @@ private fun FanboxPostCard(post: FanboxPost, onClick: () -> Unit) {
                     fanboxDateLabel(post.publishedAt).takeIf { it.isNotBlank() },
                     fanboxFeeLabel(post),
                     "♥ ${post.likeCount}",
-                    "💬 ${post.commentCount}",
                 ).joinToString(" · ")
                 NexioText(text = meta, style = NexioTheme.textStyles.footnote2, color = theme.onSurfaceVariant)
                 if (post.tags.isNotEmpty()) {
@@ -1500,7 +1499,6 @@ internal fun FanboxPostScreen(
                                                 fanboxDateLabel(d.publishedAt).takeIf { it.isNotBlank() },
                                                 fanboxFeeLabel(d.feeRequired, d.isRestricted),
                                                 "♥ ${d.likeCount}",
-                                                "💬 ${d.commentCount}",
                                                 if (d.isPinned) t("置顶") else null,
                                             ).joinToString(" · "),
                                             style = NexioTheme.textStyles.footnote2,

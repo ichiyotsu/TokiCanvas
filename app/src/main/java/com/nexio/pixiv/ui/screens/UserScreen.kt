@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
@@ -43,7 +42,8 @@ import com.nexio.pixiv.ui.components.CodesignCard as Card
 import com.haooz.nexioui.icon.NexioIcons
 import com.haooz.nexioui.icon.extended.ChevronBackward
 import com.haooz.nexioui.icon.extended.Link
-import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
+import com.nexio.pixiv.ui.components.CodesignIconButton
+import com.nexio.pixiv.ui.components.CodesignActionDock
 import com.nexio.pixiv.ui.components.CodesignProgressiveBlurTopBar as ProgressiveBlurTopBar
 import com.haooz.nexioui.scrolledge.scrollEdge
 import com.haooz.nexioui.text.NexioText
@@ -77,7 +77,7 @@ import com.nexio.pixiv.ui.components.rememberTranslatedText
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * 画师主页：头像 / 名字 / UID / 简介 / 关注数 + 关注按钮，下面是 TA 的全部作品（一个页面）。
+ * 画师主页：头像 / 名字 / UID / 简介 / 关注数，关注按钮位于底部，下面是 TA 的全部作品（一个页面）。
  * 结构与小说、详情页同构：DetailPageBackdrop + 固定高度顶栏（不显示折叠大标题）。
  * 作者发过小说（novelIds 非空）时，资料卡下面出现「插画 / 小说」分段：插画走两列瀑布流，小说用 NovelCard 单列；两边上滑触底都会续页。
  */
@@ -214,7 +214,7 @@ fun UserScreen(
                         end = 16.dp,
                         // 编辑态顶部固定编辑头已占位，列表只留 10dp 顶距；底部给编辑底栏让位
                         top = if (selection.editing) 10.dp else topPadding,
-                        bottom = if (selection.editing) bottomBarContentPadding() else 24.dp,
+                        bottom = bottomBarContentPadding(),
                     ),
                     verticalItemSpacing = 10.dp,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -331,38 +331,23 @@ fun UserScreen(
                     backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
                     startAction = {
-                        val backdropAlpha = 1f
-                        val shadowAlpha = 1f
-                        IconButton(
-                            onClick = onBack,
-                            backdrop = backdrop,
-                            icon = NexioIcons.ChevronBackward,
-                            contentDescription = "返回",
-                            performHapticFeedback = false,
-                            iconSize = 25.dp,
-                            iconOffset = DpOffset(x = (-2).dp, y = 0.dp),
-                            backdropAlpha = backdropAlpha,
-                            shadowAlpha = shadowAlpha,
-                        )
+                        CodesignIconButton(NexioIcons.ChevronBackward, com.nexio.pixiv.data.I18n.t("返回"), backdrop, onBack)
                     },
                     endAction = {
-                        val backdropAlpha = 1f
-                        val shadowAlpha = 1f
-                        IconButton(
+                        CodesignIconButton(
+                            NexioIcons.Link, com.nexio.pixiv.data.I18n.t("在浏览器打开"), backdrop,
                             onClick = {
-                                com.nexio.pixiv.data.ExternalOpen.open(
-                                    context,
-                                    "https://www.pixiv.net/users/$userId",
-                                )
+                                com.nexio.pixiv.data.ExternalOpen.open(context, "https://www.pixiv.net/users/$userId")
                             },
-                            backdrop = backdrop,
-                            icon = NexioIcons.Link,
-                            contentDescription = "在浏览器打开",
-                            backdropAlpha = backdropAlpha,
-                            shadowAlpha = shadowAlpha,
                         )
                     },
                 )
+            }
+            // The normal follow dock yields to the existing multiselect actions.
+            if (!selection.editing) {
+                CodesignActionDock(backdrop, actionCount = 1, modifier = Modifier.align(Alignment.BottomCenter)) {
+                    FollowButton(userId = userId, dock = true)
+                }
             }
             // 多选编辑底栏：画在内容采样层之外，采页面内容层；返回键由 IllustEditBottomBar 接管先退出编辑
             IllustEditBottomBar(
@@ -375,7 +360,7 @@ fun UserScreen(
     )
 }
 
-/** 作者资料卡：头像 / 名字 / UID·关注·作品 / 关注按钮 / 屏蔽入口 / 简介（可翻译）。 */
+/** 作者资料卡：头像 / 名字 / UID·关注·作品 / 屏蔽入口 / 简介（可翻译）。 */
 @Composable
 private fun UserProfileCard(
     userId: Long,
@@ -417,7 +402,6 @@ private fun UserProfileCard(
                         color = NexioTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                FollowButton(userId = userId)
             }
             MuteActions(null, userId, profile?.name.orEmpty(), emptyList())
             profile?.comment?.takeIf { it.isNotBlank() }?.let { text ->

@@ -9,7 +9,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
@@ -17,6 +16,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -44,7 +44,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -98,6 +97,8 @@ import com.haooz.softglass.backdrop.backdrops.layerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.nexio.pixiv.ui.components.codesignSurface
+import com.nexio.pixiv.ui.components.CanvasDesign
+import com.nexio.pixiv.ui.components.CodesignToolbarIcon
 import com.haooz.nexioui.text.NexioText
 import com.haooz.nexioui.theme.NexioTheme
 import com.nexio.pixiv.data.AiSettings
@@ -405,69 +406,55 @@ fun ImageViewerScreen(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth().statusBarsPadding()
+                    .padding(horizontal = CanvasDesign.HeaderEdge),
             ) {
-                RoundIconButton(backdrop = dialogBackdrop, onClick = { dismiss() }) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = "关闭",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
+                // Multi-page manga may expose five controls. Full-size 56dp on ordinary
+                // phones; adapt only if split-screen width cannot fit the complete header.
+                val count = 2 + (if (manga) 1 else 0) + (if (pages.size > 1) 2 else 0)
+                val buttonSize = CanvasDesign.viewerControlSize(maxWidth, count)
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(CanvasDesign.HeaderExtent),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CodesignToolbarIcon(
+                        backdrop = dialogBackdrop, icon = Icons.Filled.Close, contentDescription = t("关闭"),
+                        onClick = { dismiss() }, buttonHeight = buttonSize,
+                        iconTint = Color.White, containerColor = Color(0xFF29292D),
                     )
-                }
-                Box(modifier = Modifier.weight(1f))
-                if (manga) {
-                    RoundIconButton(
-                        backdrop = dialogBackdrop,
-                        onClick = {
-                            showThumbs = false
-                            showTranslation = !showTranslation
-                            if (showTranslation) paused = false
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Translate,
-                            contentDescription = t("漫画翻译"),
-                            tint = if (showTranslation) Color(0xFF8AB4FF) else Color.White,
-                            modifier = Modifier.size(20.dp),
+                    Box(modifier = Modifier.weight(1f))
+                    if (manga) {
+                        CodesignToolbarIcon(
+                            backdrop = dialogBackdrop, icon = Icons.Filled.Translate, contentDescription = t("漫画翻译"),
+                            onClick = {
+                                showThumbs = false
+                                showTranslation = !showTranslation
+                                if (showTranslation) paused = false
+                            },
+                            buttonHeight = buttonSize, containerColor = Color(0xFF29292D),
+                            iconTint = if (showTranslation) Color(0xFF8AB4FF) else Color.White,
                         )
                     }
-                }
-                RoundIconButton(backdrop = dialogBackdrop, onClick = { savePages(listOf(current)) },
-                    onLongClick = { saveMenuOpen = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.Download,
-                        contentDescription = "保存",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
+                    CodesignToolbarIcon(
+                        backdrop = dialogBackdrop, onClick = { savePages(listOf(current)) },
+                        onLongClick = { saveMenuOpen = true },
+                        icon = Icons.Filled.Download, contentDescription = t("保存"), buttonHeight = buttonSize,
+                        iconTint = Color.White, containerColor = Color(0xFF29292D),
                     )
-                }
-                if (pages.size > 1) {
-                    RoundIconButton(
-                        backdrop = dialogBackdrop,
-                        onClick = { AppSettings.updateReadMode(if (vertical) 0 else 1) },
-                    ) {
-                        Icon(
-                            imageVector = if (vertical) Icons.Filled.SwapHoriz else Icons.Filled.SwapVert,
-                            contentDescription = if (vertical) "切换为侧翻" else "切换为竖读",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp),
+                    if (pages.size > 1) {
+                        CodesignToolbarIcon(
+                            backdrop = dialogBackdrop, onClick = { AppSettings.updateReadMode(if (vertical) 0 else 1) },
+                            icon = if (vertical) Icons.Filled.SwapHoriz else Icons.Filled.SwapVert,
+                            contentDescription = t(if (vertical) "切换为侧翻" else "切换为竖读"),
+                            buttonHeight = buttonSize, iconTint = Color.White, containerColor = Color(0xFF29292D),
                         )
-                    }
-                }
-                if (pages.size > 1) {
-                    RoundIconButton(backdrop = dialogBackdrop, onClick = { showThumbs = !showThumbs }) {
-                        Icon(
-                            imageVector = Icons.Filled.GridView,
-                            contentDescription = if (showThumbs) "收起缩略图" else "展开缩略图",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp),
+                        CodesignToolbarIcon(
+                            backdrop = dialogBackdrop, onClick = { showThumbs = !showThumbs },
+                            icon = Icons.Filled.GridView,
+                            contentDescription = t(if (showThumbs) "收起缩略图" else "展开缩略图"),
+                            buttonHeight = buttonSize, iconTint = Color.White, containerColor = Color(0xFF29292D),
                         )
                     }
                 }
@@ -1013,22 +1000,4 @@ private fun ZoomablePage(
         contentAlignment = Alignment.Center,
         content = content,
     )
-}
-
-@Composable
-private fun RoundIconButton(
-    backdrop: GlassBackdrop,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .codesignSurface(backdrop, CircleShape, Color(0xFF29292D))
-            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
 }

@@ -73,6 +73,7 @@ import com.haooz.nexioui.icon.extended.Link
 import com.haooz.nexioui.icon.extended.More
 import com.haooz.nexioui.icon.extended.Share
 import com.nexio.pixiv.ui.components.CodesignToolbarIcon as IconButton
+import com.nexio.pixiv.ui.components.CodesignIconButton
 import com.nexio.pixiv.ui.components.CodesignDialog as OverlayDialog
 import com.haooz.nexioui.overlaydialog.overlayDialogBackdrop
 import com.nexio.pixiv.ui.components.CodesignProgressiveBlurTopBar as ProgressiveBlurTopBar
@@ -124,7 +125,6 @@ fun NovelScreen(
     onOpenTag: (String) -> Unit = {},
     onOpenSeries: (SeriesRef) -> Unit,
     onStartReading: () -> Unit = {},
-    onOpenComments: (Novel) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -391,10 +391,6 @@ fun NovelScreen(
                         }
                     }
 
-                    item(key = "comments-entry") {
-                        NovelSmallButton(text = t("评论"), onClick = { onOpenComments(shown) },
-                            modifier = Modifier.fillMaxWidth())
-                    }
                     item(key = "mute") {
                         MuteActions(MuteEntry.novel(shown.id, shown.title), shown.userId, shown.userName, shown.tags)
                     }
@@ -452,19 +448,7 @@ fun NovelScreen(
                         backdrop = backdrop,
                         scrollBehavior = scrollBehavior,
                         startAction = {
-                        val backdropAlpha = 1f
-                        val shadowAlpha = 1f
-                            IconButton(
-                                onClick = onBack,
-                                backdrop = backdrop,
-                                icon = NexioIcons.ChevronBackward,
-                                contentDescription = t("返回"),
-                                performHapticFeedback = false,
-                                iconSize = 25.dp,
-                                iconOffset = DpOffset(x = (-2).dp, y = 0.dp),
-                                backdropAlpha = backdropAlpha,
-                                shadowAlpha = shadowAlpha,
-                            )
+                            CodesignIconButton(NexioIcons.ChevronBackward, t("返回"), backdrop, onBack)
                         },
                         endAction = {
                         val backdropAlpha = 1f
@@ -485,8 +469,6 @@ fun NovelScreen(
                                         icon = if (liked) NexioIcons.FavoritesFill else NexioIcons.Favorites,
                                         contentDescription = if (liked) t("取消喜欢") else t("喜欢"),
                                         iconTint = if (liked) NexioTheme.colorScheme.primary else NexioTheme.colorScheme.onSurface,
-                                        performHapticFeedback = false,
-                                        iconSize = 22.dp,
                                         backdropAlpha = backdropAlpha,
                                         shadowAlpha = shadowAlpha,
                                     )
@@ -495,8 +477,6 @@ fun NovelScreen(
                                         backdrop = backdrop,
                                         icon = NexioIcons.More,
                                         contentDescription = t("更多"),
-                                        performHapticFeedback = false,
-                                        iconSize = 22.dp,
                                         backdropAlpha = backdropAlpha,
                                         shadowAlpha = shadowAlpha,
                                     )

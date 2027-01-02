@@ -1,7 +1,7 @@
 name: TokiCanvas Android candidate
 on:
   push:
-    branches: [main, codesign-v3-candidate, release/test12-source]
+    branches: [main, codesign-v3-candidate, release/test12-source, work/jan2-canvas-detail]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,14 +33,14 @@ jobs:
           apk=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$apk"
           "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" | tee badging.txt
-          grep -F "package: name='com.ichiyotsu.tokicanvas.test' versionCode='12' versionName='Test.12'" badging.txt
+          grep -F "package: name='com.ichiyotsu.tokicanvas.test' versionCode='13' versionName='Test.13'" badging.txt
           grep -Fx "application-label:'TokiCanvasTest'" badging.txt
           grep -Fx "sdkVersion:'31'" badging.txt
           grep -Fx "targetSdkVersion:'37'" badging.txt
           sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: tokicanvas-test12-unsigned
+          name: tokicanvas-test13-unsigned
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -52,7 +52,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tokicanvas-test12-debug
+          name: tokicanvas-test13-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
   smoke:
@@ -65,9 +65,12 @@ jobs:
       matrix:
         api: [31, 36]
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: tokicanvas-test12-debug
+          name: tokicanvas-test13-debug
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -83,8 +86,30 @@ jobs:
           script: |
             adb install app-debug.apk
             adb logcat -c
+            adb root
+            adb wait-for-device
+            test "$(adb shell id -u | tr -d '\r')" = 0
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell iptables -I OUTPUT ! -o lo -j REJECT
+            adb shell ip6tables -I OUTPUT ! -o lo -j REJECT
             adb shell am start -W -n com.ichiyotsu.tokicanvas.test/com.nexio.pixiv.MainActivity
             sleep 12
             adb shell pidof com.ichiyotsu.tokicanvas.test
             adb logcat -b crash -d | tee crash-log.txt
             ! grep -q 'Process: com.ichiyotsu.tokicanvas.test' crash-log.txt
+            if [ "${{ matrix.api }}" = "36" ]; then
+              python3 .github/scripts/test-canvas-detail-docks.py
+            fi
+            adb logcat -b crash -d | tee crash-log.txt
+            ! grep -q 'Process: com.ichiyotsu.tokicanvas.test' crash-log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tokicanvas-test13-smoke-api-${{ matrix.api }}
+          path: |
+            crash-log.txt
+            detail-dock-*.xml
+            detail-dock-*.png
+          if-no-files-found: warn
