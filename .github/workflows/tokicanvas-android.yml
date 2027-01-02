@@ -99,9 +99,7 @@ jobs:
             adb shell pidof com.ichiyotsu.tokicanvas.test
             adb logcat -b crash -d | tee crash-log.txt
             ! grep -q 'Process: com.ichiyotsu.tokicanvas.test' crash-log.txt
-            if [ "${{ matrix.api }}" = "36" ]; then
-              python3 .github/scripts/test-canvas-detail-docks.py
-            fi
+            if [ "${{ matrix.api }}" = "36" ]; then python3 .github/scripts/test-canvas-detail-docks.py; fi
             adb logcat -b crash -d | tee crash-log.txt
             ! grep -q 'Process: com.ichiyotsu.tokicanvas.test' crash-log.txt
       - uses: actions/upload-artifact@v4
